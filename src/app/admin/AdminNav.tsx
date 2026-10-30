@@ -127,7 +127,7 @@ export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
                         aria-current={isActive ? "page" : undefined}
                         className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] transition-all duration-150 ${
                           isActive
-                            ? "border-l-2 border-[#b45309] bg-white/[0.09] pl-[9px] font-medium text-white"
+                            ? "border-l-2 border-[#FF850B] bg-white/[0.10] pl-[9px] font-semibold text-white"
                             : "border-l-2 border-transparent text-slate-400 hover:bg-white/[0.07] hover:text-slate-200"
                         }`}
                         style={isActive ? { boxShadow: "inset 2px 2px 5px rgba(0,0,0,0.3), inset -1px -1px 3px rgba(255,255,255,0.05)" } : undefined}

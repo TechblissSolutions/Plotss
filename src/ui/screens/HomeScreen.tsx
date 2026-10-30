@@ -300,7 +300,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 key={d.name}
                 type="button"
                 onClick={() => onSearchQuerySubmit(d.name, 'Buy')}
-                className="text-left bg-white rounded-sm border border-line p-4 hover:border-clay transition-colors cursor-pointer group"
+                className="text-left bg-white rounded-xl border border-line/60 p-4 hover:border-clay/50 hover:shadow-[0_4px_20px_rgba(255,133,11,0.12)] transition-all cursor-pointer group"
               >
                 <span className="text-[11px] text-stone font-semibold uppercase tracking-wide font-tabular">{d.city}</span>
                 <div className="mt-1 font-serif-headline text-base font-bold text-graphite group-hover:text-clay transition-colors truncate">{d.name}</div>
@@ -494,9 +494,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 key={plot.id}
                 variants={cardItem}
                 id={`featured-card-${plot.id}`}
-                whileHover={{ y: -4 }}
-                transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                className="group bg-white rounded-sm border border-line hover:border-graphite overflow-hidden flex flex-col cursor-pointer shadow-xs hover:shadow-lg"
+                whileHover={{ y: -6 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                className="group bg-white rounded-2xl border border-line/60 hover:border-graphite/30 overflow-hidden flex flex-col cursor-pointer shadow-[0_2px_12px_rgba(7,29,51,0.07)] hover:shadow-[0_12px_40px_rgba(7,29,51,0.14)]"
+                style={{ transition: 'box-shadow 0.3s cubic-bezier(0.23,1,0.32,1), border-color 0.2s' }}
                 onClick={() => onSelectListing(plot.slug)}
               >
                 {/* Visual Thumbnail: Real Drone Photo or Abstract 3D Geometric Plot Model */}
@@ -511,16 +512,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     category={plot.category}
                   />
 
-                  {/* Verified Badge (Moss Green var(--c-moss)) */}
+                  {/* Verified Badge */}
                   {(plot.verified || plot.aiScreened) && (
-                    <div className={`absolute ${plot.realImageUrl ? 'top-9 left-2.5' : 'top-2.5 left-2.5'} z-10 paint-moss text-ivory text-[11px] font-semibold px-2 py-0.5 rounded-[3px] border border-ink-2 flex items-center gap-1 font-tabular shadow-sm`}>
+                    <div className={`absolute ${plot.realImageUrl ? 'top-9 left-3' : 'top-3 left-3'} z-10 paint-moss text-ivory text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 font-tabular shadow-md`}>
                       <ShieldCheck className="w-3 h-3 text-signal" />
                       <span>{plot.verified ? 'DOCS VERIFIED' : 'AI-SCREENED'}</span>
                     </div>
                   )}
 
                   {/* Category Pill */}
-                  <div className="absolute bottom-7 right-2.5 z-10 bg-graphite/95 text-ivory text-[11px] font-medium px-2 py-0.5 rounded-[3px] border border-ink-4 font-tabular">
+                  <div className="absolute bottom-8 right-3 z-10 bg-graphite/90 backdrop-blur-sm text-ivory text-[11px] font-medium px-2.5 py-1 rounded-full font-tabular shadow-sm">
                     {plot.zoneType}
                   </div>
                 </div>
@@ -655,7 +656,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <button
                   key={city.name}
                   onClick={() => onSearchQuerySubmit(city.name, 'Buy')}
-                  className="flex items-center justify-between rounded-md border border-line bg-white p-4 text-left hover:border-graphite transition-colors cursor-pointer group"
+                  className="flex items-center justify-between rounded-xl border border-line/60 bg-white p-4 text-left hover:border-graphite/30 hover:shadow-[0_4px_20px_rgba(7,29,51,0.10)] transition-all cursor-pointer group"
                 >
                   <div>
                     <div className="font-serif-headline font-bold text-graphite group-hover:text-clay transition-colors">{city.name}</div>
@@ -700,7 +701,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               type="button"
               key={city.name}
               onClick={() => onSearchQuerySubmit(city.name, 'Buy')}
-              className="w-full text-left bg-white rounded-sm border border-line p-4 hover:border-graphite transition-[border-color,box-shadow,transform] duration-200 cursor-pointer group shadow-xs hover:shadow-lg hover:-translate-y-1 active:scale-[0.98]"
+              className="w-full text-left bg-white rounded-2xl border border-line/60 p-4 hover:border-graphite/30 transition-all duration-200 cursor-pointer group shadow-[0_2px_10px_rgba(7,29,51,0.06)] hover:shadow-[0_8px_30px_rgba(7,29,51,0.12)] hover:-translate-y-1 active:scale-[0.98]"
               style={{ transitionTimingFunction: 'cubic-bezier(0.23,1,0.32,1)' }}
             >
               <div className="flex items-center justify-between">
@@ -1076,7 +1077,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <Link
               key={post.id}
               href={`/blog/${post.slug}`}
-              className="bg-white rounded-sm border border-line hover:border-graphite transition-[border-color,box-shadow,transform] duration-200 flex flex-col justify-between group shadow-xs hover:shadow-lg hover:-translate-y-1 active:scale-[0.98] overflow-hidden"
+              className="bg-white rounded-2xl border border-line/60 hover:border-graphite/30 transition-all duration-200 flex flex-col justify-between group shadow-[0_2px_12px_rgba(7,29,51,0.07)] hover:shadow-[0_12px_40px_rgba(7,29,51,0.14)] hover:-translate-y-1.5 active:scale-[0.98] overflow-hidden"
               style={{ transitionTimingFunction: 'cubic-bezier(0.23,1,0.32,1)' }}
             >
               {/* Article visual header band */}

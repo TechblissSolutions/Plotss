@@ -49,7 +49,7 @@ export function AdminPageHeader({
         <div className="flex items-center gap-3">
           <span
             className="inline-block h-5 w-1 rounded-full"
-            style={{ background: "linear-gradient(180deg, #b45309, #92400e)" }}
+            style={{ background: "linear-gradient(180deg, #FF850B, #E66D00)" }}
             aria-hidden
           />
           <h1 className="text-[22px] font-semibold tracking-[-0.02em] leading-7 text-slate-900">

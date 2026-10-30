@@ -77,14 +77,14 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => onNavigate('home')}
               className="flex items-center gap-2.5 text-left group cursor-pointer focus:outline-none"
             >
-              {/* PLOTSS wordmark logo */}
+              {/* PLOTSS wordmark logo — transparent PNG, works on ivory header */}
               <Image
-                src="/logo-wordmark.png"
+                src="/logo.png"
                 alt="PLOTSS — India's AI Land Marketplace"
-                width={120}
-                height={40}
+                width={140}
+                height={47}
                 priority
-                className="h-9 w-auto object-contain mix-blend-multiply"
+                className="h-10 w-auto object-contain"
               />
             </button>
           </div>

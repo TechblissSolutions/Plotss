@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { ExternalLink } from "lucide-react";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ShaderBackground } from "@/components/ShaderBackground";
@@ -34,10 +35,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {/* Logo mark */}
         <div className="relative flex h-[60px] shrink-0 items-center gap-3 border-b border-white/[0.07] px-5 overflow-hidden">
           <ShaderBackground opacity={0.10} className="absolute inset-0 w-full h-full" />
-          <span className="relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white text-[13px] font-bold text-slate-900">P</span>
-          <div className="relative z-10 leading-tight">
-            <div className="text-[13px] font-semibold tracking-tight text-white">PLOTSS</div>
-            <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500">Super admin</div>
+          <div className="relative z-10 flex items-center gap-2.5 w-full">
+            <Image src="/logo-icon.png" alt="PLOTSS" width={32} height={32} className="h-8 w-8 object-contain shrink-0" />
+            <div className="leading-tight">
+              <div className="text-[13px] font-semibold tracking-tight text-white">PLOTSS</div>
+              <div className="text-[10px] uppercase tracking-[0.12em] text-slate-500">Super admin</div>
+            </div>
           </div>
         </div>
         <AdminNav />

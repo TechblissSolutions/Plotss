@@ -270,9 +270,9 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
         <div className="flex items-start gap-8">
           
           {/* LEFT FILTER SIDEBAR (Desktop) */}
-          <aside 
+          <aside
             id="search-filter-sidebar"
-            className="w-72 shrink-0 hidden lg:block bg-white rounded-sm border border-line p-5 space-y-6 self-start sticky top-36 shadow-xs"
+            className="w-72 shrink-0 hidden lg:block bg-white rounded-2xl border border-line/60 p-5 space-y-6 self-start sticky top-36 shadow-[0_2px_16px_rgba(7,29,51,0.08)]"
           >
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase font-tabular tracking-wider text-graphite">
@@ -535,7 +535,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                     <div
                       key={plot.id}
                       id={`search-card-${plot.id}`}
-                      className="group bg-white rounded-sm border border-line hover:border-graphite transition-[border-color,box-shadow,transform] duration-200 overflow-hidden flex flex-col cursor-pointer shadow-xs hover:shadow-lg hover:-translate-y-1 active:scale-[0.99]"
+                      className="group bg-white rounded-2xl border border-line/60 hover:border-graphite/30 overflow-hidden flex flex-col cursor-pointer shadow-[0_2px_12px_rgba(7,29,51,0.07)] hover:shadow-[0_12px_40px_rgba(7,29,51,0.14)] hover:-translate-y-1.5 active:scale-[0.99] transition-transform duration-200"
                       style={{ transitionTimingFunction: 'cubic-bezier(0.23,1,0.32,1)' }}
                       onClick={() => onSelectListing(plot.slug)}
                     >
@@ -551,16 +551,16 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                           category={plot.category}
                         />
 
-                        {/* Verified Badge (Moss Green var(--c-moss)) */}
+                        {/* Verified Badge */}
                         {(plot.verified || plot.aiScreened) && (
-                          <div className={`absolute ${plot.realImageUrl ? 'top-9 left-2.5' : 'top-2.5 left-2.5'} z-10 paint-moss text-ivory text-[11px] font-semibold px-2 py-0.5 rounded-[3px] border border-ink-2 flex items-center gap-1 font-tabular shadow-sm`}>
+                          <div className={`absolute ${plot.realImageUrl ? 'top-9 left-3' : 'top-3 left-3'} z-10 paint-moss text-ivory text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 font-tabular shadow-md`}>
                             <ShieldCheck className="w-3 h-3 text-signal" />
                             <span>{plot.verified ? 'DOCS VERIFIED' : 'AI-SCREENED'}</span>
                           </div>
                         )}
 
                         {/* Zone tag */}
-                        <div className="absolute bottom-7 right-2.5 z-10 bg-graphite/95 text-ivory text-[11px] font-medium px-2 py-0.5 rounded-[3px] border border-ink-4 font-tabular">
+                        <div className="absolute bottom-8 right-3 z-10 bg-graphite/90 backdrop-blur-sm text-ivory text-[11px] font-medium px-2.5 py-1 rounded-full font-tabular shadow-sm">
                           {plot.zoneType}
                         </div>
                       </div>
