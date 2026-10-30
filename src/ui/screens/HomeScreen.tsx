@@ -173,6 +173,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           aria-hidden="true"
         />
 
+        {/* Gradient bleed at bottom — smoothly pulls dark hero into the ivory page below */}
+        <div className="absolute bottom-0 left-0 right-0 h-24 pointer-events-none z-10" style={{ background: 'linear-gradient(to bottom, transparent, var(--c-ivory))' }} aria-hidden="true" />
+
         {/* Content — anchored to bottom of the viewport-height section */}
         <div className="relative z-10 w-full container-site py-20 lg:py-28">
           <motion.div variants={heroContainer} initial="hidden" animate="show" className="max-w-3xl">
@@ -722,173 +725,203 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </section>
 
-      {/* 6. HOW IT WORKS (Numbered Horizontal Timeline: Search → Verify → Connect → Close) */}
-      <section className="relative overflow-hidden paint-graphite text-ivory py-16 border-y border-ink-4">
-        <div className="absolute right-0 top-0 h-80 w-80 rounded-full paint-trust opacity-20 blur-3xl pointer-events-none" aria-hidden="true" />
-        <div className="absolute left-1/4 bottom-0 h-64 w-64 rounded-full paint-clay opacity-10 blur-3xl pointer-events-none" aria-hidden="true" />
+      {/* 6. HOW IT WORKS — editorial stepped layout, not a grid of identical boxes */}
+      <section className="relative overflow-hidden paint-graphite text-ivory py-20 border-y border-ink-4">
+        {/* Topographic SVG overlay — subtle land-survey texture */}
+        <svg className="absolute inset-0 w-full h-full opacity-[0.04] pointer-events-none" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <pattern id="topo-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M0 20 Q10 10 20 20 Q30 30 40 20" fill="none" stroke="var(--c-ivory)" strokeWidth="0.6"/>
+              <path d="M0 10 Q10 0 20 10 Q30 20 40 10" fill="none" stroke="var(--c-ivory)" strokeWidth="0.4"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#topo-grid)"/>
+        </svg>
+
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="max-w-2xl mb-12">
-            <h2 className="font-serif-headline text-3xl sm:text-4xl font-bold text-ivory">
+          {/* Section header — left-aligned editorial */}
+          <Reveal className="max-w-2xl mb-16">
+            <h2 className="font-serif-headline text-3xl sm:text-4xl font-bold text-ivory leading-[1.08]">
               <T k="home.how-plotss-accelerates-land-acquisition">How PLOTSS Accelerates Land Acquisition</T>
             </h2>
-            <p className="mt-2 text-sm text-mist">
+            <p className="mt-3 text-sm text-ivory/55 leading-relaxed max-w-lg">
               <T k="home.how-subtitle">One place to search, shortlist and reach owners directly. New listings are screened before they go live.</T>
             </p>
           </Reveal>
 
+          {/* Steps — editorial varying-size layout */}
           <motion.div
             variants={cardStagger}
             initial="hidden"
             whileInView="show"
-            viewport={{ once: true, margin: '-40px' }}
-            className="grid grid-cols-1 md:grid-cols-4 gap-6 relative"
+            viewport={{ once: true, margin: '-60px' }}
+            className="space-y-0"
           >
-            {/* Step 1 */}
-            <motion.div variants={cardItem} className="p-5 bg-ink-3 rounded-sm border border-ink-2 flex flex-col justify-between relative overflow-hidden">
-              {/* Step SVG: search / AI */}
-              <svg className="absolute right-3 top-3 opacity-10" width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <circle cx="11" cy="11" r="8" stroke="var(--c-signal)" strokeWidth="1.5"/>
-                <path d="M21 21l-4.35-4.35" stroke="var(--c-signal)" strokeWidth="1.5" strokeLinecap="round"/>
-                <path d="M8 11h6M11 8v6" stroke="var(--c-signal)" strokeWidth="1.5" strokeLinecap="round"/>
-              </svg>
-              <div className="flex items-center gap-3 mb-4">
-                <span className="w-8 h-8 rounded-sm paint-signal flex items-center justify-center text-graphite font-extrabold font-tabular text-xs shrink-0">01</span>
+            {/* Step 1 — largest, feature step with embedded AI example */}
+            <motion.div variants={cardItem} className="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-0 border-t border-white/10 py-10 lg:py-12 group">
+              <div className="flex items-start gap-5 lg:pr-16">
+                <span className="font-tabular font-extrabold text-[5rem] leading-none text-white/8 select-none shrink-0 -mt-2">01</span>
+                <div className="pt-1">
+                  <h3 className="font-serif-headline text-2xl font-bold text-ivory leading-tight">
+                    <T k="home.natural-language-search">Natural-Language Search</T>
+                  </h3>
+                  <p className="mt-3 text-sm text-ivory/55 leading-relaxed max-w-xs">
+                    <T k="home.query-by-required-acreage-power-substation">Query by required acreage, power substation load, road frontage or target budget — in plain language.</T>
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-serif-headline text-lg font-bold text-ivory">
-                  <T k="home.natural-language-search">Natural-Language Search</T>
-                </h3>
-                <p className="mt-2 text-xs text-mist leading-relaxed">
-                  <T k="home.query-by-required-acreage-power-substation">Query by required acreage, power substation load, 40-foot trailer road frontage, or target budget in plain language.</T>
-                </p>
-              </div>
-              <div className="mt-4 text-[11px] text-signal font-tabular font-semibold">
-                <T k="home.ai-match-algorithm">AI Match Algorithm →</T>
-              </div>
-            </motion.div>
-
-            {/* Step 2 */}
-            <motion.div variants={cardItem} className="p-5 bg-ink-3 rounded-sm border border-ink-2 flex flex-col justify-between relative overflow-hidden">
-              {/* Step SVG: shield / verify */}
-              <svg className="absolute right-3 top-3 opacity-10" width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.35C17.25 22.15 21 17.25 21 12V7L12 2Z" stroke="var(--c-signal)" strokeWidth="1.5"/>
-                <path d="M9 12l2 2 4-4" stroke="var(--c-signal)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-              <div className="flex items-center gap-3 mb-4">
-                <span className="w-8 h-8 rounded-sm paint-signal flex items-center justify-center text-graphite font-extrabold font-tabular text-xs shrink-0">02</span>
-              </div>
-              <div>
-                <h3 className="font-serif-headline text-lg font-bold text-ivory">
-                  <T k="home.how-step2-title">Screened Listings</T>
-                </h3>
-                <p className="mt-2 text-xs text-mist leading-relaxed">
-                  <T k="home.how-step2-text">Every new listing is checked for red flags before it is published. Ask the owner for papers when you meet, and have your lawyer verify them.</T>
-                </p>
-              </div>
-              <div className="mt-4 text-[11px] text-moss bg-ivory px-2 py-0.5 rounded-[3px] font-tabular font-bold w-fit">
-                ✓ Documents reviewed
+              {/* Embedded AI search example */}
+              <div className="mt-6 lg:mt-0 flex items-center">
+                <div className="w-full max-w-lg bg-white/6 border border-white/12 rounded-lg p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Sparkles className="w-3.5 h-3.5 text-signal fill-signal shrink-0" />
+                    <span className="text-[11px] font-semibold text-signal font-tabular uppercase tracking-wider">AI Parser Active</span>
+                  </div>
+                  <div className="text-sm text-ivory/80 font-medium leading-relaxed mb-3">
+                    "3 acre industrial land near Ghaziabad under ₹5 Cr"
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {[['Category','Industrial'],['Area','3 Acres'],['Location','Ghaziabad'],['Budget','≤ ₹5 Cr']].map(([k,v]) => (
+                      <span key={k} className="text-[11px] font-tabular bg-white/10 border border-white/15 text-ivory/70 px-2 py-0.5 rounded-[3px]">
+                        <span className="text-ivory/40">{k}: </span>{v}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="mt-3 pt-3 border-t border-white/8 text-[11px] text-signal font-tabular">
+                    → {stats.plots} listings matched
+                  </div>
+                </div>
               </div>
             </motion.div>
 
-            {/* Step 3 */}
-            <motion.div variants={cardItem} className="p-5 bg-ink-3 rounded-sm border border-ink-2 flex flex-col justify-between relative overflow-hidden">
-              {/* Step SVG: phone / contact */}
-              <svg className="absolute right-3 top-3 opacity-10" width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8Z" stroke="var(--c-signal)" strokeWidth="1.5"/>
-              </svg>
-              <div className="flex items-center gap-3 mb-4">
-                <span className="w-8 h-8 rounded-sm paint-signal flex items-center justify-center text-graphite font-extrabold font-tabular text-xs shrink-0">03</span>
+            {/* Steps 2, 3, 4 — thinner, horizontal */}
+            <motion.div variants={cardItem} className="grid grid-cols-1 md:grid-cols-3 gap-0 border-t border-white/10">
+              {/* Step 2 */}
+              <div className="py-10 md:pr-10 border-b md:border-b-0 md:border-r border-white/10">
+                <div className="flex items-start gap-4">
+                  <span className="font-tabular font-extrabold text-[3.5rem] leading-none text-white/8 select-none shrink-0 -mt-1">02</span>
+                  <div>
+                    <h3 className="font-serif-headline text-xl font-bold text-ivory leading-tight">
+                      <T k="home.how-step2-title">Screened Listings</T>
+                    </h3>
+                    <p className="mt-2 text-sm text-ivory/50 leading-relaxed">
+                      <T k="home.how-step2-text">Every new listing is checked for red flags before it is published.</T>
+                    </p>
+                    <div className="mt-4 inline-flex items-center gap-1.5 text-[11px] text-moss bg-ivory/10 border border-white/10 px-2.5 py-1 rounded-full font-tabular font-semibold">
+                      <ShieldCheck className="w-3 h-3" />
+                      Documents reviewed
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div>
-                <h3 className="font-serif-headline text-lg font-bold text-ivory">
-                  <T k="home.how-step3-title">Contact the Owner</T>
-                </h3>
-                <p className="mt-2 text-xs text-mist leading-relaxed">
-                  <T k="home.how-step3-text">Sign in to unlock the owner's phone number. Speak directly and arrange a site visit.</T>
-                </p>
-              </div>
-              <div className="mt-4 text-[11px] text-mist font-tabular">
-                <T k="home.how-step3-tag">Direct contact →</T>
-              </div>
-            </motion.div>
 
-            {/* Step 4 */}
-            <motion.div variants={cardItem} className="p-5 bg-ink-3 rounded-sm border border-ink-2 flex flex-col justify-between relative overflow-hidden">
-              {/* Step SVG: handshake / close */}
-              <svg className="absolute right-3 top-3 opacity-10" width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M9 11l3 3L22 4" stroke="var(--c-signal)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" stroke="var(--c-signal)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-              <div className="flex items-center gap-3 mb-4">
-                <span className="w-8 h-8 rounded-sm paint-signal flex items-center justify-center text-graphite font-extrabold font-tabular text-xs shrink-0">04</span>
+              {/* Step 3 */}
+              <div className="py-10 md:px-10 border-b md:border-b-0 md:border-r border-white/10">
+                <div className="flex items-start gap-4">
+                  <span className="font-tabular font-extrabold text-[3.5rem] leading-none text-white/8 select-none shrink-0 -mt-1">03</span>
+                  <div>
+                    <h3 className="font-serif-headline text-xl font-bold text-ivory leading-tight">
+                      <T k="home.how-step3-title">Contact the Owner</T>
+                    </h3>
+                    <p className="mt-2 text-sm text-ivory/50 leading-relaxed">
+                      <T k="home.how-step3-text">Sign in to unlock the owner's number. Speak directly and arrange a visit.</T>
+                    </p>
+                    <div className="mt-4 text-[11px] text-ivory/35 font-tabular">
+                      <T k="home.how-step3-tag">Direct contact, rate-limited →</T>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div>
-                <h3 className="font-serif-headline text-lg font-bold text-ivory">
-                  <T k="home.how-step4-title">Visit &amp; Close</T>
-                </h3>
-                <p className="mt-2 text-xs text-mist leading-relaxed">
-                  <T k="home.how-step4-text">Inspect the land with your lawyer, agree terms with the owner and complete the paperwork.</T>
-                </p>
-              </div>
-              <div className="mt-4 text-[11px] text-signal font-tabular font-semibold">
-                <T k="home.deal-closure-support">Deal Closure Support →</T>
+
+              {/* Step 4 */}
+              <div className="py-10 md:pl-10">
+                <div className="flex items-start gap-4">
+                  <span className="font-tabular font-extrabold text-[3.5rem] leading-none text-white/8 select-none shrink-0 -mt-1">04</span>
+                  <div>
+                    <h3 className="font-serif-headline text-xl font-bold text-ivory leading-tight">
+                      <T k="home.how-step4-title">Visit &amp; Close</T>
+                    </h3>
+                    <p className="mt-2 text-sm text-ivory/50 leading-relaxed">
+                      <T k="home.how-step4-text">Inspect with your lawyer, agree terms and complete the paperwork.</T>
+                    </p>
+                    <div className="mt-4 text-[11px] text-signal font-tabular font-semibold">
+                      <T k="home.deal-closure-support">Deal Closure Support →</T>
+                    </div>
+                  </div>
+                </div>
               </div>
             </motion.div>
           </motion.div>
         </div>
       </section>
 
-      {/* 7. TRUST / VERIFICATION EXPLAINER SECTION (Visual breakdown of what "Verified" actually means) */}
+      {/* 7. TRUST — editorial layout: strong statement left, 3 verification points right */}
       {features.humanReview && (
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="bg-sand rounded-md border border-line p-8 lg:p-12">
-          <div className="max-w-2xl mb-8">
-              <h2 className="font-serif-headline text-3xl sm:text-4xl font-bold text-graphite flex items-start gap-3">
-              <ShieldCheck className="w-8 h-8 text-moss mt-1 shrink-0" />
-              <T k="home.what-does-verified-actually-mean-on">What does "Verified" actually mean on PLOTSS?</T>
-            </h2>
-            <p className="mt-2 text-sm text-stone leading-relaxed">
-              <T k="home.every-plot-carrying-our-deep-moss">Every plot carrying our Deep Moss badge has passed four rigorous legal and physical verification gates before going live.</T>
-            </p>
-          </div>
+        <div className="grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-10 lg:gap-16 items-start">
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white p-5 rounded-sm border border-line">
-              <div className="w-8 h-8 rounded-sm paint-moss text-ivory flex items-center justify-center font-bold font-tabular text-sm mb-3">
-                1
+          {/* Left: Strong editorial statement */}
+          <Reveal>
+            <div className="lg:sticky lg:top-24">
+              <div className="inline-flex items-center gap-2 mb-5">
+                <ShieldCheck className="w-5 h-5 text-moss" />
+                <span className="text-xs font-semibold font-tabular text-moss uppercase tracking-wider">Verified listings</span>
               </div>
-              <h3 className="font-serif-headline text-lg font-bold text-graphite">
-                <T k="home.ownership-30-year-title-search">Ownership & Title Check</T>
-              </h3>
-              <p className="mt-2 text-xs text-stone leading-relaxed">
-                <T k="home.direct-verification-of-government-revenue-land">We check the government land records (khasra/khatauni, registered mutation entries) and the sub-registrar's encumbrance certificate to confirm the seller owns the land and it is free of pending disputes.</T>
+              <h2 className="font-serif-headline text-3xl sm:text-4xl font-bold text-graphite leading-[1.1]">
+                <T k="home.what-does-verified-actually-mean-on">What does "Verified" actually mean on PLOTSS?</T>
+              </h2>
+              <p className="mt-4 text-sm text-stone leading-relaxed max-w-sm">
+                <T k="home.every-plot-carrying-our-deep-moss">Every plot carrying our verified badge has passed legal and physical checks before going live on the marketplace.</T>
               </p>
+              {/* Verified count stat */}
+              <div className="mt-8 pt-6 border-t border-line">
+                <div className="font-tabular text-3xl font-extrabold text-graphite">{verifiedCount}</div>
+                <div className="text-xs text-stone mt-1 font-tabular uppercase tracking-wide">Verified listings live today</div>
+              </div>
             </div>
+          </Reveal>
 
-            <div className="bg-white p-5 rounded-sm border border-line">
-              <div className="w-8 h-8 rounded-sm paint-moss text-ivory flex items-center justify-center font-bold font-tabular text-sm mb-3">
-                2
-              </div>
-              <h3 className="font-serif-headline text-lg font-bold text-graphite">
-                <T k="home.statutory-approvals-nocs">Approvals & Land-Use Checks</T>
-              </h3>
-              <p className="mt-2 text-xs text-stone leading-relaxed">
-                <T k="home.verification-of-collector-non-agriculture-na">We verify the land-use conversion order, master plan zoning with the local development authority, pollution board clearance (where applicable), and road-access permissions.</T>
-              </p>
+          {/* Right: 3 verification points as horizontal rule items */}
+          <Reveal delay={0.1}>
+            <div className="space-y-0">
+              {[
+                {
+                  num: '01',
+                  title: 'home.ownership-30-year-title-search',
+                  titleDefault: 'Ownership & Title Check',
+                  body: 'home.direct-verification-of-government-revenue-land',
+                  bodyDefault: 'We check the government land records (khasra/khatauni, registered mutation entries) and the sub-registrar\'s encumbrance certificate to confirm the seller owns the land and it is free of pending disputes.',
+                },
+                {
+                  num: '02',
+                  title: 'home.statutory-approvals-nocs',
+                  titleDefault: 'Approvals & Land-Use Checks',
+                  body: 'home.verification-of-collector-non-agriculture-na',
+                  bodyDefault: 'We verify the land-use conversion order, master plan zoning with the local development authority, pollution board clearance (where applicable), and road-access permissions.',
+                },
+                {
+                  num: '03',
+                  title: 'home.dgps-physical-boundary-survey',
+                  titleDefault: 'Boundary & Site Survey',
+                  body: 'home.sub-meter-accurate-differential-gps-coordinate',
+                  bodyDefault: 'A precise site survey confirms the plot\'s exact corner boundaries, checks for any encroachment, and verifies the actual road frontage width.',
+                },
+              ].map((item) => (
+                <div key={item.num} className="group flex items-start gap-6 py-7 border-t border-line first:border-t-0">
+                  <span className="font-tabular text-[2.5rem] font-extrabold text-graphite/10 select-none shrink-0 leading-none">{item.num}</span>
+                  <div>
+                    <h3 className="font-serif-headline text-lg font-bold text-graphite leading-tight">
+                      <T k={item.title}>{item.titleDefault}</T>
+                    </h3>
+                    <p className="mt-2 text-sm text-stone leading-relaxed">
+                      <T k={item.body}>{item.bodyDefault}</T>
+                    </p>
+                  </div>
+                  <CheckCircle2 className="w-5 h-5 text-moss shrink-0 mt-0.5 ml-auto opacity-60 group-hover:opacity-100 transition-opacity" />
+                </div>
+              ))}
             </div>
-
-            <div className="bg-white p-5 rounded-sm border border-line">
-              <div className="w-8 h-8 rounded-sm paint-moss text-ivory flex items-center justify-center font-bold font-tabular text-sm mb-3">
-                3
-              </div>
-              <h3 className="font-serif-headline text-lg font-bold text-graphite">
-                <T k="home.dgps-physical-boundary-survey">Boundary & Site Survey</T>
-              </h3>
-              <p className="mt-2 text-xs text-stone leading-relaxed">
-                <T k="home.sub-meter-accurate-differential-gps-coordinate">A precise site survey confirms the plot's exact corner boundaries, checks for any encroachment, and verifies the actual road frontage width.</T>
-              </p>
-            </div>
-          </div>
+          </Reveal>
         </div>
       </section>
       )}
@@ -931,76 +964,67 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </section>
       )}
 
-      {/* 9. TESTIMONIALS STRIP */}
+      {/* 9. TESTIMONIALS — editorial quote layout with strong typography */}
       <Show k="home.testimonials">
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="text-center max-w-xl mx-auto mb-10">
+        <Reveal className="mb-10">
           <h2 className="font-serif-headline text-3xl font-bold text-graphite">
             <T k="home.trusted-by-manufacturing-leaders-3pl-funds">Trusted by Buyers & Owners in NCR</T>
           </h2>
-        </div>
+        </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Testimonial 1 */}
-          <div className="bg-white p-6 rounded-sm border border-line shadow-xs">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-full paint-trust text-ivory flex items-center justify-center font-bold text-sm shrink-0">RS</div>
-              <div>
-                <span className="font-bold text-xs text-graphite block"><T k="home.testimonial-1-name">Rohit Sharma</T></span>
-                <span className="text-[11px] text-stone"><T k="home.testimonial-1-role">Buyer, Ghaziabad</T></span>
-              </div>
-              <div className="ml-auto flex text-clay text-xs">★★★★★</div>
-            </div>
-            <p className="text-xs text-stone leading-relaxed italic">
-              <T k="home.testimonial-1-quote">"We were looking for a plot near Indirapuram for over a year. PLOTSS showed us the land records and mutation status upfront, so we knew what we were buying before the first visit."</T>
+        <motion.div
+          variants={cardStagger}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, margin: '-60px' }}
+          className="grid grid-cols-1 md:grid-cols-3 gap-0 border border-line rounded-md overflow-hidden"
+        >
+          {/* Testimonial 1 — dark first cell */}
+          <motion.div variants={cardItem} className="paint-graphite p-7 flex flex-col justify-between border-b md:border-b-0 md:border-r border-white/10">
+            <p className="text-base text-ivory/80 leading-relaxed font-medium">
+              "<T k="home.testimonial-1-quote">We were looking for a plot near Indirapuram for over a year. PLOTSS showed us the land records and mutation status upfront, so we knew what we were buying before the first visit.</T>"
             </p>
-            <div className="mt-4 pt-3 border-t border-line flex items-center gap-1.5">
-              <CheckCircle2 className="w-3 h-3 text-moss" />
-              <span className="text-[11px] text-moss font-semibold font-tabular">Verified Buyer</span>
-              <span className="ml-auto text-[11px] bg-sand px-2 py-0.5 rounded text-graphite font-tabular"><T k="home.testimonial-1-tag">Ghaziabad</T></span>
+            <div className="mt-8 flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full paint-trust flex items-center justify-center font-bold text-xs text-ivory shrink-0">RS</div>
+              <div>
+                <span className="font-bold text-xs text-ivory block"><T k="home.testimonial-1-name">Rohit Sharma</T></span>
+                <span className="text-[11px] text-ivory/45 font-tabular"><T k="home.testimonial-1-role">Buyer, Ghaziabad</T></span>
+              </div>
+              <div className="ml-auto text-clay text-xs tracking-tighter">★★★★★</div>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Testimonial 2 */}
-          <div className="bg-white p-6 rounded-sm border border-line shadow-xs">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-full paint-moss text-ivory flex items-center justify-center font-bold text-sm shrink-0">PV</div>
+          {/* Testimonial 2 — ivory middle */}
+          <motion.div variants={cardItem} className="bg-ivory p-7 flex flex-col justify-between border-b md:border-b-0 md:border-r border-line">
+            <p className="text-base text-graphite/80 leading-relaxed font-medium">
+              "<T k="home.testimonial-2-quote">The site survey confirmed the boundary and road frontage exactly as listed. No surprises when our own engineer inspected the plot in Noida.</T>"
+            </p>
+            <div className="mt-8 flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full paint-moss flex items-center justify-center font-bold text-xs text-ivory shrink-0">PV</div>
               <div>
                 <span className="font-bold text-xs text-graphite block"><T k="home.testimonial-2-name">Priya Verma</T></span>
-                <span className="text-[11px] text-stone"><T k="home.testimonial-2-role">Buyer, Noida</T></span>
+                <span className="text-[11px] text-stone font-tabular"><T k="home.testimonial-2-role">Buyer, Noida</T></span>
               </div>
-              <div className="ml-auto flex text-clay text-xs">★★★★★</div>
+              <div className="ml-auto text-clay text-xs tracking-tighter">★★★★★</div>
             </div>
-            <p className="text-xs text-stone leading-relaxed italic">
-              <T k="home.testimonial-2-quote">"The site survey confirmed the boundary and road frontage exactly as listed. No surprises when our own engineer inspected the plot in Noida."</T>
-            </p>
-            <div className="mt-4 pt-3 border-t border-line flex items-center gap-1.5">
-              <CheckCircle2 className="w-3 h-3 text-moss" />
-              <span className="text-[11px] text-moss font-semibold font-tabular">Verified Buyer</span>
-              <span className="ml-auto text-[11px] bg-sand px-2 py-0.5 rounded text-graphite font-tabular"><T k="home.testimonial-2-tag">Noida</T></span>
-            </div>
-          </div>
+          </motion.div>
 
-          {/* Testimonial 3 */}
-          <div className="bg-white p-6 rounded-sm border border-line shadow-xs">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-full paint-clay text-ivory flex items-center justify-center font-bold text-sm shrink-0">AK</div>
+          {/* Testimonial 3 — white last */}
+          <motion.div variants={cardItem} className="bg-white p-7 flex flex-col justify-between">
+            <p className="text-base text-graphite/80 leading-relaxed font-medium">
+              "<T k="home.testimonial-3-quote">Listing our family plot in New Delhi was simple — the AI helped write a clear description, and we started getting genuine buyer enquiries within days.</T>"
+            </p>
+            <div className="mt-8 flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full paint-clay flex items-center justify-center font-bold text-xs text-ivory shrink-0">AK</div>
               <div>
                 <span className="font-bold text-xs text-graphite block"><T k="home.testimonial-3-name">Anil Khanna</T></span>
-                <span className="text-[11px] text-stone"><T k="home.testimonial-3-role">Owner, New Delhi</T></span>
+                <span className="text-[11px] text-stone font-tabular"><T k="home.testimonial-3-role">Owner, New Delhi</T></span>
               </div>
-              <div className="ml-auto flex text-clay text-xs">★★★★★</div>
+              <div className="ml-auto text-clay text-xs tracking-tighter">★★★★★</div>
             </div>
-            <p className="text-xs text-stone leading-relaxed italic">
-              <T k="home.testimonial-3-quote">"Listing our family plot in New Delhi was simple — the AI helped write a clear description, and we started getting genuine buyer enquiries within days."</T>
-            </p>
-            <div className="mt-4 pt-3 border-t border-line flex items-center gap-1.5">
-              <CheckCircle2 className="w-3 h-3 text-clay" />
-              <span className="text-[11px] text-clay font-semibold font-tabular">Verified Seller</span>
-              <span className="ml-auto text-[11px] bg-sand px-2 py-0.5 rounded text-graphite font-tabular"><T k="home.testimonial-3-tag">New Delhi</T></span>
-            </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
       </Show>
 
