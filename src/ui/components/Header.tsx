@@ -3,6 +3,7 @@ import { T } from '../content';
 import { useData } from '../data/DataProvider';
 import { ShaderBackground } from '@/components/ShaderBackground';
 import Link from 'next/link';
+import Image from 'next/image';
 import React from 'react';
 import { ScreenId, UserRole } from '../types';
 import { 
@@ -76,22 +77,15 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => onNavigate('home')}
               className="flex items-center gap-2.5 text-left group cursor-pointer focus:outline-none"
             >
-              {/* Minimalist 3D wireframe plot mark */}
-              <div className="w-8 h-8 rounded-sm paint-graphite border border-graphite flex items-center justify-center text-ivory shadow-sm group-hover:border-clay transition-colors">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polygon points="12 2 2 7 12 12 22 7 12 2" stroke="var(--c-signal)" />
-                  <polyline points="2 17 12 22 22 17" stroke="var(--c-ivory)" />
-                  <polyline points="2 12 12 17 22 12" stroke="var(--c-clay)" />
-                </svg>
-              </div>
-              <div className="flex flex-col">
-                <span className="font-serif-headline text-2xl font-bold tracking-tight text-graphite leading-none">
-                  <T k="header.plotss">PLOTSS</T>
-                </span>
-                <span className="text-[11px] font-semibold tracking-wider text-stone font-tabular uppercase mt-0.5">
-                  <T k="header.india-s-ai-land-marketplace">India's AI Land Marketplace</T>
-                </span>
-              </div>
+              {/* PLOTSS wordmark logo */}
+              <Image
+                src="/logo-wordmark.png"
+                alt="PLOTSS — India's AI Land Marketplace"
+                width={120}
+                height={40}
+                priority
+                className="h-9 w-auto object-contain mix-blend-multiply"
+              />
             </button>
           </div>
 

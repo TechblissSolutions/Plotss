@@ -1029,7 +1029,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </Show>
 
       {/* 10. BLOG / CONTENT PREVIEW (3 Cards) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-20">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-16">
         <div className="flex items-end justify-between mb-8">
           <div>
             <h2 className="font-serif-headline text-3xl font-bold text-graphite">
@@ -1113,6 +1113,86 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </Link>
             );
           })}
+        </div>
+      </section>
+
+      {/* 11. FINAL CINEMATIC CTA — Two routes: Explore Land / List Property */}
+      <section className="relative w-full overflow-hidden">
+        {/* Full-bleed photo with dark overlay */}
+        <div className="absolute inset-0" aria-hidden="true">
+          <Image
+            src="/listings/plotted-aerial.jpg"
+            alt=""
+            fill
+            sizes="100vw"
+            className="object-cover object-center"
+          />
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, rgba(7,29,51,0.96) 0%, rgba(7,29,51,0.82) 50%, rgba(255,133,11,0.30) 100%)' }} />
+        </div>
+
+        {/* Topographic texture */}
+        <svg className="absolute inset-0 w-full h-full opacity-[0.05] pointer-events-none" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <pattern id="cta-topo" width="60" height="60" patternUnits="userSpaceOnUse">
+              <path d="M0 30 Q15 15 30 30 Q45 45 60 30" fill="none" stroke="var(--c-ivory)" strokeWidth="0.8"/>
+              <path d="M0 15 Q15 0 30 15 Q45 30 60 15" fill="none" stroke="var(--c-ivory)" strokeWidth="0.5"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#cta-topo)"/>
+        </svg>
+
+        <div className="relative z-10 container-site py-24 lg:py-32">
+          <Reveal>
+            <div className="max-w-2xl">
+              {/* Faint location pin motif — brand echo, no kicker text */}
+              <div className="mb-6 w-12 h-12 rounded-xl paint-clay flex items-center justify-center shadow-lg">
+                <MapPin className="w-6 h-6 text-white" />
+              </div>
+
+              <h2
+                className="font-serif-headline font-extrabold text-ivory leading-[1.06]"
+                style={{ fontSize: 'clamp(2rem, 4.5vw, 3.8rem)' }}
+              >
+                <T k="home.cta-headline">The right land, found faster.</T>
+              </h2>
+
+              <p className="mt-4 text-base text-ivory/60 leading-relaxed max-w-lg">
+                <T k="home.cta-body">PLOTSS brings industrial, commercial and residential land into one verified marketplace — so buyers find exactly what they need, and owners reach buyers who are ready to move.</T>
+              </p>
+
+              <div className="mt-10 flex flex-col sm:flex-row gap-4">
+                <motion.button
+                  onClick={() => onNavigate('search')}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                  className="paint-clay text-white font-bold text-sm px-8 py-4 rounded-md shadow-xl flex items-center justify-center gap-2.5 cursor-pointer"
+                >
+                  <Search className="w-4 h-4" />
+                  <T k="home.cta-explore-btn">Explore Land</T>
+                </motion.button>
+                <motion.button
+                  onClick={() => onNavigate('post_property')}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                  className="bg-white/10 hover:bg-white/18 border border-white/25 text-white font-semibold text-sm px-8 py-4 rounded-md flex items-center justify-center gap-2.5 cursor-pointer transition-colors"
+                >
+                  <TrendingUp className="w-4 h-4" />
+                  <T k="home.cta-list-btn">List Your Property</T>
+                </motion.button>
+              </div>
+
+              {/* Micro-stats below CTAs */}
+              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-1.5 text-xs text-ivory/40 font-tabular">
+                <span><span className="text-ivory/70 font-semibold">{stats.plots}</span> verified plots</span>
+                <span>·</span>
+                <span><span className="text-ivory/70 font-semibold">{stats.cities}</span> cities</span>
+                <span>·</span>
+                <span>Free to search · No brokerage</span>
+              </div>
+            </div>
+          </Reveal>
         </div>
       </section>
 
