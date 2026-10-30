@@ -1,15 +1,14 @@
 'use client';
 import { T, Show } from '../content';
 import Link from 'next/link';
+import Image from 'next/image';
 import { motion, useReducedMotion } from 'framer-motion';
 import React, { useState } from 'react';
 import { Listing, CityInfo, ScreenId } from '../types';
 import { useData } from '../data/DataProvider';
 import { AbstractPlotVisual } from '../components/AbstractPlotVisual';
-import { HeroVisual } from '../components/HeroVisual';
 import { Reveal } from '../components/Reveal';
 import { IndiaMap, type MapCity } from '../components/IndiaMap';
-import { ShaderBackground } from '@/components/ShaderBackground';
 import { mapsHref } from '@/lib/geo';
 import { formatINR } from '@/lib/format';
 
@@ -144,41 +143,56 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   return (
     <div id="homepage-root" className="min-h-screen bg-ivory text-graphite">
       
-      {/* 1. HERO SECTION — cinematic dark navy, photo + search */}
-      <section className="relative w-full paint-graphite pt-12 pb-16 lg:pt-16 lg:pb-20 overflow-hidden">
-        {/* Radiant topographic shader — land-map aesthetic on dark bg */}
-        <ShaderBackground opacity={0.09} className="absolute inset-0 w-full h-full z-0" />
-        {/* Ambient glows — more visible on dark surface */}
-        <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full paint-trust opacity-20 blur-3xl pointer-events-none z-0" aria-hidden="true" />
-        <div className="absolute left-1/3 top-1/2 h-72 w-72 rounded-full paint-clay opacity-[0.15] blur-3xl pointer-events-none z-0" aria-hidden="true" />
-        <div className="absolute right-0 bottom-0 h-64 w-64 rounded-full paint-clay opacity-[0.08] blur-3xl pointer-events-none z-0" aria-hidden="true" />
+      {/* 1. HERO SECTION — full-bleed aerial photo, Ken Burns entrance, dark gradient */}
+      <section className="relative w-full min-h-[90svh] flex items-end overflow-hidden">
+        {/* Background photo with Ken Burns scale — decorative, off-axis timing */}
+        <motion.div
+          initial={{ scale: 1.06, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{
+            scale: { duration: 8, ease: [0.23, 1, 0.32, 1] },
+            opacity: { duration: 1.0 },
+          }}
+          className="absolute inset-0"
+          aria-hidden="true"
+        >
+          <Image
+            src="/listings/plotted-aerial.jpg"
+            alt="Aerial view of plotted land development in the NCR region"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-center"
+          />
+        </motion.div>
 
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-2 lg:gap-8 lg:px-8">
-          <motion.div
-            variants={heroContainer}
-            initial="hidden"
-            animate="show"
-            className="max-w-2xl"
-          >
-            {/* Top Brand Eyebrow Tag */}
-            <motion.div variants={heroItem} className="inline-flex items-center gap-2 px-3 py-1 rounded-sm bg-white/10 border border-white/25 text-ivory text-xs font-semibold uppercase tracking-wider mb-6 font-tabular">
-              <span className="w-2 h-2 rounded-full paint-signal" />
-              <span>India's AI Land & Industrial Exchange</span>
-            </motion.div>
+        {/* Gradient overlay — heavy at bottom for text legibility, thins toward the top */}
+        <div
+          className="absolute inset-0"
+          style={{ background: 'linear-gradient(to top, rgba(7,29,51,0.93) 0%, rgba(7,29,51,0.62) 42%, rgba(7,29,51,0.20) 100%)' }}
+          aria-hidden="true"
+        />
 
-            {/* Headline — Manrope 700 */}
-            <motion.h1 variants={heroItem} className="font-serif-headline text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-ivory leading-[1.08]">
+        {/* Content — anchored to bottom of the viewport-height section */}
+        <div className="relative z-10 w-full container-site py-20 lg:py-28">
+          <motion.div variants={heroContainer} initial="hidden" animate="show" className="max-w-3xl">
+
+            {/* Headline — no eyebrow (craft floor ban) */}
+            <motion.h1
+              variants={heroItem}
+              className="font-serif-headline font-extrabold text-ivory leading-[1.05]"
+              style={{ fontSize: 'clamp(2.4rem, 5.5vw, 4.8rem)' }}
+            >
               <T k="home.hero-title">Find Industrial &amp; Commercial Land in Ghaziabad, Noida and New Delhi.</T>
             </motion.h1>
 
-            <motion.p variants={heroItem} className="mt-4 text-base sm:text-lg text-ivory/70 leading-relaxed max-w-xl">
+            <motion.p variants={heroItem} className="mt-5 text-lg text-ivory/65 leading-relaxed max-w-xl">
               <T k="home.hero-subtitle">Buy, lease or sell industrial, commercial and residential land in Ghaziabad, Noida and New Delhi. Describe what you need in plain language and we show matching listings.</T>
             </motion.p>
 
-            {/* AI Search Box with Quick-Filter Tabs */}
-            <motion.div variants={heroItem} className="mt-8 bg-white border border-white/30 rounded-md shadow-2xl p-2 sm:p-2.5">
-
-              {/* Quick-Filter Tabs (Buy / Lease / Rent) above search input */}
+            {/* AI Search Box — clean white card over the photo */}
+            <motion.div variants={heroItem} className="mt-10 bg-white rounded-md shadow-2xl p-2 sm:p-2.5 max-w-2xl">
+              {/* Quick-Filter Tabs */}
               <div className="flex items-center gap-1 mb-2 border-b border-line pb-2">
                 {(['Buy', 'Lease', 'Rent'] as const).map((tab) => (
                   <button
@@ -208,7 +222,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </span>
               </div>
 
-              {/* Natural Language Query Input Form */}
               <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-2">
                 <div className="relative flex-1 flex items-center">
                   <Search className="absolute left-3 w-4 h-4 text-stone" />
@@ -221,7 +234,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     className="w-full bg-white text-sm text-graphite placeholder-stone/75 pl-9 pr-3 py-3 rounded-sm border border-line focus:outline-none focus:border-graphite"
                   />
                 </div>
-
                 <motion.button
                   id="hero-search-submit-btn"
                   type="submit"
@@ -234,7 +246,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </motion.button>
               </form>
 
-              {/* Quick sample prompt pills */}
               <div className="mt-2.5 flex items-center gap-1.5 flex-wrap text-[11px] text-stone">
                 <span className="font-semibold text-graphite">Try prompts:</span>
                 {sampleSearchPrompts.slice(0, 2).map((prompt, idx) => (
@@ -252,16 +263,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 ))}
               </div>
             </motion.div>
-          </motion.div>
 
-          {/* Real photo + floating trust cards */}
-          <motion.div
-            initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.7, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="hidden lg:block lg:h-[520px]"
-          >
-            <HeroVisual verifiedCount={verifiedCount} avgPrice={avgPrice} />
+            {/* Stats — inline below the search card, ivory on dark */}
+            <motion.div variants={heroItem} className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1.5 font-tabular text-sm text-ivory/50">
+              <span><span className="text-ivory font-semibold">{stats.plots}</span>{' '}{features.humanReview ? 'verified plots' : 'listings'}</span>
+              <span className="opacity-40">·</span>
+              <span><span className="text-ivory font-semibold">{stats.cities}</span> cities</span>
+              <span className="opacity-40">·</span>
+              <span><span className="text-ivory font-semibold">{stats.deals}</span> deals closed</span>
+            </motion.div>
+
           </motion.div>
         </div>
       </section>
@@ -298,26 +309,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </section>
       )}
 
-      {/* 2. LIVE STATS TICKER STRIP (Immediately below hero, thin horizontal band) */}
-      <div 
-        id="live-stats-ticker"
-        className="w-full paint-trust text-ivory border-b border-white/10 py-3 font-tabular"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4 text-xs tracking-wide">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full paint-signal animate-pulse" />
-            <span className="font-bold text-ivory">{stats.plots} {features.humanReview ? <T k="home.stats.plots-label">Verified Plots</T> : <T k="home.stats.plots-label-all">Live Listings</T>}</span>
-            <span className="text-stone">•</span>
-            <span className="font-bold text-ivory">{stats.cities} <T k="home.stats.cities-label">Cities</T></span>
-            <span className="text-stone">•</span>
-            <span className="font-bold text-ivory">{stats.deals} <T k="home.stats.deals-label">Deals Closed</T></span>
+      {/* 2. THIN TRUST DIVIDER — minimal, carries screening note without interrupting flow */}
+      <div id="live-stats-ticker" className="w-full border-b border-line bg-white py-2.5 font-tabular">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 text-[11px] text-stone tracking-wide">
+          <div className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full paint-signal animate-pulse" />
+            <span className="text-graphite font-semibold"><T k="home.ticker-note">New listings are screened before they go live</T></span>
           </div>
-
-          <div className="hidden md:flex items-center gap-4 text-ivory/60 text-[11px]">
-            <span><T k="home.ticker-note">New listings are screened before they go live</T></span>
-            <span>•</span>
-            <span className="text-signal">Contact details unlock after sign-in</span>
-          </div>
+          <span className="hidden md:block text-stone/70">Contact details unlock after sign-in</span>
         </div>
       </div>
 
@@ -345,119 +344,111 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           viewport={{ once: true, margin: '-60px' }}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
         >
-          {/* Industrial Card — graphite / signal */}
+          {/* Industrial Card — real photo bg */}
           <motion.div
             variants={cardItem}
             id="cat-card-industrial"
             onClick={() => onSearchQuerySubmit('industrial', 'Buy')}
-            whileHover={{ y: -4, scale: 1.01 }}
+            whileHover={{ y: -6 }}
             whileTap={{ scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-            className="group relative bg-white rounded-sm border border-line p-5 hover:border-graphite cursor-pointer shadow-xs hover:shadow-lg overflow-hidden"
+            transition={{ type: 'spring', stiffness: 350, damping: 22 }}
+            className="group relative rounded-xl overflow-hidden cursor-pointer h-64 sm:h-72"
           >
-            <div className="absolute top-0 right-0 w-24 h-24 paint-graphite opacity-5 rounded-bl-full" aria-hidden="true" />
-            <div className="w-10 h-10 rounded-sm paint-graphite text-signal flex items-center justify-center mb-4">
-              <Factory className="w-5 h-5" />
-            </div>
-            <div className="flex items-center justify-between">
-              <h3 className="font-serif-headline text-xl font-bold text-graphite">Industrial Land</h3>
-              <span className="text-xs font-bold font-tabular text-graphite bg-sand px-2 py-0.5 rounded-[3px]">
-                {categoryCounts.Industrial ?? 0}
-              </span>
-            </div>
-            <p className="mt-2 text-xs text-stone leading-relaxed">
-              <T k="home.cat-industrial">Industrial plots with power, road access and full zoning details.</T>
-            </p>
-            <div className="mt-4 pt-3 border-t border-line flex items-center justify-between text-xs font-semibold text-graphite group-hover:text-clay transition-colors">
-              <span>Explore</span>
-              <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <Image src="/listings/industrial-2.jpg" alt="Industrial land" fill sizes="(max-width:640px) 100vw,25vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+            <div className="absolute inset-0 transition-all duration-300" style={{ background: 'linear-gradient(to top, rgba(7,29,51,0.88) 0%, rgba(7,29,51,0.35) 60%, rgba(7,29,51,0.10) 100%)' }} />
+            <div className="absolute inset-0 p-5 flex flex-col justify-end">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-8 h-8 rounded-md bg-white/15 flex items-center justify-center">
+                  <Factory className="w-4 h-4 text-white" />
+                </div>
+                <span className="text-[11px] font-bold font-tabular text-white/50 uppercase tracking-wider">{categoryCounts.Industrial ?? 0} listings</span>
+              </div>
+              <h3 className="font-serif-headline text-xl font-bold text-white">Industrial Land</h3>
+              <p className="mt-1 text-xs text-white/60 leading-relaxed"><T k="home.cat-industrial">Industrial plots with power, road access and full zoning details.</T></p>
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-white/70 group-hover:text-white transition-colors">
+                <span>Explore</span><ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              </div>
             </div>
           </motion.div>
 
-          {/* Warehousing Card — trust */}
+          {/* Warehousing Card — real photo bg */}
           <motion.div
             variants={cardItem}
             id="cat-card-warehousing"
             onClick={() => onSearchQuerySubmit('warehousing', 'Lease')}
-            whileHover={{ y: -4, scale: 1.01 }}
+            whileHover={{ y: -6 }}
             whileTap={{ scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-            className="group relative bg-white rounded-sm border border-line p-5 hover:border-trust cursor-pointer shadow-xs hover:shadow-lg overflow-hidden"
+            transition={{ type: 'spring', stiffness: 350, damping: 22 }}
+            className="group relative rounded-xl overflow-hidden cursor-pointer h-64 sm:h-72"
           >
-            <div className="absolute top-0 right-0 w-24 h-24 paint-trust opacity-5 rounded-bl-full" aria-hidden="true" />
-            <div className="w-10 h-10 rounded-sm paint-trust text-ivory flex items-center justify-center mb-4">
-              <Warehouse className="w-5 h-5" />
-            </div>
-            <div className="flex items-center justify-between">
-              <h3 className="font-serif-headline text-xl font-bold text-graphite">Warehousing & 3PL</h3>
-              <span className="text-xs font-bold font-tabular text-graphite bg-sand px-2 py-0.5 rounded-[3px]">
-                {categoryCounts.Warehousing ?? 0}
-              </span>
-            </div>
-            <p className="mt-2 text-xs text-stone leading-relaxed">
-              <T k="home.cat-warehousing">Logistics land near highways and freight corridors.</T>
-            </p>
-            <div className="mt-4 pt-3 border-t border-line flex items-center justify-between text-xs font-semibold text-graphite group-hover:text-trust transition-colors">
-              <span>Explore</span>
-              <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <Image src="/listings/warehouse-1.jpg" alt="Warehousing land" fill sizes="(max-width:640px) 100vw,25vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+            <div className="absolute inset-0 transition-all duration-300" style={{ background: 'linear-gradient(to top, rgba(16,61,99,0.90) 0%, rgba(16,61,99,0.38) 60%, rgba(16,61,99,0.10) 100%)' }} />
+            <div className="absolute inset-0 p-5 flex flex-col justify-end">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-8 h-8 rounded-md bg-white/15 flex items-center justify-center">
+                  <Warehouse className="w-4 h-4 text-white" />
+                </div>
+                <span className="text-[11px] font-bold font-tabular text-white/50 uppercase tracking-wider">{categoryCounts.Warehousing ?? 0} listings</span>
+              </div>
+              <h3 className="font-serif-headline text-xl font-bold text-white">Warehousing & 3PL</h3>
+              <p className="mt-1 text-xs text-white/60 leading-relaxed"><T k="home.cat-warehousing">Logistics land near highways and freight corridors.</T></p>
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-white/70 group-hover:text-white transition-colors">
+                <span>Explore</span><ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              </div>
             </div>
           </motion.div>
 
-          {/* Commercial Card — clay */}
+          {/* Commercial Card — real photo bg */}
           <motion.div
             variants={cardItem}
             id="cat-card-commercial"
             onClick={() => onSearchQuerySubmit('commercial', 'Buy')}
-            whileHover={{ y: -4, scale: 1.01 }}
+            whileHover={{ y: -6 }}
             whileTap={{ scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-            className="group relative bg-white rounded-sm border border-line p-5 hover:border-clay cursor-pointer shadow-xs hover:shadow-lg overflow-hidden"
+            transition={{ type: 'spring', stiffness: 350, damping: 22 }}
+            className="group relative rounded-xl overflow-hidden cursor-pointer h-64 sm:h-72"
           >
-            <div className="absolute top-0 right-0 w-24 h-24 paint-clay opacity-5 rounded-bl-full" aria-hidden="true" />
-            <div className="w-10 h-10 rounded-sm paint-clay text-ivory flex items-center justify-center mb-4">
-              <Building className="w-5 h-5" />
-            </div>
-            <div className="flex items-center justify-between">
-              <h3 className="font-serif-headline text-xl font-bold text-graphite">Commercial IT/SEZ</h3>
-              <span className="text-xs font-bold font-tabular text-graphite bg-sand px-2 py-0.5 rounded-[3px]">
-                {categoryCounts.Commercial ?? 0}
-              </span>
-            </div>
-            <p className="mt-2 text-xs text-stone leading-relaxed">
-              <T k="home.cat-commercial">Commercial and mixed-use land for offices, retail and campuses.</T>
-            </p>
-            <div className="mt-4 pt-3 border-t border-line flex items-center justify-between text-xs font-semibold text-graphite group-hover:text-clay transition-colors">
-              <span>Explore</span>
-              <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <Image src="/listings/industrial-3.jpg" alt="Commercial land" fill sizes="(max-width:640px) 100vw,25vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+            <div className="absolute inset-0 transition-all duration-300" style={{ background: 'linear-gradient(to top, rgba(230,109,0,0.85) 0%, rgba(230,109,0,0.30) 55%, rgba(230,109,0,0.08) 100%)' }} />
+            <div className="absolute inset-0 p-5 flex flex-col justify-end">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-8 h-8 rounded-md bg-white/15 flex items-center justify-center">
+                  <Building className="w-4 h-4 text-white" />
+                </div>
+                <span className="text-[11px] font-bold font-tabular text-white/50 uppercase tracking-wider">{categoryCounts.Commercial ?? 0} listings</span>
+              </div>
+              <h3 className="font-serif-headline text-xl font-bold text-white">Commercial IT/SEZ</h3>
+              <p className="mt-1 text-xs text-white/60 leading-relaxed"><T k="home.cat-commercial">Commercial and mixed-use land for offices, retail and campuses.</T></p>
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-white/70 group-hover:text-white transition-colors">
+                <span>Explore</span><ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              </div>
             </div>
           </motion.div>
 
-          {/* Residential NA Card — moss */}
+          {/* Residential Card — real photo bg */}
           <motion.div
             variants={cardItem}
             id="cat-card-residential"
             onClick={() => onSearchQuerySubmit('residential', 'Buy')}
-            whileHover={{ y: -4, scale: 1.01 }}
+            whileHover={{ y: -6 }}
             whileTap={{ scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-            className="group relative bg-white rounded-sm border border-line p-5 hover:border-moss cursor-pointer shadow-xs hover:shadow-lg overflow-hidden"
+            transition={{ type: 'spring', stiffness: 350, damping: 22 }}
+            className="group relative rounded-xl overflow-hidden cursor-pointer h-64 sm:h-72"
           >
-            <div className="absolute top-0 right-0 w-24 h-24 paint-moss opacity-5 rounded-bl-full" aria-hidden="true" />
-            <div className="w-10 h-10 rounded-sm paint-moss text-ivory flex items-center justify-center mb-4">
-              <Home className="w-5 h-5" />
-            </div>
-            <div className="flex items-center justify-between">
-              <h3 className="font-serif-headline text-xl font-bold text-graphite">Residential NA</h3>
-              <span className="text-xs font-bold font-tabular text-graphite bg-sand px-2 py-0.5 rounded-[3px]">
-                {categoryCounts.Residential ?? 0}
-              </span>
-            </div>
-            <p className="mt-2 text-xs text-stone leading-relaxed">
-              <T k="home.cat-residential">Residential plots and plotted developments in growth corridors.</T>
-            </p>
-            <div className="mt-4 pt-3 border-t border-line flex items-center justify-between text-xs font-semibold text-graphite group-hover:text-moss transition-colors">
-              <span>Explore</span>
-              <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <Image src="/listings/greenwood-estate.jpg" alt="Residential plotted development" fill sizes="(max-width:640px) 100vw,25vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+            <div className="absolute inset-0 transition-all duration-300" style={{ background: 'linear-gradient(to top, rgba(61,90,64,0.90) 0%, rgba(61,90,64,0.38) 60%, rgba(61,90,64,0.10) 100%)' }} />
+            <div className="absolute inset-0 p-5 flex flex-col justify-end">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-8 h-8 rounded-md bg-white/15 flex items-center justify-center">
+                  <Home className="w-4 h-4 text-white" />
+                </div>
+                <span className="text-[11px] font-bold font-tabular text-white/50 uppercase tracking-wider">{categoryCounts.Residential ?? 0} listings</span>
+              </div>
+              <h3 className="font-serif-headline text-xl font-bold text-white">Residential NA</h3>
+              <p className="mt-1 text-xs text-white/60 leading-relaxed"><T k="home.cat-residential">Residential plots and plotted developments in growth corridors.</T></p>
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-white/70 group-hover:text-white transition-colors">
+                <span>Explore</span><ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              </div>
             </div>
           </motion.div>
         </motion.div>
