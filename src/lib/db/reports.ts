@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isDbReady } from "./listings";
 import { REPORT_STATUSES } from "@/lib/reports-machine";
@@ -47,6 +48,13 @@ export type ReportCounts = {
   total: number;
 };
 
+export async function getReportEvidence(reportId: string): Promise<{ id: string; file_name: string; file_size: number }[]> {
+  if (!(await isDbReady())) return [];
+  const { data, error } = await createServiceClient().from("report_evidence")
+    .select("id,file_name,file_size").eq("report_id", reportId).eq("ready", true).order("created_at");
+  if (error) throw new Error("Could not load complaint evidence.");
+  return data ?? [];
+}
 /* ── Counts for dashboard strip — uses aggregate queries, not full table scan ── */
 export async function reportCounts(): Promise<ReportCounts | null> {
   if (!(await isDbReady())) return null;
@@ -237,50 +245,35 @@ export type CreateReportInput = {
   reporter_email?: string | null;
 };
 
-const RATE_LIMIT_WINDOW_HOURS = 24;
-const RATE_LIMIT_MAX = 5;
+type Attachment = { data: Uint8Array; type: string; extension: string };
 
-/** Returns true if the reporter has exceeded the rate limit. */
-async function isRateLimited(svc: ReturnType<typeof createServiceClient>, reporterId: string | null, reporterEmail: string | null): Promise<boolean> {
-  const since = new Date(Date.now() - RATE_LIMIT_WINDOW_HOURS * 60 * 60 * 1000).toISOString();
-  let q = svc.from("reports").select("id", { count: "exact", head: true }).gte("created_at", since);
-  if (reporterId) q = q.eq("reporter_id", reporterId);
-  else if (reporterEmail) q = q.eq("reporter_email", reporterEmail);
-  else return false; // anonymous with no email — no per-identity throttle possible
-  const { count } = await q;
-  return (count ?? 0) >= RATE_LIMIT_MAX;
-}
-
-export async function createReport(input: CreateReportInput): Promise<{ id: string; ref: string } | { rateLimited: true } | null> {
+export async function createReport(attempt: string, input: CreateReportInput, attachment: Attachment | null) {
   if (!(await isDbReady())) return null;
   const svc = createServiceClient();
-
-  // Rate limit: max RATE_LIMIT_MAX reports per RATE_LIMIT_WINDOW_HOURS per reporter identity
-  if (await isRateLimited(svc, input.reporter_id ?? null, input.reporter_email ?? null)) {
-    return { rateLimited: true };
-  }
-
-  const { data, error } = await svc
-    .from("reports")
-    .insert({
-      category: input.category,
-      description: input.description.trim(),
-      severity: input.severity ?? "medium",
-      property_id: input.property_id ?? null,
-      reported_user_id: input.reported_user_id ?? null,
-      reporter_id: input.reporter_id ?? null,
-      reporter_email: input.reporter_email?.trim() || null,
-    })
-    .select("id, ref")
-    .single();
+  const digest = attachment ? createHash("sha256").update(attachment.data).digest("hex") : null;
+  const { data, error } = await svc.rpc("open_complaint_submission", {
+    attempt, reporter: input.reporter_id ?? null, contact: input.reporter_email ?? null,
+    listing: input.property_id ?? null, subject: input.reported_user_id ?? null,
+    category_value: input.category, description_value: input.description, severity_value: input.severity ?? "medium",
+    attachment: attachment ? { name: `evidence.${attachment.extension}`, type: attachment.type, size: attachment.data.byteLength, digest } : null,
+  });
   if (error || !data) return null;
-  return { id: data.id, ref: data.ref };
-}
-
-/* ── Signed URL for evidence (admin only — caller must have already requireAdmin()) ── */
-export async function signedEvidenceUrl(filePath: string): Promise<string | null> {
-  const { data } = await createServiceClient()
-    .storage.from("complaint-evidence")
-    .createSignedUrl(filePath, 900); // 15 minutes
-  return data?.signedUrl ?? null;
+  if (data.code === "limit") return { rateLimited: true } as const;
+  if (data.code === "conflict") return { conflict: true } as const;
+  if (data.code !== "ok") return null;
+  if (attachment && !data.ready) {
+    if (!data.path) return { pending: true } as const;
+    const bucket = svc.storage.from("complaint-evidence");
+    const upload = await bucket.upload(data.path, attachment.data, { contentType: attachment.type });
+    if (upload.error) {
+      // The response can be lost after Storage commits. Reconcile against the recorded digest.
+      const prior = await bucket.download(data.path);
+      if (!prior.data || createHash("sha256").update(Buffer.from(await prior.data.arrayBuffer())).digest("hex") !== digest) {
+        return { pending: true } as const;
+      }
+    }
+    const finished = await svc.rpc("finish_complaint_attachment", { attempt, reporter: input.reporter_id });
+    if (finished.error || finished.data !== true) return { pending: true } as const;
+  }
+  return { ref: data.ref as string };
 }

@@ -36,10 +36,11 @@ export function ResetPasswordForm() {
     if (password !== confirmPassword) return setErr("Passwords do not match");
     setBusy(true);
     const { error } = await supabaseBrowser().auth.updateUser({ password });
+    if (!error) await supabaseBrowser().auth.signOut({ scope: "global" });
     setBusy(false);
-    if (error) return setErr(error.message);
+    if (error) return setErr("We could not update the password. Use a fresh recovery link and try again.");
     setDone(true);
-    setTimeout(() => router.push("/login"), 2000);
+    router.replace("/login?notice=password_updated");
   };
 
   if (!isSupabaseBrowserConfigured) {
@@ -57,12 +58,12 @@ export function ResetPasswordForm() {
   return (
     <div className="space-y-3">
       <div>
-        <label className="block text-xs font-semibold uppercase tracking-wide text-stone">New password</label>
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Minimum 6 characters" className="hairline mt-1 w-full rounded-md bg-white px-3 py-2.5" />
+        <label htmlFor="new-password" className="block text-xs font-semibold uppercase tracking-wide text-stone">New password</label>
+        <input id="new-password" autoComplete="new-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Minimum 6 characters" className="hairline mt-1 w-full rounded-md bg-white px-3 py-2.5" />
       </div>
       <div>
-        <label className="block text-xs font-semibold uppercase tracking-wide text-stone">Confirm new password</label>
-        <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter your new password" className="hairline mt-1 w-full rounded-md bg-white px-3 py-2.5" />
+        <label htmlFor="confirm-password" className="block text-xs font-semibold uppercase tracking-wide text-stone">Confirm new password</label>
+        <input id="confirm-password" autoComplete="new-password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter your new password" className="hairline mt-1 w-full rounded-md bg-white px-3 py-2.5" />
       </div>
       <button disabled={busy} onClick={submit} className="paint-graphite w-full rounded-md px-4 py-2.5 font-medium text-ivory">
         {busy ? "Saving…" : "Set new password"}

@@ -3,6 +3,14 @@ import { createLegacySessionClient } from "@/lib/supabase/server";
 import { clerkRuntime } from "@/lib/identity/runtime";
 import { dashboardPath, getSession } from "@/lib/session";
 
+function redirectPrivate(path: string) {
+  return new NextResponse(null, { status: 303, headers: {
+    Location: path,
+    "Cache-Control": "private, no-store",
+    "Referrer-Policy": "no-referrer",
+  } });
+}
+
 /**
  * Supabase email-confirmation / OAuth callback.
  * After a user confirms their email or completes OAuth, Supabase redirects here with a `code` param.
@@ -13,7 +21,7 @@ import { dashboardPath, getSession } from "@/lib/session";
 const ALLOWED_NEXT = new Set(["/reset-password", "/onboarding", "/dashboard/buyer", "/dashboard/seller", "/dashboard/broker", "/admin"]);
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = request.nextUrl;
   const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "";
 
@@ -25,25 +33,25 @@ export async function GET(request: NextRequest) {
       ? await supabase.auth.getSession()
       : await supabase.auth.exchangeCodeForSession(code);
     if (!error && session) {
-      if (clerkRuntime()) return NextResponse.redirect(`${origin}/auth/account`);
+      if (clerkRuntime()) return redirectPrivate("/auth/account");
       // If the link was for password recovery, go straight to reset-password.
       // Do NOT check onboarded_at here — the user needs to set their password first.
-      if (next === "/reset-password" || session.user.user_metadata?.recovery) {
-        return NextResponse.redirect(`${origin}/reset-password`);
+      if (next === "/reset-password" && code !== "already-set") {
+        return redirectPrivate("/reset-password");
       }
 
       // For any other allowed `next` destination (e.g. from OAuth), honour it.
-      if (next && ALLOWED_NEXT.has(next)) {
-        return NextResponse.redirect(`${origin}${next}`);
+      if (next !== "/reset-password" && ALLOWED_NEXT.has(next)) {
+        return redirectPrivate(next);
       }
 
       // Default: send to onboarding or dashboard based on whether the user has onboarded.
       const account = await getSession();
       const dest = account?.isOnboarded ? dashboardPath(account.role) : "/onboarding";
-      return NextResponse.redirect(`${origin}${dest}`);
+      return redirectPrivate(dest);
     }
   }
 
   // If code exchange fails, send to login with an error hint
-  return NextResponse.redirect(`${origin}/login?error=confirmation_failed`);
+  return redirectPrivate("/login?error=confirmation_failed");
 }

@@ -9,8 +9,8 @@ export function clerkRuntime() {
   const config = getClerkCheckConfig();
   const origin = process.env.PLOTSS_LOCAL_CLERK_ORIGIN;
   const phase = process.env.PLOTSS_LOCAL_DB_PHASE;
-  const [api, app] = phase === "phase0d" ? [55531, 43223] : [55431, 43220];
-  if (!config || process.env.NODE_ENV !== "development" || !["phase0b2", "phase0c", "phase0d"].includes(phase ?? "") ||
+  const [api, app] = phase === "phase0e" ? [55631, 43226] : phase === "phase0d" ? [55531, 43223] : [55431, 43220];
+  if (!config || process.env.NODE_ENV !== "development" || !["phase0b2", "phase0c", "phase0d", "phase0e"].includes(phase ?? "") ||
       process.env.NEXT_PUBLIC_SUPABASE_URL !== `http://127.0.0.1:${api}` || origin !== `http://localhost:${app}`) {
     throw new Error("Clerk mode requires the guarded local Phase 0B.2 launcher.");
   }

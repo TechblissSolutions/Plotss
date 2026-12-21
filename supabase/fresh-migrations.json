@@ -102,5 +102,13 @@
   [
     "20261218090025",
     "0025_marketplace_appointment_ownership.sql"
+  ],
+  [
+    "20261218090026",
+    "0026_private_complaint_evidence.sql"
+  ],
+  [
+    "20261218090027",
+    "0027_phase0e_local_identity_ports.sql"
   ]
 ]

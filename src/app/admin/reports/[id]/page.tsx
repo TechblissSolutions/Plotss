@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { getSession } from "@/lib/session";
-import { getReport, getReportNotes } from "@/lib/db/reports";
+import { getReport, getReportEvidence, getReportNotes } from "@/lib/db/reports";
 import { PageHeader, Badge, Card } from "../../ui";
 import {
   STATUS_LABELS, CATEGORY_LABELS, SEVERITY_LABELS,
@@ -35,7 +35,7 @@ export default async function ReportDetailPage({
   const { id } = await params;
   const sp = await searchParams;
 
-  const [report, notes, session] = await Promise.all([getReport(id), getReportNotes(id), getSession()]);
+  const [report, notes, session, evidence] = await Promise.all([getReport(id), getReportNotes(id), getSession(), getReportEvidence(id)]);
   if (!report) notFound();
 
   const nextStatuses = VALID_TRANSITIONS[report.status as ReportStatus] ?? [];
@@ -106,6 +106,17 @@ export default async function ReportDetailPage({
             <div className="mt-5 border-t border-slate-100 pt-5">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Description</h3>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{report.description}</p>
+            </div>
+            <div className="mt-5 border-t border-slate-100 pt-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Evidence</h3>
+              {evidence.length === 0 ? <p className="mt-2 text-sm text-slate-500">No evidence attached.</p> : (
+                <ul className="mt-2 space-y-2 text-sm">
+                  {evidence.map((file) => <li key={file.id}>
+                    <a className="font-medium text-slate-700 underline" href={`/admin/reports/${report.id}/evidence/${file.id}`}>Download {file.file_name}</a>
+                    <span className="ml-2 text-slate-500">{Math.ceil(file.file_size / 1024)} KB</span>
+                  </li>)}
+                </ul>
+              )}
             </div>
             {report.resolution && (
               <div className="mt-5 rounded-xl border border-green-200 bg-green-50 p-4">

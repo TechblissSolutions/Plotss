@@ -24,7 +24,7 @@ export default function AuthConfirmPage() {
     const errorCode = params.get("error_code");
 
     if (errorCode) {
-      router.replace(`/login?error=${errorCode}`);
+      router.replace("/login?error=confirmation_failed");
       return;
     }
 
@@ -33,6 +33,7 @@ export default function AuthConfirmPage() {
       return;
     }
 
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     void supabaseBrowser()
       .auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
       .then(({ error }) => {

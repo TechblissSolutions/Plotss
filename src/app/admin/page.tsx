@@ -44,49 +44,6 @@ const ACTION_TONE: Record<string, "green" | "red" | "amber" | "blue" | "gray"> =
   revoke_capability: "amber",
 };
 
-/* ── metric tile ── */
-function MetricTile({
-  label,
-  value,
-  note,
-  tone = "neutral",
-  href,
-  hero = false,
-}: {
-  label: string;
-  value: string | number;
-  note?: string;
-  tone?: "amber" | "green" | "blue" | "neutral";
-  href?: string;
-  hero?: boolean;
-}) {
-  const accent =
-    tone === "amber" ? "border-amber-300 bg-amber-50" :
-    tone === "green" ? "border-emerald-300 bg-emerald-50" :
-    tone === "blue" ? "border-blue-300 bg-blue-50" :
-    "border-slate-200/80 bg-white";
-
-  const valueCls =
-    tone === "amber" ? "text-amber-700" :
-    tone === "green" ? "text-emerald-700" :
-    tone === "blue" ? "text-blue-700" :
-    "text-slate-900";
-
-  const content = (
-    <div
-      className={`rounded-2xl border p-5 shadow-[0_1px_4px_rgba(0,0,0,0.06)] transition-shadow hover:shadow-[0_2px_8px_rgba(0,0,0,0.1)] ${accent} ${hero ? "py-6" : ""}`}
-    >
-      <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">{label}</div>
-      <div className={`mt-2 font-semibold tracking-[-0.03em] ${hero ? "text-[40px] leading-none" : "text-[28px] leading-8"} ${valueCls}`}>
-        {value}
-      </div>
-      {note && <div className="mt-1 text-xs text-slate-500">{note}</div>}
-    </div>
-  );
-
-  return href ? <Link href={href}>{content}</Link> : content;
-}
-
 /* ── status bar ── */
 function StatusBar({ label, count, total, color }: { label: string; count: number; total: number; color: string }) {
   const pct = total > 0 ? (count / total) * 100 : 0;

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
-import { agencyPhase, assertSafeToRunLive, liveEndpoint, liveServiceClient, phase, TEST_PASSWORD } from './live-db';
+import { agencyPhase, assertSafeToRunLive, liveEndpoint, liveServiceClient, phase, TEST_PASSWORD, marketplacePhase } from './live-db';
 
 export const providerStaffEmail = 'phase0c-provider-staff@example.com';
 
@@ -35,7 +35,7 @@ export async function expectProviderLeadReturned(staff: string) {
     .like('message', 'Real Clerk assigned warehouse enquiry %').order('created_at', { ascending: false }).limit(1).single();
   if (!lead || !lead.properties || Array.isArray(lead.properties)) throw new Error('Could not find the provider continuity enquiry.');
   expect({ assignee: lead.assignee_id, version: lead.assignment_version }).toEqual({ assignee: null, version: 2 });
-  if (phase === 'phase0d') {
+  if (marketplacePhase) {
     const visit = await service.from('enquiries').select('visit_state,confirmed_by').eq('id', lead.id).single();
     expect(visit.error?.code ?? null).toBeNull();
     expect(visit.data).toEqual({ visit_state: 'confirmed', confirmed_by: staff });
@@ -88,7 +88,7 @@ export async function warehouseEnquiry(owner: string, buyer: string, agency: str
     owner_id: owner, broker_id: agency, area_unit: 'acre', status: 'live',
   }).select('id').single();
   if (!listing.data || listing.error) throw new Error('Could not seed a warehouse listing.');
-  if (phase === 'phase0d' && buyerEmail) {
+  if (marketplacePhase && buyerEmail) {
     const contact = await service.from('profiles').update({ phone: '+12025550123' }).eq('id', buyer);
     if (contact.error) throw new Error('Could not prepare the local buyer phone fixture.');
     const client = await userApi(buyerEmail);
@@ -102,7 +102,7 @@ export async function warehouseEnquiry(owner: string, buyer: string, agency: str
   }
   const enquiry = await service.from('enquiries').insert({
     property_id: listing.data.id, buyer_id: buyer, kind: 'enquiry', message,
-    ...(phase === 'phase0d' ? { request_type: 'callback', contact_shared_at: new Date().toISOString() } : {}),
+    ...(marketplacePhase ? { request_type: 'callback', contact_shared_at: new Date().toISOString() } : {}),
   }).select('id').single();
   if (!enquiry.data || enquiry.error) throw new Error('Could not seed a warehouse enquiry.');
   return { listing: listing.data.id as string, id: enquiry.data.id as string };

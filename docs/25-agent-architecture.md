@@ -45,6 +45,7 @@ No Prisma, no Clerk, no Liveblocks, no Trigger.dev — those belong to a differe
 
 - All metadata (listings, users, clients, enquiries, content, SEO, analytics) lives in Postgres via Supabase.
 - Listing photos → Supabase Storage bucket `listing-photos` (public read). Verification documents → `listing-docs` (private, signed URLs only, admin-only).
+- `complaint-evidence` is private. A signed-in reporter can attach one supported file through the server, which binds the staged upload to the specific report. The reviewer route authorizes the current session against database metadata and Storage on every download. The route streams an attachment with private, no-store headers. Anonymous reports can still submit text.
 - No blob storage, no separate artifact layer — this is a simpler storage model than a canvas/spec-generation product; don't add one speculatively.
 
 ## Multi-tenant (multi-client) model
@@ -69,6 +70,7 @@ This exact bug (checking only `owner_id`, never `broker_id`) was found and fixed
 1. **Two parallel UI/data systems for the public-facing buyer experience.**
    - **Old**: `src/ui/screens/*` (`HomeScreen`, `SearchScreen`, `PropertyDetailScreen`) + `src/ui/AppProvider.tsx`, driven by client-side React state and `localStorage` for saved listings (`AppShell.toggleSave`). Used by `/`, `/search`, `/listing/[slug]` via `src/ui/routes.tsx`.
    - **New**: `src/app/(app)/dashboard/*` + `src/ui/dashboards/*`, plain server components reading real DB state (`buyerData()`, `sellerData()`, `brokerData()` in `lib/db/dashboards.ts`). No localStorage involved.
+   - Public layout supplies reference data. Home and search request current marketplace inventory and broker profiles load agency-specific stock. Listing pages fetch their own record and up to three current related listings. None of these inventory reads requires a shared inventory cache.
    - These two don't talk to each other: saving a listing on `/listing/[slug]` (old system) does not reliably appear in `/dashboard/buyer`'s "Saved listings" (new system) in demo mode, and only syncs in live mode because `setSaved()` happens to write to the same `saved_listings` table the dashboard reads — see the finding in `e2e/buyer-dashboard.spec.ts`.
    - **Decision (recorded here per user instruction 2026-09-xx): unify onto the new (server-rendered, DB-backed) pattern.** This is a planned migration, not yet started — track it in [29 Progress tracker](29-agent-progress-tracker.md) before beginning. Until it's unified, do not add new localStorage-dependent features to the old screens.
 2. **Single hosted Supabase project.** Phase 0A database tests target the separately generated disposable Docker project. The wrapper verifies both API and database container identity before starting browser tests. Hosted upgrade rehearsal still needs a separate staging environment.

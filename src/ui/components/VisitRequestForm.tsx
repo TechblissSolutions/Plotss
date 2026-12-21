@@ -80,7 +80,7 @@ export function VisitRequestForm({ listing, type, setType, submit }: {
             <T k="visit.callback-success">Callback requested.</T>}
       </p>
       {!result.demo && <Link href="/dashboard/buyer#enquiries" className="text-sm text-clay underline"><T k="visit.track">Track the request</T></Link>}
-    </div> : <form onSubmit={send} className="mt-3 space-y-3">
+    </div> : <form method="post" onSubmit={send} className="mt-3 space-y-3">
       <fieldset disabled={!hydrated || pending || reconcile} className="space-y-3">
         <label className="block text-xs font-semibold"><T k="visit.type">Request type</T>
           <select value={type} onChange={(event) => setType(event.target.value as EnquiryInput['type'])} className={field}>

@@ -109,7 +109,7 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
     if (live) {
       const destination = await currentAccountDestination();
       if (inline || destination === "/admin" || destination === "/onboarding") {
-        router.push(destination);
+        window.location.assign(destination);
         return;
       }
     }

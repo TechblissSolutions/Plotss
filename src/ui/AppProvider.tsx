@@ -57,7 +57,16 @@ export const useApp = () => {
   return c;
 };
 
-const SAVED_KEY = 'plotss-saved';
+const GUEST_SAVED_KEY = 'plotss-guest-saved';
+
+function readGuestSaved(): string[] {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(GUEST_SAVED_KEY) ?? '[]');
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 export function AppShell({ session, children }: { session: Session | null; children: React.ReactNode }) {
   const router = useRouter();
@@ -66,55 +75,51 @@ export function AppShell({ session, children }: { session: Session | null; child
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [compared, setCompared] = useState<Listing[]>([]);
 
-  useEffect(() => {
-    // Hydrate from localStorage after mount (server render has no access to it).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    try { setSavedIds(JSON.parse(localStorage.getItem(SAVED_KEY) ?? '[]')); } catch { /* storage blocked */ }
-  }, []);
-
   const navigate = useCallback((screen: ScreenId, slug?: string) => {
     router.push(PATHS[screen](slug));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [router]);
 
-  const signedIn = Boolean(session);
-  // When signed in, saved listings live in the account. Merge anything saved on this device first.
+  const accountId = isSupabaseBrowserConfigured ? session?.id : undefined;
   useEffect(() => {
-    if (!signedIn) return;
+    if (!accountId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSavedIds(readGuestSaved());
+      return;
+    }
     let dead = false;
     (async () => {
-      let local: string[] = [];
-      try { local = JSON.parse(localStorage.getItem(SAVED_KEY) ?? '[]'); } catch { /* storage blocked */ }
+      const guest = readGuestSaved().slice(0, 50);
       const server = await loadSavedIds();
-      const extra = local.filter((x) => !server.includes(x));
-      if (extra.length) await mergeSaved(extra);
-      if (!dead) setSavedIds([...new Set([...server, ...local])]);
-    })();
+      if (dead) return;
+      const imported = guest.length ? await mergeSaved(accountId, guest) : null;
+      if (dead) return;
+      if (imported) {
+        const transferred = new Set(guest);
+        try { localStorage.setItem(GUEST_SAVED_KEY, JSON.stringify(readGuestSaved().filter((id) => !transferred.has(id)))); } catch { /* storage blocked */ }
+      }
+      setSavedIds([...new Set([...server, ...(imported ?? [])])]);
+    })().catch(() => { /* Keep account saves private if loading fails. */ });
     return () => { dead = true; };
-  }, [signedIn]);
+  }, [accountId]);
 
   const toggleSave = useCallback((id: string) => {
     const on = !savedIds.includes(id);
     const next = on ? [...savedIds, id] : savedIds.filter((x) => x !== id);
     setSavedIds(next);
-    // For signed-in users, DB is source of truth; localStorage is a secondary cache only.
-    if (signedIn) {
+    if (accountId) {
       setSaved(id, on).then((result) => {
         if (!result?.ok) {
           // Revert optimistic update on failure
           setSavedIds((prev) => on ? prev.filter((x) => x !== id) : [...prev, id]);
-        } else {
-          // Secondary: keep localStorage in sync as offline cache
-          try { localStorage.setItem(SAVED_KEY, JSON.stringify(on ? [...savedIds, id] : savedIds.filter((x) => x !== id))); } catch { /* ignore */ }
         }
       }).catch(() => {
         setSavedIds((prev) => on ? prev.filter((x) => x !== id) : [...prev, id]);
       });
     } else {
-      // Not signed in: localStorage is the primary store
-      try { localStorage.setItem(SAVED_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      try { localStorage.setItem(GUEST_SAVED_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
     }
-  }, [savedIds, signedIn]);
+  }, [savedIds, accountId]);
 
   const toggleCompare = useCallback((l: Listing) => {
     setCompared((prev) => {
@@ -126,11 +131,14 @@ export function AppShell({ session, children }: { session: Session | null; child
   const clerk = useClerkBrowserSession();
   const logout = useCallback(async () => {
     if (clerk) return clerk.signOut();
-    if (isSupabaseBrowserConfigured) await supabaseBrowser().auth.signOut();
-    else await fetch('/api/dev-login', { method: 'DELETE' });
-    router.push('/');
-    router.refresh();
-  }, [clerk, router]);
+    if (isSupabaseBrowserConfigured) {
+      const { error } = await supabaseBrowser().auth.signOut();
+      if (error) return;
+    } else if (!(await fetch('/api/dev-login', { method: 'DELETE' })).ok) return;
+    // Start a fresh document after signing out of a shared browser.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign('/');
+  }, [clerk]);
 
   const role = (session?.role ?? 'buyer') as UserRole;
   const value = useMemo<Ctx>(() => ({

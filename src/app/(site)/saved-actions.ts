@@ -30,13 +30,16 @@ export async function setSaved(propertyId: string, saved: boolean) {
 }
 
 /** One-time merge of listings saved on this device before signing in. */
-export async function mergeSaved(ids: string[]) {
+export async function mergeSaved(accountId: string, ids: string[]): Promise<string[] | null> {
   const s = await getSession();
-  if (!s || !(await isDbReady())) return;
+  if (!s || s.id !== accountId || !(await isDbReady())) return null;
   const requested = [...new Set(ids.filter((i) => UUID.test(i)))].slice(0, 50);
-  if (!requested.length) return;
+  if (!requested.length) return [];
   const svc = createServiceClient();
-  const { data } = await svc.rpc("marketplace_listings").select("id").in("id", requested);
+  const { data, error } = await svc.rpc("marketplace_listings", {}, { get: true }).select("id").in("id", requested);
+  if (error) return null;
   const rows = (Array.isArray(data) ? data : []).map(({ id }) => ({ user_id: s.id, property_id: id }));
-  if (rows.length) await svc.from("saved_listings").upsert(rows, { ignoreDuplicates: true });
+  if (!rows.length) return [];
+  const { error: saveError } = await svc.from("saved_listings").upsert(rows, { ignoreDuplicates: true });
+  return saveError ? null : rows.map(({ property_id }) => property_id as string);
 }

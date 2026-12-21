@@ -219,6 +219,8 @@ export const AbstractPlotVisual: React.FC<AbstractPlotVisualProps> = ({
       {/* Real Drone Photo Mode */}
       {viewMode === 'real' && realImageUrl ? (
         <div className="relative w-full h-full overflow-hidden">
+          {/* Local Storage and imported listing photo URLs are loaded by the browser. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={realImageUrl}
             alt={`${areaDisplay} land plot`}

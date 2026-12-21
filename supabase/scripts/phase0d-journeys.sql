@@ -132,6 +132,40 @@ reset role;
 select pg_temp.assert((select count(*)=1 from plotss_journey.visit_events where enquiry_id=:'lead' and state='cancelled'),'closure emits one cancellation');
 select pg_temp.assert((select count(*)=1 from plotss_journey.price_history where property_id='00000000-0000-4000-8000-000000000321' and terms->>'amount'='25'),'published historical price preserved');
 
+update public.properties set available_until = now() + interval '7 days' where id = '00000000-0000-4000-8000-000000000323';
+select terms_version as lease_terms from public.properties where id = '00000000-0000-4000-8000-000000000323' \gset
+set local role authenticated;
+select pg_temp.actor('301');
+select public.marketplace_submit_enquiry('00000000-0000-4000-8000-000000000322',
+ '00000000-0000-4000-8000-000000000343','visit','Sale visit',0,:'starts',:'ends',true)->>'id' as sale_visit \gset
+select pg_temp.assert(public.marketplace_change_visit(:'sale_visit','revise',0,null,now()+interval '3 days',now()+interval '3 days 1 hour')->>'state'='requested','buyer can revise a pending visit');
+select public.marketplace_submit_enquiry('00000000-0000-4000-8000-000000000323',
+ '00000000-0000-4000-8000-000000000344','visit','Lease visit',:lease_terms,:'starts',:'ends',true) as lease_submission \gset
+select pg_temp.assert(:'lease_submission'::jsonb->>'code'='ok','buyer can request a published lease visit');
+select :'lease_submission'::jsonb->>'id' as lease_visit \gset
+select pg_temp.actor('302');
+select pg_temp.assert(public.marketplace_change_visit(:'sale_visit','decline',1,0,null,null,'slot_unavailable')->>'state'='declined','seller can decline a revised request');
+select pg_temp.assert(public.marketplace_change_visit(:'lease_visit','confirm',0,0)->>'state'='confirmed','seller confirms the exact lease window');
+reset role;
+update public.profiles set suspended_at = now() where id = '00000000-0000-4000-8000-000000000302';
+set local role authenticated;
+select pg_temp.actor('301');
+select pg_temp.assert((select result->>'state'='declined' and exists (select 1 from jsonb_array_elements(result->'history') as event where event->>'reason'='The requested time is unavailable.')
+ from public.marketplace_buyer_enquiries() result where result->>'id'=:'sale_visit'),'buyer sees only the public decline reason');
+select pg_temp.assert((select result->>'state'='reconfirmation' and result->>'available'='false'
+ from public.marketplace_buyer_enquiries() result where result->>'id'=:'lease_visit'),'suspension releases a future lease visit');
+select pg_temp.assert(public.marketplace_reveal_contact('00000000-0000-4000-8000-000000000323')->>'code'='unavailable','suspension denies new contact');
+reset role;
+update public.profiles set suspended_at = null where id = '00000000-0000-4000-8000-000000000302';
+set local role authenticated;
+select pg_temp.actor('302');
+select pg_temp.assert(public.marketplace_change_visit(:'lease_visit','confirm',2,0)->>'state'='confirmed','restored owner explicitly reconfirms');
+select pg_temp.assert(public.marketplace_close_listing('00000000-0000-4000-8000-000000000323'),'lease closure persists');
+select pg_temp.actor('301');
+select pg_temp.assert((select result->>'state'='cancelled' and result->>'availability'='Leased' from public.marketplace_buyer_enquiries() result
+ where result->>'id'=:'lease_visit'),'lease closure cancels the reconfirmed visit with a Leased label');
+reset role;
+
 create function pg_temp.reject_test_contact() returns trigger language plpgsql as $$
 begin
   if new.phone = '+919000000099' then raise check_violation; end if;

@@ -63,11 +63,23 @@ export async function proxy(req: NextRequest, event?: NextFetchEvent) {
 
   // Refresh Supabase session cookie so SSR pages always see a valid session
   if (publicSupabaseConfig) {
-    const response = NextResponse.next();
+    let response = NextResponse.next({ request: req });
     const supabase = createServerClient(publicSupabaseConfig.url, publicSupabaseConfig.key, {
       cookies: {
         getAll: () => req.cookies.getAll(),
-        setAll: (list) => list.forEach(({ name, value, options }) => response.cookies.set(name, value, options)),
+        setAll: (list, headers) => {
+          for (const { name, value } of list) req.cookies.set(name, value);
+          const changes = response.cookies.getAll();
+          const next = NextResponse.next({ request: req });
+          for (const cookie of changes) next.cookies.set(cookie);
+          for (const { name, value, options } of list) next.cookies.set(name, value, options);
+          for (const name of ["Cache-Control", "Expires", "Pragma"]) {
+            const value = response.headers.get(name);
+            if (value) next.headers.set(name, value);
+          }
+          for (const [name, value] of Object.entries(headers ?? {})) next.headers.set(name, value);
+          response = next;
+        },
       },
     });
     await supabase.auth.getUser();

@@ -7,13 +7,15 @@ import { resolve, join } from 'node:path';
 
 /** The database tier may write only to the marked disposable local stack. */
 export const LIVE_ENABLED = process.env.E2E_RUN_LIVE === 'true';
-export const phase = process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0d' ? 'phase0d'
+export const phase = process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0e' ? 'phase0e'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0d' ? 'phase0d'
   : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0c' ? 'phase0c'
   : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0b2' ? 'phase0b2' : 'phase0a';
-export const agencyPhase = phase === 'phase0c' || phase === 'phase0d';
-export const apiPort = phase === 'phase0d' ? 55531 : 55431;
-export const dbPort = phase === 'phase0d' ? 55532 : 55432;
-export const appPort = phase === 'phase0d' ? 43223 : 43220;
+export const marketplacePhase = phase === 'phase0d' || phase === 'phase0e';
+export const agencyPhase = phase === 'phase0c' || marketplacePhase;
+export const apiPort = phase === 'phase0e' ? 55631 : phase === 'phase0d' ? 55531 : 55431;
+export const dbPort = apiPort + 1;
+export const appPort = phase === 'phase0e' ? 43226 : phase === 'phase0d' ? 43223 : 43220;
 export const liveEndpoint = `http://127.0.0.1:${apiPort}`;
 
 /** Keep the local browser journeys independent of external assets and providers. */

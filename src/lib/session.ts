@@ -1,4 +1,6 @@
 import { cookies } from "next/headers";
+import { cache } from "react";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { createSessionClient, isSupabaseConfigured } from "./supabase/server";
 import type { Role, Session } from "./types";
@@ -9,7 +11,7 @@ import { currentClerkSession } from "./identity/clerk-session";
 export const DEV_COOKIE = "plotss_dev_session";
 
 /** Current signed-in user, or null. Without Supabase, a dev cookie stands in for a real session. */
-export async function getSession(): Promise<Session | null> {
+export const getSession = cache(async (): Promise<Session | null> => {
   const clerkMode = Boolean(clerkRuntime());
   if (!isSupabaseConfigured) {
     if (process.env.NODE_ENV !== "development") return null;
@@ -44,7 +46,9 @@ export async function getSession(): Promise<Session | null> {
     if (error) throw new Error("Could not verify your Plotss account.");
     accountId = normalizeUuid(data);
   } else {
-    const { data: { user } } = await supabase.auth.getUser();
+    let { data: { user }, error } = await supabase.auth.getUser();
+    if (isAuthRetryableFetchError(error)) ({ data: { user }, error } = await supabase.auth.getUser());
+    if (isAuthRetryableFetchError(error)) throw new Error("Could not verify your session. Try again.");
     accountId = user?.id ?? null;
     email = user?.email;
   }
@@ -110,7 +114,7 @@ export async function getSession(): Promise<Session | null> {
     isAdmin,
     isOnboarded: p?.onboarded_at !== null && p?.onboarded_at !== undefined,
   };
-}
+});
 
 export const dashboardPath = (role: Role) => (role === "admin" ? "/admin/listings" : `/dashboard/${role}`);
 

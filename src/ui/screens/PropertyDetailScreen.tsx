@@ -85,7 +85,7 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
   };
 
   const others = ALL_LISTINGS.filter((p) => p.id !== listing.id);
-  const similarListings = [...others.filter((p) => p.city === listing.city), ...others.filter((p) => p.city !== listing.city)].slice(0, 3);
+  const similarListings = others.slice(0, 3);
   const [descOpen, setDescOpen] = useState(false);
   const citySlug = listing.city.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return (

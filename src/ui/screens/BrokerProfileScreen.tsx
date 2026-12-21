@@ -60,6 +60,8 @@ export const BrokerProfileScreen: React.FC<BrokerProfileScreenProps> = ({
             {/* Broker Avatar & Bio */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
               <div className="relative">
+                {/* Broker photos can be imported from external hosts. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={broker.photoUrl || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&auto=format&fit=crop&q=80'}
                   alt={broker.name}

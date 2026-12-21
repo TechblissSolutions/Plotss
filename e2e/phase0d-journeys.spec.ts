@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { agencyService, createTeam, localAgencyAccount, userApi } from './support/agency';
-import { LIVE_ENABLED, phase, restrictLiveBrowser, signInLiveBrowser } from './support/live-db';
+import { LIVE_ENABLED, restrictLiveBrowser, signInLiveBrowser, marketplacePhase } from './support/live-db';
 
-test.skip(!LIVE_ENABLED || phase !== 'phase0d', 'Requires the owned Phase 0D project.');
+test.skip(!LIVE_ENABLED || !marketplacePhase, 'Requires the owned Phase 0D project.');
 test.setTimeout(150_000);
 test.use({ actionTimeout: 15_000, navigationTimeout: 20_000 });
 

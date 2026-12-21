@@ -1,7 +1,7 @@
 import { expect, test, type Browser } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { LIVE_ENABLED, TEST_PASSWORD, liveServiceClient, localPublicClient, phase, restrictLiveBrowser, signInLiveBrowser, type LiveSeed } from './support/live-db';
+import { LIVE_ENABLED, TEST_PASSWORD, liveServiceClient, localPublicClient, restrictLiveBrowser, signInLiveBrowser, type LiveSeed, marketplacePhase, agencyPhase } from './support/live-db';
 
 test.skip(!LIVE_ENABLED, 'Requires the owned Phase 0A Supabase stack.');
 test.setTimeout(120_000);
@@ -53,7 +53,7 @@ test('seller submission, admin approval and buyer enquiry survive a fresh page l
     if (await documents.isVisible()) await next.click();
     await expect(photos).toBeVisible();
     let failedFolder = '';
-    if (phase === 'phase0d') {
+    if (marketplacePhase) {
       const sample = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jr1kAAAAASUVORK5CYII=', 'base64');
       await submit.locator('input[type=file][multiple]').setInputFiles(['front.png', 'entry.png'].map((name) => ({
         name, mimeType: 'image/png', buffer: sample,
@@ -71,8 +71,10 @@ test('seller submission, admin approval and buyer enquiry survive a fresh page l
     await submit.locator('textarea:visible').nth(1).fill('Synthetic land listing for the local database verification.');
     await next.click();
     await submit.getByPlaceholder('10-digit mobile number').filter({ visible: true }).fill('9988776655');
-    await submit.getByRole('button', { name: 'Submit for review', exact: true }).click();
-    if (phase === 'phase0d') {
+    const submitForReview = submit.getByRole('button', { name: 'Submit for review', exact: true });
+    await expect(submitForReview, 'The local seller is still signed in at the contact step').toBeVisible();
+    await submitForReview.click();
+    if (marketplacePhase) {
       await expect(submit.getByRole('alert').filter({ hasText: 'Photo upload failed' })).toBeVisible();
       expect(failedFolder).toMatch(new RegExp(`^${account(fixtures, 'seller').id}/listing-[a-f0-9-]{36}$`));
       const folder = await svc.storage.from('listing-photos').list(failedFolder);
@@ -91,7 +93,7 @@ test('seller submission, admin approval and buyer enquiry survive a fresh page l
     expect(error).toBeNull();
     if (!listing) throw new Error('The wizard did not create a listing.');
     expect(listing.status).toBe('pending');
-    if (phase === 'phase0d') {
+    if (marketplacePhase) {
       expect(listing.gallery).toHaveLength(2);
       expect(listing.gallery.every((url: string) => !url.includes(failedFolder))).toBe(true);
     }
@@ -137,7 +139,7 @@ test('seller submission, admin approval and buyer enquiry survive a fresh page l
     const reloaded = await submit.reload({ waitUntil: 'commit' });
     expect(reloaded?.ok()).toBe(true);
     await expect(submit.locator('#leads').getByText(message, { exact: true })).toBeVisible();
-    if (phase === 'phase0d') {
+    if (marketplacePhase) {
       expect(enquiry?.visit_state).toBe('requested');
       expect(new Date(enquiry.requested_start).toISOString()).toContain('T08:30:00.000Z');
       expect(enquiry?.original_terms.amount).toBe(48000000);
@@ -201,7 +203,7 @@ test('agency edit access is scoped to the active membership and revoked in an ex
     expect(settingsError).toBeNull();
     if (settings?.value?.brokers !== true) {
       await a.goto('/dashboard/broker');
-      await expect(a).toHaveURL(phase === 'phase0c' || phase === 'phase0d' ? /\/dashboard\/broker$/ : /\/dashboard\/buyer$/);
+      await expect(a).toHaveURL(agencyPhase ? /\/dashboard\/broker$/ : /\/dashboard\/buyer$/);
     }
     await a.goto(edit(first.id));
     await expect(a.getByRole('button', { name: 'Save changes' })).toBeVisible();

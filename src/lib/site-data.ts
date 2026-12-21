@@ -2,10 +2,11 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { getPublishedPosts } from "@/lib/db/blog";
 import { getCities } from "@/lib/db/cities";
-import { cityCards, getBrokers, getLiveListings } from "@/lib/db/listings";
+import { cityCards } from "@/lib/db/listings";
 import { getContent } from "@/lib/content/store";
 import { getFeatures } from "@/lib/features";
 import type { BlogCard, SiteData } from "@/ui/data/DataProvider";
+import type { BrokerProfile, Listing } from "@/ui/types";
 
 const fmtDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -16,10 +17,8 @@ const getSiteReferenceData = unstable_cache(async () => {
   return { posts, content, cityRows, features };
 }, ["site-reference-data"], { tags: ["site-data", "content", "features"], revalidate: 120 });
 
-export async function getSiteData(): Promise<SiteData> {
-  const [listings, brokers, { posts, content, cityRows, features }] = await Promise.all([
-    getLiveListings(), getBrokers(), getSiteReferenceData(),
-  ]);
+export async function getSiteData(listings: Listing[] = [], brokers: BrokerProfile[] = []): Promise<SiteData> {
+  const { posts, content, cityRows, features } = await getSiteReferenceData();
   const cities = cityCards(listings, cityRows);
   const categoryCounts: Record<string, number> = {};
   for (const l of listings) categoryCounts[l.category] = (categoryCounts[l.category] ?? 0) + 1;

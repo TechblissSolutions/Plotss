@@ -70,6 +70,10 @@ reset role;
 insert into storage.objects (bucket_id,name) values
   ('listing-docs','00000000-0000-4000-8000-000000000012/phase0a-private.pdf'),
   ('complaint-evidence','phase0a-private-evidence.pdf');
+insert into public.reports (id,category,description,property_id)
+values ('00000000-0000-4000-8000-000000000080','other','Synthetic evidence access fixture','00000000-0000-4000-8000-000000000031');
+insert into public.report_evidence (report_id,file_path,file_name,file_type,file_size)
+values ('00000000-0000-4000-8000-000000000080','phase0a-private-evidence.pdf','fixture.pdf','application/pdf',12);
 
 set local role anon;
 do $$

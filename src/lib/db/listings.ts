@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { formatINR, maskName, maskPhone } from "@/lib/format";
 import { createPublicClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -68,6 +69,7 @@ function rowToListing(r: Row): Listing {
     areaUnit: unit,
     areaDisplay: d.areaDisplay ?? `${area.toLocaleString("en-IN")} ${unit}`,
     city: d.cityLabel ?? r.city?.name ?? "",
+    cityId: r.city_id ?? undefined,
     cityName: r.city?.name,
     microMarket: r.micro_market ?? "",
     state: r.city?.state ?? "",
@@ -145,16 +147,18 @@ export async function isDbReady(): Promise<boolean> {
   return ok;
 }
 
-export async function getLiveListings(): Promise<Listing[]> {
+export async function getLiveListings(brokerId?: string): Promise<Listing[]> {
   const f = await getFeatures();
-  if (!(await isDbReady())) return NCR_DEMO_LISTINGS.map(maskedDemo).map((l) => publicView(l, f));
-  const { data, error } = await createServiceClient().rpc("marketplace_listings", {}, { get: true }).select(SELECT)
+  if (!(await isDbReady())) return NCR_DEMO_LISTINGS.filter((l) => !brokerId || l.brokerId === brokerId).map(maskedDemo).map((l) => publicView(l, f));
+  const query = createServiceClient().rpc("marketplace_listings", {}, { get: true }).select(SELECT)
     .order("created_at", { ascending: false });
+  if (brokerId) query.eq("broker_id", brokerId);
+  const { data, error } = await query;
   if (error) throw new Error("Could not load marketplace listings.");
   return (data ?? []).map((row: Row) => publicView(rowToListing(row), f));
 }
 
-export async function getListingBySlug(slug: string): Promise<Listing | null> {
+export const getListingBySlug = cache(async (slug: string): Promise<Listing | null> => {
   const f = await getFeatures();
   if (!(await isDbReady())) {
     const listing = NCR_DEMO_LISTINGS.find((l) => l.slug === slug);
@@ -164,6 +168,29 @@ export async function getListingBySlug(slug: string): Promise<Listing | null> {
     .eq("slug", slug).maybeSingle();
   if (error) throw new Error("Could not load the listing.");
   return data ? publicView(rowToListing(data), f) : null;
+});
+
+export async function getRelatedListings(listing: Listing): Promise<Listing[]> {
+  const limit = 3;
+  const features = await getFeatures();
+  if (!(await isDbReady())) {
+    const others = NCR_DEMO_LISTINGS.filter((row) => row.id !== listing.id);
+    const ordered = [...others.filter((row) => row.city === listing.city), ...others.filter((row) => row.city !== listing.city)];
+    return ordered.slice(0, limit).map((row) => publicView(maskedDemo(row), features));
+  }
+  const read = () => createServiceClient().rpc("marketplace_listings", {}, { get: true }).select(SELECT)
+    .neq("id", listing.id).order("created_at", { ascending: false });
+  const near = listing.cityId ? await read().eq("city_id", listing.cityId).limit(limit) : null;
+  if (near?.error) throw new Error("Could not load nearby marketplace listings.");
+  const rows = near?.data ?? [];
+  if (rows.length < limit) {
+    const other = read().limit(limit - rows.length);
+    if (listing.cityId) other.or(`city_id.neq.${listing.cityId},city_id.is.null`);
+    const { data, error } = await other;
+    if (error) throw new Error("Could not load related marketplace listings.");
+    rows.push(...(data ?? []));
+  }
+  return rows.map((row: Row) => publicView(rowToListing(row), features));
 }
 
 export async function getAvailableListingOwner(propertyId: string) {
@@ -186,7 +213,7 @@ export async function getListingsByBroker(brokerId: string): Promise<Listing[]> 
   return fetchListings((q) => q.select(SELECT).eq("broker_id", brokerId).order("created_at", { ascending: false }) as never);
 }
 
-export async function getBrokers(): Promise<BrokerProfile[]> {
+export const getBrokers = cache(async (): Promise<BrokerProfile[]> => {
   const demo = MOCK_BROKERS.map((b) => ({ ...b, phone: "", email: "" }));
   if (!(await isDbReady())) return demo;
   const { data, error } = await db().from("broker_profiles").select("*, listings:properties(count)").eq("verified", true).eq("status", "active");
@@ -209,7 +236,7 @@ export async function getBrokers(): Promise<BrokerProfile[]> {
     bio: b.bio ?? "",
     specializations: b.specializations ?? [],
   }));
-}
+});
 
 /** City cards: counts, average price and hubs are computed from live listings, not hard-coded marketing numbers. */
 export function cityCards(listings: Listing[], cities: { name: string; state: string }[]): CityInfo[] {

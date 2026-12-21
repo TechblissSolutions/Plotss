@@ -37,6 +37,7 @@ export interface Listing {
   areaUnit: 'Acres' | 'Sq.Ft' | 'Guntas';
   areaDisplay: string; // e.g. "3.00 Acres (1,30,680 sq.ft)"
   city: string;
+  cityId?: string;
   cityName?: string;
   microMarket: string;
   state: string;

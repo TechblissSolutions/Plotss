@@ -2,7 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import { clerkCredentialNames, getClerkCheckConfig } from "./clerk-check/config.mjs";
@@ -11,30 +12,37 @@ import { createClient } from "@supabase/supabase-js";
 const root = realpathSync(fileURLToPath(new URL("../", import.meta.url)));
 const sourceDir = join(root, "supabase");
 const phase = process.env.PLOTSS_LOCAL_DB_PHASE ?? "phase0a";
-if (!["phase0a", "phase0b2", "phase0c", "phase0d"].includes(phase)) throw new Error("Choose a supported disposable phase.");
+if (!["phase0a", "phase0b2", "phase0c", "phase0d", "phase0e", "phase0e-restore"].includes(phase)) throw new Error("Choose a supported disposable phase.");
 const work = join(root, ".supabase-local", phase);
 const generated = join(work, "supabase");
 const migrationDir = join(generated, "migrations");
 const marker = join(work, "plotss-local.json");
 const cliVersion = "2.75.0";
-const isPhase0d = phase === "phase0d";
-const ports = [55430, 55431, 55432, 55433, 55434, 55437].map((port) => port + (isPhase0d ? 100 : 0));
+const isPhase0e = phase === "phase0e" || phase === "phase0e-restore";
+const marketplacePhase = phase === "phase0d" || isPhase0e;
+const agencyPhase = phase === "phase0c" || marketplacePhase;
+const offset = { phase0d: 100, phase0e: 200, "phase0e-restore": 300 }[phase] ?? 0;
+const ports = [55430, 55431, 55432, 55433, 55434, 55437].map((port) => port + offset);
 const [, apiPort, dbPort] = ports;
-const appPort = isPhase0d ? 43223 : 43220;
+const appPort = { phase0d: 43223, phase0e: 43226, "phase0e-restore": 43228 }[phase] ?? 43220;
 const apiUrl = `http://127.0.0.1:${apiPort}`;
 const command = process.argv[2] ?? "check";
 const clerkMode = process.env.PLOTSS_AUTH_PROVIDER === "clerk";
 if (clerkMode && phase === "phase0a") throw new Error("Clerk requires an owned identity-enabled database.");
 const appHost = clerkMode || (phase !== "phase0a" && command === "dev") ? "localhost" : "127.0.0.1";
 const appUrl = `http://${appHost}:${appPort}`;
-if (process.argv.length > 3 || !["check", "prepare", "start", "advance", "replay", "upgrade", "verify", "test", "browser", "journey-browser", "agency-browser", "agency-rollback", "clerk-agency", "clerk-agency-continuity", "clerk-browser", "rollback-browser", "clerk-continuity", "dev", "stop"].includes(command)) {
+if (process.argv.length > 3 || !["check", "prepare", "start", "advance", "replay", "upgrade", "verify", "test", "browser", "release-browser", "journey-browser", "agency-browser", "agency-rollback", "clerk-agency", "clerk-agency-continuity", "clerk-browser", "rollback-browser", "clerk-continuity", "backup-fixture", "restore-fixture", "benchmark", "dev", "stop"].includes(command)) {
   throw new Error("Choose a supported local stack or verification command without extra arguments.");
 }
-if (["advance", "agency-browser", "agency-rollback", "clerk-agency", "clerk-agency-continuity"].includes(command) && !["phase0c", "phase0d"].includes(phase)) throw new Error("Select an owned agency project.");
-if (command === "journey-browser" && !isPhase0d) throw new Error("Select the disposable Phase 0D project.");
+if (["advance", "agency-browser", "agency-rollback", "clerk-agency", "clerk-agency-continuity"].includes(command) && !agencyPhase) throw new Error("Select an owned agency project.");
+if (command === "journey-browser" && !marketplacePhase) throw new Error("Select an owned marketplace project.");
+if (command === "release-browser" && phase !== "phase0e") throw new Error("Select the owned Phase 0E project.");
+if ((command === "backup-fixture" && phase !== "phase0e") || (["restore-fixture", "benchmark"].includes(command) && phase !== "phase0e-restore")) {
+  throw new Error("Select the dedicated Phase 0E source or restore project for the corresponding fixture command.");
+}
 if (command === "upgrade" && phase === "phase0a") throw new Error("The upgrade rehearsal requires an owned Phase 0B.2 or 0C project.");
 const clerkBrowser = ["clerk-browser", "clerk-continuity", "clerk-agency", "clerk-agency-continuity"].includes(command);
-const supabaseBrowser = ["browser", "journey-browser", "rollback-browser", "agency-browser", "agency-rollback"].includes(command);
+const supabaseBrowser = ["browser", "release-browser", "journey-browser", "rollback-browser", "agency-browser", "agency-rollback"].includes(command);
 if (clerkBrowser && !clerkMode) throw new Error("Select the Clerk provider to run the Phase 0B.2 browser suite.");
 if (supabaseBrowser && clerkMode) throw new Error("Run the Supabase browser suite with PLOTSS_AUTH_PROVIDER=supabase.");
 if (command === "rollback-browser" && phase === "phase0a") throw new Error("Select an identity-enabled disposable project to verify rollback.");
@@ -51,11 +59,24 @@ function readLocalClerk() {
   return { credentials, ...config };
 }
 
+function releaseAppRoot() {
+  const path = process.env.PLOTSS_LOCAL_RELEASE_SNAPSHOT;
+  if (!path) return root;
+  const dir = realpathSync(path);
+  if (phase !== "phase0e" || (!supabaseBrowser && !clerkBrowser) ||
+      dirname(dir) !== realpathSync(tmpdir()) || !basename(dir).startsWith("plotss-phase0e-final-") ||
+      !existsSync(join(dir, "candidate-files.txt")) || !existsSync(join(dir, "node_modules", "next", "package.json")) ||
+      [".env", ".env.local", ".env.development", ".env.development.local", ".env.production", ".env.production.local", ".git"].some((name) => existsSync(join(dir, name)))) {
+    throw new Error("Release browser checks require the isolated Phase 0E snapshot.");
+  }
+  return dir;
+}
+
 const localClerk = phase === "phase0a" ? null : readLocalClerk();
 
 function renderConfig(id) {
   let base = readFileSync(join(sourceDir, "local-config.toml"), "utf8").replace("__PLOTSS_LOCAL_ID__", id);
-  if (isPhase0d) base = base.replace(/\b5543[0-7]\b/g, (port) => String(Number(port) + 100)).replaceAll("43220", String(appPort));
+  if (offset) base = base.replace(/\b5543[0-7]\b/g, (port) => String(Number(port) + offset)).replaceAll("43220", String(appPort));
   if (!localClerk) return base;
   const provider = readFileSync(join(sourceDir, "local-clerk-config.toml"), "utf8")
     .replace("__PLOTSS_CLERK_DOMAIN__", new URL(localClerk.issuer).hostname);
@@ -87,7 +108,8 @@ function renderMigrations() {
     return { version, name: version + "_" + original.replace(/^\d+_/, ""), sql };
   });
   if (originals.some((file) => !seen.has(file))) throw new Error("A source migration is missing from the fresh mapping.");
-  const last = { phase0a: "20261218090017", phase0b2: "20261218090018", phase0c: "20261218090020", phase0d: "20261218090025" }[phase];
+  const last = { phase0a: "20261218090017", phase0b2: "20261218090018", phase0c: "20261218090020", phase0d: "20261218090025",
+    phase0e: "20261218090027", "phase0e-restore": "20261218090027" }[phase];
   return files.filter(({ version }) => version <= last);
 }
 
@@ -308,33 +330,34 @@ try {
     } else if (command === "test") {
       verify(info, files);
       verifyApi(info);
-      if (isPhase0d) configureLocalIdentity(info);
+      if (marketplacePhase) configureLocalIdentity(info);
       const sql = (name) => readFileSync(join(sourceDir, "scripts", name), "utf8").replaceAll("http://127.0.0.1:55431", apiUrl);
       const access = sql("phase0a-access.sql");
       console.log(psql(info, localClerk ? access.replaceAll('"role":"authenticated"}', `"role":"authenticated","iss":"${apiUrl}/auth/v1"}`) : access));
       if (localClerk && clerkMode) {
         console.log(psql(info, sql("phase0b2-identities.sql")));
       }
-      if (phase === "phase0c" || isPhase0d) {
+      if (agencyPhase) {
         console.log(psql(info, sql("phase0c-agency.sql")));
       }
-      if (isPhase0d) console.log(psql(info, sql("phase0d-journeys.sql")));
+      if (marketplacePhase) console.log(psql(info, sql("phase0d-journeys.sql")));
+      if (isPhase0e) console.log(psql(info, sql("phase0e-evidence.sql")));
     } else if (command === "upgrade") {
       ownedDb(info);
       verifyApi(info);
-      const previous = isPhase0d ? "20261218090020" : phase === "phase0c" ? "20261218090018" : "20261218090017";
-      if ((phase === "phase0c" || isPhase0d) && !clerkMode) throw new Error("Select Clerk mode for the identity upgrade fixture.");
+      const previous = isPhase0e ? "20261218090025" : marketplacePhase ? "20261218090020" : phase === "phase0c" ? "20261218090018" : "20261218090017";
+      if (agencyPhase && !clerkMode) throw new Error("Select Clerk mode for the identity upgrade fixture.");
       cli(["db", "reset", "--local", "--no-seed", "--version", previous]);
       recordDb(info);
       verify(info, files.filter(({ version }) => version <= previous));
-      if (phase === "phase0c" || isPhase0d) configureLocalIdentity(info, isPhase0d ? "http://127.0.0.1:55431" : apiUrl);
-      const script = readFileSync(join(sourceDir, "scripts", isPhase0d ? "phase0d-upgrade.sql" :
+      if (agencyPhase) configureLocalIdentity(info, isPhase0e ? "http://127.0.0.1:55531" : phase === "phase0d" ? "http://127.0.0.1:55431" : apiUrl);
+      const script = readFileSync(join(sourceDir, "scripts", isPhase0e ? "phase0e-upgrade.sql" : marketplacePhase ? "phase0d-upgrade.sql" :
         phase === "phase0c" ? "phase0c-upgrade.sql" : "phase0b2-upgrade.sql"), "utf8").replaceAll("http://127.0.0.1:55431", apiUrl);
       psql(info, "\\set before_upgrade true\n" + script);
       const { privateKey } = localApiKeys();
       const service = createClient(apiUrl, privateKey, { auth: { persistSession: false } });
       const documents = service.storage.from("listing-docs");
-      const key = phase === "phase0c" || isPhase0d ? "00000000-0000-4000-8000-000000000202/phase0c-upgrade.pdf"
+      const key = agencyPhase ? "00000000-0000-4000-8000-000000000202/phase0c-upgrade.pdf"
         : "00000000-0000-4000-8000-000000000081/phase0b2-upgrade.pdf";
       const content = Buffer.from("%PDF-1.4\n% Local upgrade fixture\n%%EOF\n");
       const upload = await documents.upload(key, content, { contentType: "application/pdf", upsert: true });
@@ -348,6 +371,22 @@ try {
         throw new Error("The private upgrade document was not preserved.");
       }
       console.log("The private document bytes survived the forward migration.");
+    } else if (command === "backup-fixture" || command === "restore-fixture") {
+      const fingerprint = verify(info, files);
+      verifyApi(info);
+      const { privateKey } = localApiKeys();
+      const service = createClient(apiUrl, privateKey, { auth: { persistSession: false } });
+      const { rehearseComplaintBackup } = await import("./phase0e-backup.mjs");
+      await rehearseComplaintBackup({ command, root, service, fingerprint, seed: (sql) => psql(info, sql) });
+    } else if (command === "benchmark") {
+      verify(info, files);
+      verifyApi(info);
+      if (clerkMode) throw new Error("Select the Supabase provider for marketplace benchmarking.");
+      configureLocalIdentity(info);
+      await checkPorts([appPort]);
+      const { publicKey, privateKey } = localApiKeys();
+      const { measureMarketplace } = await import("./phase0e-benchmark.mjs");
+      await measureMarketplace({ apiUrl, appUrl, publicKey, privateKey });
     } else if (command === "stop") {
       ownedDb(info);
       cli(["stop"]);
@@ -363,25 +402,37 @@ try {
         WHATSAPP_PROVIDER: "local-stub", RESEND_API_KEY: "", ZEPTO_API_KEY: "", ZOHO_CLIENT_ID: "",
         MSG91_API_KEY: "", TWILIO_ACCOUNT_SID: "", E2E_RUN_LIVE: clerkBrowser || supabaseBrowser ? "true" : "false",
         E2E_CONFIRM_NOT_PRODUCTION: "true", E2E_SUPABASE_URL: apiUrl, E2E_SUPABASE_SERVICE_ROLE_KEY: privateKey };
+      if (phase === "phase0e" && supabaseBrowser) {
+        const inbox = findContainer(info, "inbucket");
+        if (!inbox?.running || !inbox.ports?.["8025/tcp"]?.some(({ HostPort }) => HostPort === "55634")) {
+          throw new Error("Phase 0E browser verification requires its owned local inbox.");
+        }
+        env.E2E_PLOTSS_INBOX = "http://127.0.0.1:55634";
+      }
       if (clerkMode) Object.assign(env, localClerk.credentials, { PLOTSS_LOCAL_CLERK_ORIGIN: appUrl });
       env.PLOTSS_AGENCY_ROLLBACK = command === "agency-rollback" ? "1" : "0";
-      env.PLOTSS_LOCAL_BROWSER_OWN_FIXTURES = ["journey-browser", "agency-browser", "agency-rollback"].includes(command) ? "1" : "0";
+      env.PLOTSS_LOCAL_BROWSER_OWN_FIXTURES = ["release-browser", "journey-browser", "agency-browser", "agency-rollback"].includes(command) ? "1" : "0";
       const buildForBrowser = supabaseBrowser && env.PLOTSS_LOCAL_BROWSER_BUILD === "1";
+      const appRoot = releaseAppRoot();
+      env.PLOTSS_LOCAL_VERIFIED_APP_ROOT = appRoot;
       env.PLOTSS_LOCAL_BROWSER_BUILD = buildForBrowser ? "1" : "0";
       env.PLOTSS_LOCAL_WEB_DEV = buildForBrowser ? "0" : "1";
       await checkPorts([appPort]);
       const webDir = buildForBrowser ? "web-build" : "web-dev";
-      const tsconfig = join(work, `${webDir}-tsconfig.json`);
-      if ([tsconfig, join(work, webDir)].some((path) => existsSync(path) && realpathSync(path) !== path)) {
+      const appState = join(appRoot, ".supabase-local");
+      const webWork = join(appState, phase);
+      const tsconfig = join(webWork, `${webDir}-tsconfig.json`);
+      if ([appState, webWork, tsconfig, join(webWork, webDir)].some((path) => existsSync(path) && realpathSync(path) !== path)) {
         throw new Error("The local web output cannot use filesystem links.");
       }
+      mkdirSync(webWork, { recursive: true });
       writeFileSync(tsconfig, JSON.stringify({
         extends: "../../tsconfig.json",
         include: ["../../next-env.d.ts", "../../src/**/*.ts", "../../src/**/*.tsx", `${webDir}/types/**/*.ts`],
       }));
       if (buildForBrowser) {
-        const build = spawnSync(process.execPath, [join(root, "node_modules", "next", "dist", "bin", "next"),
-          "build", "--webpack"], { cwd: root, env, stdio: "inherit" });
+        const build = spawnSync(process.execPath, [join(appRoot, "node_modules", "next", "dist", "bin", "next"),
+          "build", "--webpack"], { cwd: appRoot, env, stdio: "inherit" });
         if (build.status !== 0) throw new Error("The isolated local database browser build failed.");
       }
       const playwright = join(root, "node_modules", "@playwright", "test", "cli.js");
@@ -389,7 +440,7 @@ try {
         : command === "clerk-agency-continuity" ? ["--grep", "agency continuity"]
         : command === "clerk-continuity" ? ["--grep", "rollback continuity"]
         : env.PLOTSS_LOCAL_CLERK_CASE === "link" ? ["--grep", "link to the existing seller"] : ["--grep-invert", "rollback continuity"];
-      const browserSpec = { "journey-browser": "phase0d-journeys.spec.ts", "rollback-browser": "phase0b2-rollback.spec.ts", "agency-browser": "phase0c-agency.spec.ts", "agency-rollback": "phase0c-provider.spec.ts" }[command];
+      const browserSpec = { "release-browser": "phase0e-release.spec.ts", "journey-browser": "phase0d-journeys.spec.ts", "rollback-browser": "phase0b2-rollback.spec.ts", "agency-browser": "phase0c-agency.spec.ts", "agency-rollback": "phase0c-provider.spec.ts" }[command];
       const args = clerkBrowser
         ? [playwright, "test", "--config", "playwright.clerk-local.config.ts", ...clerkFilter]
         : supabaseBrowser

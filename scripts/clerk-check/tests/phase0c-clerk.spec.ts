@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { getClerkCheckConfig, isSyntheticClerkEmail } from '../config.mjs';
 import { agencyService, createTeam, expectProviderLeadReturned, localAgencyAccount, providerStaffAccount, providerStaffEmail, userApi, warehouseEnquiry } from '../../../e2e/support/agency';
-import { liveEndpoint as endpoint, phase, TEST_PASSWORD } from '../../../e2e/support/live-db';
+import { liveEndpoint as endpoint, TEST_PASSWORD, marketplacePhase } from '../../../e2e/support/live-db';
 
 const email = process.env.PLOTSS_CLERK_TEST_EMAIL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -64,7 +64,8 @@ test('real Clerk staff invitation accepts, reads assigned enquiries, and loses a
   ]);
   const adminRole = await service.from('profiles').update({ role: 'admin' }).eq('id', admin.id);
   expect(adminRole.error?.code ?? null).toBeNull();
-  const agency = await createTeam('Fixture Clerk staff agency', owner.id, await userApi(admin.email));
+  const agencyName = `Fixture Clerk staff agency ${randomUUID().slice(0, 8)}`;
+  const agency = await createTeam(agencyName, owner.id, await userApi(admin.email));
   const previous = await service.from('account_capabilities').select('broker_id,agency_status').eq('user_id', local.id).single();
   if (previous.data?.broker_id && previous.data.agency_status === 'active') {
     throw new Error('The existing local staff fixture needs its previous membership explicitly revoked.');
@@ -95,12 +96,12 @@ test('real Clerk staff invitation accepts, reads assigned enquiries, and loses a
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/dashboard/invitations');
-  await expect(page.getByRole('heading', { name: 'Fixture Clerk staff agency' })).toBeVisible();
-  await expect(page.getByText('Agency inventory and assigned enquiries')).toBeVisible();
+  const pendingInvitation = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: agencyName, exact: true }) });
+  await expect(pendingInvitation.getByText('Agency inventory and assigned enquiries')).toBeVisible();
   const before = await clerkApi(page);
   expect((await before.rpc('agency_workspace')).data.membership).toBeNull();
   expect((await before.from('enquiries').select('id').eq('id', warehouse.id)).data).toEqual([]);
-  await page.getByRole('button', { name: 'Accept', exact: true }).click();
+  await pendingInvitation.getByRole('button', { name: 'Accept', exact: true }).click();
   await expect(page.getByText('Invitation accepted.')).toBeVisible();
   await page.goto('/dashboard/broker');
   await expect(page.getByText(message, { exact: true })).toHaveCount(0);
@@ -110,7 +111,7 @@ test('real Clerk staff invitation accepts, reads assigned enquiries, and loses a
   expect(assignment.data).toBe('ok');
   await page.reload({ waitUntil: 'commit' });
   await expect(page.getByText(message, { exact: true })).toBeVisible();
-  if (phase === 'phase0d') {
+  if (marketplacePhase) {
     await page.getByRole('button', { name: 'Confirm requested time' }).click();
     await expect(page.getByRole('listitem').filter({ hasText: message }).getByText('Confirmed', { exact: true })).toBeVisible();
     const buyerApi = await userApi(buyer.email);

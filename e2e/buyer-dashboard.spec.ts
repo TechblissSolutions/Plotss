@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { LIVE_ENABLED, liveServiceClient, restrictLiveBrowser, signInLiveBrowser, type LiveSeed } from './support/live-db';
+import { LIVE_ENABLED, liveServiceClient, localPublicClient, restrictLiveBrowser, signInLiveBrowser, TEST_PASSWORD } from './support/live-db';
 
 test.use({ storageState: path.join(__dirname, '.auth', 'buyer.json') });
 
@@ -36,9 +36,9 @@ test.describe('buyer dashboard', () => {
     await expect(saveBtn).toHaveText('Save Plot');
     await saveBtn.click();
     await expect(saveBtn).toHaveText('Saved to Dossier');
+    await expect.poll(() => detail.evaluate(() => JSON.parse(localStorage.getItem('plotss-guest-saved') ?? '[]').length)).toBe(1);
 
     // A fresh document in the same context must restore the guest's localStorage.
-    await detail.close();
     const reopened = await context.newPage();
     await reopened.goto(listingUrl, { waitUntil: 'domcontentloaded' });
     const reopenedSave = reopened.getByRole('button', { name: /Save Plot|Saved to Dossier/ });
@@ -52,10 +52,16 @@ test.describe('buyer dashboard', () => {
     test.skip(!LIVE_ENABLED, 'Requires a real Supabase project — demo mode\'s setSaved() no-ops (see file header).');
     test.use({ storageState: { cookies: [], origins: [] } });
 
-    test('appears in "Saved listings" after saving, disappears after unsaving', async ({ page, context }) => {
-      const seed: LiveSeed = JSON.parse(readFileSync(path.join(__dirname, '.auth', 'live-seed.json'), 'utf8'));
-      const buyer = seed.users.find((user) => user.key === 'buyer');
-      if (!buyer) throw new Error('Missing the guarded buyer fixture.');
+    test('syncs a saved listing across tabs without sharing it across accounts', async ({ page, context, baseURL }) => {
+      test.setTimeout(60_000);
+      if (!baseURL) throw new Error('Missing the guarded account-switch origin.');
+      const store = liveServiceClient();
+      const [buyer, other] = await Promise.all(['Saved buyer', 'Second buyer'].map(async (full_name) => {
+        const email = `phase0e-saved-${randomUUID()}@example.invalid`;
+        const { data, error } = await store.auth.admin.createUser({ email, password: TEST_PASSWORD, email_confirm: true, user_metadata: { full_name } });
+        if (error || !data.user) throw new Error('Could not create the independent account-switch fixture.');
+        return { id: data.user.id, email };
+      }));
       await restrictLiveBrowser(context);
       await signInLiveBrowser(page, buyer.email);
       await page.goto('/dashboard/buyer');
@@ -64,7 +70,6 @@ test.describe('buyer dashboard', () => {
       const firstCardLink = page.locator('a[href^="/listing/"]').first();
       const href = await firstCardLink.getAttribute('href');
       if (!href) throw new Error('Missing the live listing URL.');
-      const store = liveServiceClient();
       const { data: listing } = await store.from('properties').select('id').eq('slug', href.split('/').at(-1)).single();
       if (!listing) throw new Error('Missing the live listing fixture.');
       const saved = async () => {
@@ -79,13 +84,31 @@ test.describe('buyer dashboard', () => {
       await expect(page.getByRole('button', { name: 'Saved to Dossier' })).toBeVisible();
       await expect.poll(saved).toBe(1);
 
-      const dashboard = await context.newPage();
-      await dashboard.goto('/dashboard/buyer', { waitUntil: 'domcontentloaded' });
-      const savedRegion = dashboard.getByRole('region', { name: 'Saved listings' });
+      const secondTab = await context.newPage();
+      await secondTab.goto('/dashboard/buyer', { waitUntil: 'domcontentloaded' });
+      await expect(secondTab.getByRole('region', { name: 'Saved listings' }).locator(`a[href="${href}"]`)).toBeVisible();
+      await secondTab.close();
+      await page.goto('/dashboard/buyer', { waitUntil: 'domcontentloaded' });
+      await page.getByRole('button', { name: 'Sign out' }).click();
+      await expect(page).toHaveURL(new URL('/', baseURL).toString());
+      await signInLiveBrowser(page, other.email);
+      await page.goto(href, { waitUntil: 'domcontentloaded' });
+      await expect(page.getByRole('button', { name: 'Save Plot' })).toBeVisible();
+      const ordinary = localPublicClient();
+      expect((await ordinary.auth.signInWithPassword({ email: other.email, password: TEST_PASSWORD })).error).toBeNull();
+      const isolated = await ordinary.from('saved_listings').select('property_id').eq('property_id', listing.id);
+      expect(isolated.error).toBeNull();
+      expect(isolated.data).toEqual([]);
+      await page.goto('/dashboard/buyer', { waitUntil: 'domcontentloaded' });
+      await page.getByRole('button', { name: 'Sign out' }).click();
+      await expect(page).toHaveURL(new URL('/', baseURL).toString());
+      await signInLiveBrowser(page, buyer.email);
+      await page.goto('/dashboard/buyer', { waitUntil: 'domcontentloaded' });
+      const savedRegion = page.getByRole('region', { name: 'Saved listings' });
       await expect(savedRegion.locator(`a[href="${href}"]`)).toBeVisible();
       await savedRegion.getByRole('button', { name: /^Remove/ }).click();
       await expect.poll(saved).toBe(0);
-      await dashboard.reload({ waitUntil: 'domcontentloaded' });
+      await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(savedRegion.getByText('Nothing saved yet.')).toBeVisible();
     });
   });

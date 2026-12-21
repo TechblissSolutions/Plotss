@@ -2,7 +2,9 @@ export const revalidate = 3600; // ISR: revalidate every hour
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getListingBySlug } from "@/lib/db/listings";
+import { getListingBySlug, getRelatedListings } from "@/lib/db/listings";
+import { getSiteData } from "@/lib/site-data";
+import { DataProvider } from "@/ui/data/DataProvider";
 import { breadcrumbLd, buildMetadata, fillTemplate, getSeoGlobal, getSeoRow, jsonLd } from "@/lib/seo";
 import { DetailRoute } from "@/ui/routes";
 
@@ -32,6 +34,7 @@ export default async function PropertyPage({ params }: Props) {
   const [r, g] = await Promise.all([vars(slug), getSeoGlobal()]);
   if (!r) notFound();
   const { l } = r;
+  const data = await getSiteData(await getRelatedListings(l));
   const abs = (u?: string) => (u ? (u.startsWith("http") ? u : `${g.siteUrl}${u}`) : undefined);
   const ld = [
     {
@@ -46,7 +49,7 @@ export default async function PropertyPage({ params }: Props) {
   return (
     <>
       {ld.map((o, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(o) }} />)}
-      <DetailRoute slug={slug} listing={l} />
+      <DataProvider value={data}><DetailRoute key={l.id} slug={slug} listing={l} /></DataProvider>
     </>
   );
 }
