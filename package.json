@@ -6,15 +6,20 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint src scripts tests e2e *.config.*",
     "content:registry": "node scripts/gen-content-registry.mjs",
     "predev": "node scripts/gen-content-registry.mjs",
     "prebuild": "node scripts/gen-content-registry.mjs",
     "test": "vitest run",
+    "supabase:local": "node scripts/supabase-local.mjs",
+    "clerk:check": "node scripts/clerk-dev-check.mjs",
+    "clerk:check:test": "node scripts/clerk-dev-check.mjs test",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
+    "@clerk/nextjs": "7.15.3",
+    "@clerk/shared": "4.55.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.116.0",
     "@tiptap/extension-character-count": "^3.31.4",
@@ -35,6 +40,7 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
+    "@clerk/testing": "2.3.22",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4",
     "@types/leaflet": "^1.9.22",

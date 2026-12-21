@@ -3,29 +3,29 @@ import { ListingsMap } from '../components/ListingsMap';
 import { NearMe } from '../components/NearMe';
 import { distanceKm, formatKm, listingPoint, mapsHref, type Origin } from '@/lib/geo';
 import { track } from '../tracking/tracker';
-import React, { useState, useMemo } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Listing, ListingCategory, ListingType, ZoneType, ScreenId, ParsedQuery } from '../types';
+import { comparableAskingAmount, transactionLabel, type BillingPeriod } from '@/lib/marketplace';
+import React, { useState, useMemo, useCallback } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
+import { useHydrated } from '@/lib/use-hydrated';
+import { Listing, ListingType, ScreenId, ParsedQuery } from '../types';
 import { useData } from '../data/DataProvider';
 import { AbstractPlotVisual } from '../components/AbstractPlotVisual';
-import { 
-  Search, 
-  Sparkles, 
-  X, 
-  ShieldCheck, 
-  Lock, 
-  SlidersHorizontal, 
-  ArrowUpDown, 
-  MapPin, 
-  Check, 
+import {
+  Search,
+  Sparkles,
+  X,
+  ShieldCheck,
+  Lock,
+  SlidersHorizontal,
+  ArrowUpDown,
+  MapPin,
+  Check,
   RotateCcw,
   LayoutGrid,
   ListFilter,
-  Layers,
-  Building2,
-  ChevronDown,
   Heart,
-  Map as MapIcon
+  Map as MapIcon,
 } from 'lucide-react';
 
 type SortBy = 'match' | 'price_asc' | 'price_desc' | 'area_desc' | 'newest' | 'nearest';
@@ -35,6 +35,7 @@ interface SearchScreenProps {
   /** Server-side AI (or rule) parser for the natural-language box. */
   onParseQuery?: (q: string) => Promise<ParsedQuery | null>;
   initialType?: ListingType;
+  initialFilters?: Record<string, string>;
   onSelectListing: (slug: string) => void;
   onNavigate: (screen: ScreenId) => void;
   onUnlockContact: (listing: Listing) => void;
@@ -47,9 +48,9 @@ interface SearchScreenProps {
 export const SearchScreen: React.FC<SearchScreenProps> = ({
   initialQuery = '',
   onParseQuery,
-  initialType = 'Buy',
+  initialType,
+  initialFilters = {},
   onSelectListing,
-  onNavigate,
   onUnlockContact,
   savedIds,
   onToggleSave,
@@ -64,20 +65,25 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   const pendingSearch = React.useRef('');
 
   // Filter Sidebar State
-  const [selectedCity, setSelectedCity] = useState<string>('All');
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [selectedListingType, setSelectedListingType] = useState<ListingType | 'All'>(initialType || 'All');
-  const [maxBudgetCr, setMaxBudgetCr] = useState<number>(20);
-  const [minAreaAcres, setMinAreaAcres] = useState<number>(0);
-  const [selectedZone, setSelectedZone] = useState<string>('All');
-  const [verifiedOnly, setVerifiedOnly] = useState<boolean>(false);
-  const [sortBy, setSortBy] = useState<SortBy>('match');
+  const [selectedCity, setSelectedCity] = useState<string>(initialFilters.city || 'All');
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialFilters.category || 'All');
+  const [selectedListingType, setSelectedListingType] = useState<ListingType | 'All'>(
+    ({ sale: 'Buy', rent: 'Rent', lease: 'Lease' } as const)[initialFilters.type as 'sale' | 'rent' | 'lease'] ?? initialType ?? 'All'
+  );
+  const [maxBudgetCr, setMaxBudgetCr] = useState(Number(initialFilters.budgetCr) || 0);
+  const [rentBudget, setRentBudget] = useState(initialFilters.rentBudget || '');
+  const [period, setPeriod] = useState<BillingPeriod | ''>(initialFilters.period === 'month' || initialFilters.period === 'year' ? initialFilters.period : '');
+  const [minAreaAcres, setMinAreaAcres] = useState(Number(initialFilters.minAcres) || 0);
+  const [selectedZone, setSelectedZone] = useState<string>(initialFilters.zone || 'All');
+  const [verifiedOnly, setVerifiedOnly] = useState(initialFilters.verified === '1');
+  const [sortBy, setSortBy] = useState<SortBy>((initialFilters.sort as SortBy) || 'match');
   const [origin, setOrigin] = useState<Origin | null>(null);
   const [radiusKm, setRadiusKm] = useState(0);
   const changeOrigin = (o: Origin | null) => { setOrigin(o); setSortBy(o ? 'nearest' : 'match'); };
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const reduceMotion = useReducedMotion();
+  const hydrated = useHydrated();
   const EASE_OUT = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
   // Remove a parsed AI chip and undo the filter it set
@@ -86,7 +92,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
     if (chip === selectedCity) setSelectedCity('All');
     else if (chip === selectedCategory) setSelectedCategory('All');
     else if (chip.startsWith('For ')) setSelectedListingType('All');
-    else if (chip.includes('Cr')) setMaxBudgetCr(20);
+    else if (chip.includes('Cr')) setMaxBudgetCr(0);
     else if (chip.includes('Acres')) setMinAreaAcres(0);
   };
 
@@ -102,7 +108,9 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
     if (cityOpt) { setSelectedCity(cityOpt); chips.push(cityOpt); }
     if (p.category) { const cat = p.category[0].toUpperCase() + p.category.slice(1); setSelectedCategory(cat); chips.push(cat); }
     if (p.listing_type) { const t = ({ sale: 'Buy', lease: 'Lease', rent: 'Rent' } as Record<string, ListingType>)[p.listing_type]; if (t) { setSelectedListingType(t); chips.push('For ' + t); } }
-    if (p.maxPrice) { const cr = +(p.maxPrice / 1e7).toFixed(2); setMaxBudgetCr(Math.max(0.1, cr)); chips.push('Under ₹' + cr + 'Cr'); }
+    if (p.maxPrice && p.listing_type !== 'rent' && p.listing_type !== 'lease') {
+      const cr = +(p.maxPrice / 1e7).toFixed(2); setMaxBudgetCr(Math.max(0.1, cr)); chips.push('Under ₹' + cr + 'Cr');
+    }
     const acres = p.minAcres ?? p.targetAcres;
     if (acres) { setMinAreaAcres(Math.floor(acres * 10) / 10); chips.push(Math.floor(acres * 10) / 10 + '+ Acres'); }
     if (p.zone) chips.push(p.zone);
@@ -110,7 +118,23 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   };
   // Parse the query from the URL once on load (async: state is set after the server responds).
   // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
-  React.useEffect(() => { if (initialQuery) { pendingSearch.current = initialQuery.slice(0, 80); void runParse(initialQuery); } }, []);
+  React.useEffect(() => { if (initialQuery && !initialFilters.filtered) { pendingSearch.current = initialQuery.slice(0, 80); void runParse(initialQuery); } }, []);
+
+  React.useEffect(() => {
+    if (window.location.pathname !== '/search') return;
+    const url = new URL(window.location.href);
+    const type = { All: '', Buy: 'sale', Rent: 'rent', Lease: 'lease' }[selectedListingType];
+    const filters = {
+      city: selectedCity === 'All' ? '' : selectedCity, category: selectedCategory === 'All' ? '' : selectedCategory,
+      type, budgetCr: maxBudgetCr ? String(maxBudgetCr) : '', rentBudget, period, minAcres: minAreaAcres ? String(minAreaAcres) : '',
+      zone: selectedZone === 'All' ? '' : selectedZone, verified: verifiedOnly ? '1' : '', sort: sortBy === 'match' ? '' : sortBy,
+    };
+    for (const [key, value] of Object.entries(filters)) {
+      if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
+    }
+    if (Object.values(filters).some(Boolean)) url.searchParams.set('filtered', '1'); else url.searchParams.delete('filtered');
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
+  }, [selectedCity, selectedCategory, selectedListingType, maxBudgetCr, rentBudget, period, minAreaAcres, selectedZone, verifiedOnly, sortBy]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,7 +146,9 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
     setSelectedCity('All');
     setSelectedCategory('All');
     setSelectedListingType('All');
-    setMaxBudgetCr(20);
+    setMaxBudgetCr(0);
+    setRentBudget('');
+    setPeriod('');
     setMinAreaAcres(0);
     setSelectedZone('All');
     setVerifiedOnly(false);
@@ -130,36 +156,39 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   };
 
   // Match score = how well a listing fits what the buyer asked for (only criteria they set count).
-  const matchOf = (l: Listing): number => {
+  const matchOf = useCallback((l: Listing): number => {
     const checks: [number, number][] = [];
-    if (selectedCity !== 'All') checks.push([30, l.city === selectedCity ? 1 : 0]);
+    if (selectedCity !== 'All') checks.push([30, (l.cityName ?? l.city) === selectedCity ? 1 : 0]);
     if (selectedCategory !== 'All') checks.push([20, l.category === selectedCategory ? 1 : 0]);
     if (selectedListingType !== 'All') checks.push([10, l.listingType === selectedListingType ? 1 : 0]);
-    if (maxBudgetCr < 20) { const r = l.price / 1e7 / maxBudgetCr; checks.push([25, r <= 1 ? 1 - Math.max(0, r - 0.6) * 0.5 : Math.max(0, 1 - (r - 1) * 3)]); }
-    if (minAreaAcres > 0) checks.push([15, Math.min(1, l.area / minAreaAcres)]);
+    if (maxBudgetCr > 0 && l.listingType === 'Buy') { const r = l.price / 1e7 / maxBudgetCr; checks.push([25, r <= 1 ? 1 - Math.max(0, r - 0.6) * 0.5 : Math.max(0, 1 - (r - 1) * 3)]); }
+    if (minAreaAcres > 0) checks.push([15, Math.min(1, (l.areaUnit === 'Sq.Ft' ? l.area / 43560 : l.areaUnit === 'Guntas' ? l.area / 40 : l.area) / minAreaAcres)]);
     if (!checks.length) return 0;
     const total = checks.reduce((a, [w]) => a + w, 0);
     return Math.round((checks.reduce((a, [w, x]) => a + w * x, 0) / total) * 100);
-  };
+  }, [selectedCity, selectedCategory, selectedListingType, maxBudgetCr, minAreaAcres]);
 
-  const kmFrom = (l: Listing): number | null => {
+  const kmFrom = useCallback((l: Listing): number | null => {
     if (!origin) return null;
     const p = listingPoint(l);
     return p ? distanceKm(origin, p) : null;
-  };
+  }, [origin]);
 
   // Filter listings
   const filteredListings = useMemo(() => {
     return ALL_LISTINGS.filter((item) => {
-      if (selectedCity !== 'All' && item.city !== selectedCity) return false;
+      if (selectedCity !== 'All' && (item.cityName ?? item.city) !== selectedCity) return false;
       if (selectedCategory !== 'All' && item.category !== selectedCategory) return false;
       if (selectedListingType !== 'All' && item.listingType !== selectedListingType) return false;
       if (selectedZone !== 'All' && item.zoneType !== selectedZone) return false;
       if (verifiedOnly && !item.verified) return false;
-      if (item.area < minAreaAcres) return false;
-      // Budget conversion
-      const priceCr = item.price / 10000000;
-      if (item.listingType === 'Buy' && priceCr > maxBudgetCr) return false;
+      const acres = item.areaUnit === 'Sq.Ft' ? item.area / 43560 : item.areaUnit === 'Guntas' ? item.area / 40 : item.area;
+      if (acres < minAreaAcres) return false;
+      if (maxBudgetCr && item.listingType === 'Buy' && item.price / 1e7 > maxBudgetCr) return false;
+      if ((selectedListingType === 'Rent' || selectedListingType === 'Lease') && rentBudget && period) {
+        const price = item.askingTerms && comparableAskingAmount(item.askingTerms, period);
+        if (price == null || price > Number(rentBudget)) return false;
+      }
       if (origin && radiusKm > 0) {
         const p = listingPoint(item);
         if (!p || distanceKm(origin, p) > radiusKm) return false;
@@ -167,14 +196,20 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
       return true;
     }).sort((a, b) => {
       if (sortBy === 'match') return matchOf(b) - matchOf(a);
-      if (sortBy === 'price_asc') return a.price - b.price;
-      if (sortBy === 'price_desc') return b.price - a.price;
+      if (sortBy === 'price_asc' || sortBy === 'price_desc') {
+        const amount = (item: Listing) => item.askingTerms ? comparableAskingAmount(item.askingTerms, period || null) :
+          item.listingType === 'Buy' ? item.price : null;
+        const left = amount(a), right = amount(b);
+        if (left == null || right == null) return (left == null ? 1 : 0) - (right == null ? 1 : 0);
+        if (a.listingType !== b.listingType) return a.listingType.localeCompare(b.listingType);
+        return sortBy === 'price_asc' ? left - right : right - left;
+      }
       if (sortBy === 'area_desc') return b.area - a.area;
       if (sortBy === 'newest') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       if (sortBy === 'nearest' && origin) return (kmFrom(a) ?? 1e9) - (kmFrom(b) ?? 1e9);
       return 0;
     });
-  }, [selectedCity, selectedCategory, selectedListingType, maxBudgetCr, minAreaAcres, selectedZone, verifiedOnly, sortBy, origin, radiusKm]);
+  }, [ALL_LISTINGS, selectedCity, selectedCategory, selectedListingType, maxBudgetCr, minAreaAcres, selectedZone, verifiedOnly, sortBy, origin, radiusKm, matchOf, kmFrom, rentBudget, period]);
 
   // After a typed search has been parsed and filters applied, record the query and its result count.
   React.useEffect(() => {
@@ -255,6 +290,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileFilterOpen(true)}
+                disabled={!hydrated}
                 className="lg:hidden flex items-center gap-1.5 paint-graphite text-ivory text-xs px-3 py-2 rounded-sm shrink-0 cursor-pointer"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -272,6 +308,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
           {/* LEFT FILTER SIDEBAR (Desktop) */}
           <aside
             id="search-filter-sidebar"
+            inert={!hydrated}
             className="w-72 shrink-0 hidden lg:block bg-white rounded-2xl border border-line/60 p-5 space-y-6 self-start sticky top-36 shadow-[0_2px_16px_rgba(7,29,51,0.08)]"
           >
             <div className="flex items-center justify-between pb-3 border-b border-line">
@@ -295,6 +332,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
               </label>
               <select
                 id="filter-city-select"
+                disabled={!hydrated}
                 value={selectedCity}
                 onChange={(e) => setSelectedCity(e.target.value)}
                 className="w-full bg-ivory text-xs font-medium text-graphite border border-line rounded-sm px-3 py-2 focus:outline-none focus:border-graphite cursor-pointer"
@@ -332,10 +370,12 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
               <span className="block text-xs font-bold text-graphite uppercase tracking-wider font-tabular mb-2">
                 Transaction Type
               </span>
-              <div className="grid grid-cols-3 gap-1 p-1 bg-ivory rounded-sm border border-line">
-                {(['All', 'Buy', 'Lease'] as const).map((type) => (
+              <div className="grid grid-cols-4 gap-1 p-1 bg-ivory rounded-sm border border-line">
+                {(['All', 'Buy', 'Rent', 'Lease'] as const).map((type) => (
                   <button
                     key={type}
+                    aria-pressed={selectedListingType === type}
+                    disabled={!hydrated}
                     onClick={() => setSelectedListingType(type)}
                     className={`text-xs py-1.5 rounded-[3px] font-semibold transition-colors cursor-pointer font-tabular ${
                       selectedListingType === type
@@ -343,26 +383,36 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                         : 'text-stone hover:text-graphite'
                     }`}
                   >
-                    {type}
+                    {type === 'Buy' ? 'Sale' : type}
                   </button>
                 ))}
               </div>
             </div>
 
             {/* Budget Range Slider */}
-            <div>
+            {(selectedListingType === 'Rent' || selectedListingType === 'Lease') ? <div className="space-y-2">
+              <label className="block text-xs font-semibold">Max rental budget (₹)
+                <input type="number" min="1" value={rentBudget} onChange={(event) => setRentBudget(event.target.value)} className="block w-full rounded-sm border border-line p-2" />
+              </label>
+              <label className="block text-xs font-semibold">Billing period
+                <select value={period} onChange={(event) => setPeriod(event.target.value as BillingPeriod | '')} className="block w-full rounded-sm border border-line p-2">
+                  <option value="">Choose period</option><option value="month">Per month</option><option value="year">Per year</option>
+                </select>
+              </label>
+              {rentBudget && !period && <p className="text-xs text-stone">Choose a billing period to apply your budget.</p>}
+            </div> : <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="budget-slider" className="text-xs font-bold text-graphite uppercase tracking-wider font-tabular">
                   Max Budget
                 </label>
                 <span className="text-xs font-bold text-clay font-tabular">
-                  Up to ₹{maxBudgetCr} Cr
+                  {maxBudgetCr ? `Up to ₹${maxBudgetCr} Cr` : 'Any sale budget'}
                 </span>
               </div>
               <input
                 id="budget-slider"
                 type="range"
-                min={1}
+                min={0}
                 max={25}
                 step={1}
                 value={maxBudgetCr}
@@ -374,7 +424,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                 <span>₹ 10 Cr</span>
                 <span>₹ 25+ Cr</span>
               </div>
-            </div>
+            </div>}
 
             {/* Minimum Area Range */}
             <div>
@@ -578,7 +628,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                           </div>
 
                           <h3 className="font-serif-headline text-lg font-bold text-graphite group-hover:text-clay transition-colors line-clamp-2 leading-snug">
-                            {plot.title}
+                            <a href={`/listing/${plot.slug}`} onClick={(event) => event.stopPropagation()}>{plot.title}</a>
                           </h3>
 
                           {/* Specifications Bar */}
@@ -604,7 +654,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                         <div className="pt-3 border-t border-line flex items-end justify-between">
                           <div>
                             <span className="text-[11px] uppercase tracking-wider text-stone block font-tabular">
-                              {plot.listingType === 'Lease' ? 'Monthly Lease' : 'Outright Price'}
+                              {plot.askingTerms ? transactionLabel[plot.askingTerms.type] : plot.listingType === 'Buy' ? 'Sale' : plot.listingType}
                             </span>
                             <div className="text-xl font-extrabold text-graphite font-tabular leading-tight">
                               {plot.priceDisplay}
@@ -716,7 +766,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                           </div>
 
                           <h3 className="font-serif-headline text-lg font-bold text-graphite group-hover:text-clay mt-1">
-                            {plot.title}
+                            <a href={`/listing/${plot.slug}`} onClick={(event) => event.stopPropagation()}>{plot.title}</a>
                           </h3>
 
                           <p className="mt-1 text-xs text-stone line-clamp-2">
@@ -729,9 +779,9 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                             <span className="text-lg font-extrabold text-graphite font-tabular">
                               {plot.priceDisplay}
                             </span>
-                            <span className="text-xs text-stone font-tabular ml-2">
+                            {plot.pricePerUnit && <span className="text-xs text-stone font-tabular ml-2">
                               ({plot.pricePerUnit})
-                            </span>
+                            </span>}
                           </div>
 
                           <div className="flex items-center gap-2">
@@ -804,17 +854,18 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
           >
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <span className="font-serif-headline text-lg font-bold text-graphite">Filters</span>
-              <button onClick={() => setMobileFilterOpen(false)} className="p-1 cursor-pointer">
+              <button onClick={() => setMobileFilterOpen(false)} aria-label="Close filters" className="p-1 cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* City */}
             <div>
-              <label className="block text-xs font-bold text-graphite uppercase font-tabular mb-1">
+              <label htmlFor="mobile-filter-region" className="block text-xs font-bold text-graphite uppercase font-tabular mb-1">
                 Region
               </label>
               <select
+                id="mobile-filter-region"
                 value={selectedCity}
                 onChange={(e) => setSelectedCity(e.target.value)}
                 className="w-full bg-ivory text-xs font-medium border border-line rounded-sm p-2"
@@ -825,20 +876,38 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
             </div>
 
             {/* Budget */}
+            <label className="block text-xs font-bold text-graphite">Transaction type
+              <select className="block w-full rounded-sm border border-line bg-ivory p-2"
+                value={selectedListingType} onChange={(event) => setSelectedListingType(event.target.value as ListingType | 'All')}>
+                <option value="All">All</option><option value="Buy">Sale</option><option value="Rent">Rent</option><option value="Lease">Lease</option>
+              </select>
+            </label>
+            {(selectedListingType === 'Rent' || selectedListingType === 'Lease') ? <div className="space-y-2">
+              <label className="block text-xs font-semibold">Max rental budget (₹)
+                <input type="number" min="1" value={rentBudget} onChange={(event) => setRentBudget(event.target.value)}
+                  className="block w-full rounded-sm border border-line p-2" />
+              </label>
+              <label className="block text-xs font-semibold">Billing period
+                <select value={period} onChange={(event) => setPeriod(event.target.value as BillingPeriod | '')}
+                  className="block w-full rounded-sm border border-line p-2">
+                  <option value="">Choose period</option><option value="month">Per month</option><option value="year">Per year</option>
+                </select>
+              </label>
+            </div> :
             <div>
               <div className="flex justify-between text-xs font-bold mb-1">
                 <span>Max Budget:</span>
-                <span className="text-clay">₹{maxBudgetCr} Cr</span>
+                <span className="text-clay">{maxBudgetCr ? `₹${maxBudgetCr} Cr` : 'Any sale budget'}</span>
               </div>
               <input
                 type="range"
-                min={1}
+                min={0}
                 max={25}
                 value={maxBudgetCr}
                 onChange={(e) => setMaxBudgetCr(Number(e.target.value))}
                 className="w-full accent-clay"
               />
-            </div>
+            </div>}
 
             <button
               onClick={() => setMobileFilterOpen(false)}

@@ -1,38 +1,93 @@
 import { createClient } from '@supabase/supabase-js';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 
-/**
- * Live-DB tier support. Only used when E2E_RUN_LIVE=true. Talks directly to Supabase with the service
- * role key (bypasses RLS, same as the app's own admin code) to seed and tear down disposable test data.
- *
- * SAFETY: this reads the exact same NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY the app itself
- * uses. If those point at your production project (as they currently do for PLOTSS — see .env), running
- * the live tier creates and deletes real rows in production. A second env var, E2E_CONFIRM_NOT_PRODUCTION,
- * must also be set to "true" before any seeding runs, purely as a deliberate speed bump against an
- * accidental `E2E_RUN_LIVE=true` in the wrong shell. The recommended setup is a separate, free-tier
- * Supabase project used only for CI/E2E, with its own .env values passed as E2E_SUPABASE_URL /
- * E2E_SUPABASE_SERVICE_ROLE_KEY (checked first, falling back to the app's own vars only if unset).
- */
+import { execFileSync } from 'node:child_process';
+import { readFileSync, realpathSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+
+/** The database tier may write only to the marked disposable local stack. */
 export const LIVE_ENABLED = process.env.E2E_RUN_LIVE === 'true';
+export const phase = process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0d' ? 'phase0d'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0c' ? 'phase0c'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0b2' ? 'phase0b2' : 'phase0a';
+export const agencyPhase = phase === 'phase0c' || phase === 'phase0d';
+export const apiPort = phase === 'phase0d' ? 55531 : 55431;
+export const dbPort = phase === 'phase0d' ? 55532 : 55432;
+export const appPort = phase === 'phase0d' ? 43223 : 43220;
+export const liveEndpoint = `http://127.0.0.1:${apiPort}`;
+
+/** Keep the local browser journeys independent of external assets and providers. */
+export async function restrictLiveBrowser(context: BrowserContext) {
+  const allowed = new Set([`http://127.0.0.1:${appPort}`, liveEndpoint]);
+  await context.route('**/*', (route) => allowed.has(new URL(route.request().url()).origin)
+    ? route.continue()
+    : route.abort());
+}
 
 export function assertSafeToRunLive() {
   if (!LIVE_ENABLED) return;
-  if (process.env.E2E_CONFIRM_NOT_PRODUCTION !== 'true') {
-    throw new Error(
-      'E2E_RUN_LIVE=true but E2E_CONFIRM_NOT_PRODUCTION is not set. This tier seeds and deletes real rows ' +
-      'via the service role key. Set E2E_CONFIRM_NOT_PRODUCTION=true only once you are certain ' +
-      '(E2E_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY, or their fallbacks) point at a non-production project.'
-    );
+  const endpoint = liveEndpoint;
+  const appKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (process.env.E2E_CONFIRM_NOT_PRODUCTION !== 'true' ||
+      process.env.EMAIL_PROVIDER !== 'local-stub' || process.env.WHATSAPP_PROVIDER !== 'local-stub' ||
+      process.env.GROQ_API_KEY !== '' || process.env.XAI_API_KEY !== '' ||
+      process.env.NEXT_PUBLIC_SUPABASE_URL !== endpoint ||
+      (process.env.E2E_SUPABASE_URL ?? endpoint) !== endpoint ||
+      !appKey || (process.env.E2E_SUPABASE_SERVICE_ROLE_KEY ?? appKey) !== appKey) {
+    throw new Error('Database browser tests require matching configuration for the owned Phase 0A local stack.');
+  }
+  try {
+    const docker = (...args: string[]) => execFileSync('docker', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const host = process.env.DOCKER_HOST || docker('context', 'inspect', '--format', '{{.Endpoints.docker.Host}}');
+    const work = realpathSync(resolve('.supabase-local', phase));
+    const state: { work: string; id: string; container: string } = JSON.parse(readFileSync(join(work, 'plotss-local.json'), 'utf8'));
+    const desktop = process.platform !== 'win32' || (!process.env.DOCKER_HOST && /^npipe:\/{4}\.\/pipe\/dockerDesktopLinuxEngine$/.test(host));
+    if (!desktop || !/^(npipe:|unix:)\//.test(host) || state.work !== work || !new RegExp(`^plotss-${phase}-[a-f0-9]{12}$`).test(state.id) ||
+        !/^[a-f0-9]{64}$/.test(state.container)) throw new Error('Unexpected local stack identity');
+    const container = 'supabase_db_' + state.id;
+    const gateway = 'supabase_kong_' + state.id;
+    const projectLabel = '{{index .Config.Labels "com.supabase.cli.project"}}';
+    if (docker('inspect', '--format', `{{.Id}} {{.State.Running}} ${projectLabel}`, container) !== `${state.container} true ${state.id}` ||
+        !docker('port', container, '5432/tcp').split('\n').some((line) => line.trim().endsWith(`:${dbPort}`)) ||
+        docker('inspect', '--format', `{{.State.Running}} ${projectLabel}`, gateway) !== `true ${state.id}` ||
+        !docker('port', gateway, '8000/tcp').split('\n').some((line) => line.trim().endsWith(`:${apiPort}`))) {
+      throw new Error('Container or database port mismatch');
+    }
+  } catch {
+    throw new Error('Database browser tests refused to run. Start the owned Phase 0A stack first.');
   }
 }
 
 export function liveServiceClient() {
+  if (!LIVE_ENABLED) throw new Error('Database browser tests are disabled.');
+  assertSafeToRunLive();
   const url = process.env.E2E_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error('Live E2E tier needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or their E2E_-prefixed overrides).');
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
+export function localPublicClient() {
+  if (!LIVE_ENABLED) throw new Error('Database browser tests are disabled.');
+  assertSafeToRunLive();
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) throw new Error('Local browser tests need the public API configuration.');
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
 export const TEST_PASSWORD = 'PlotssE2E!2026';
+
+export async function signInLiveBrowser(page: Page, email: string) {
+  await page.goto('/login', { waitUntil: 'domcontentloaded' });
+  await page.getByPlaceholder('your@email.com', { exact: true }).fill(email);
+  await page.getByPlaceholder('Your password', { exact: true }).fill(TEST_PASSWORD);
+  const login = page.getByRole('button', { name: 'Login', exact: true });
+  await expect(login).toBeEnabled();
+  await login.click();
+  await page.waitForURL((url) => url.pathname !== '/login', { waitUntil: 'domcontentloaded' });
+}
+
 /** Every seeded row/user carries this prefix so teardown (and a human skimming the DB) can identify them at a glance. */
 export const TEST_PREFIX = 'e2e-plotss-test';
 

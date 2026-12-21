@@ -1,6 +1,6 @@
 "use server";
 
-import { isDbReady } from "@/lib/db/listings";
+import { getAvailableListingOwner, isDbReady } from "@/lib/db/listings";
 import { getSession } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -19,19 +19,24 @@ export async function setSaved(propertyId: string, saved: boolean) {
   if (!s || !UUID.test(propertyId) || !(await isDbReady())) return { ok: false as const };
   const svc = createServiceClient();
   if (saved) {
-    const { count } = await svc.from("saved_listings").select("property_id", { count: "exact", head: true }).eq("user_id", s.id);
-    if ((count ?? 0) >= 200) return { ok: false as const };
-    await svc.from("saved_listings").upsert({ user_id: s.id, property_id: propertyId });
-  } else {
-    await svc.from("saved_listings").delete().eq("user_id", s.id).eq("property_id", propertyId);
+    if (!(await getAvailableListingOwner(propertyId))) return { ok: false as const };
+    const { count, error } = await svc.from("saved_listings").select("property_id", { count: "exact", head: true }).eq("user_id", s.id);
+    if (error || (count ?? 0) >= 200) return { ok: false as const };
   }
-  return { ok: true as const };
+  const { error } = saved
+    ? await svc.from("saved_listings").upsert({ user_id: s.id, property_id: propertyId })
+    : await svc.from("saved_listings").delete().eq("user_id", s.id).eq("property_id", propertyId);
+  return { ok: !error };
 }
 
 /** One-time merge of listings saved on this device before signing in. */
 export async function mergeSaved(ids: string[]) {
   const s = await getSession();
   if (!s || !(await isDbReady())) return;
-  const rows = [...new Set(ids.filter((i) => UUID.test(i)))].slice(0, 50).map((property_id) => ({ user_id: s.id, property_id }));
-  if (rows.length) await createServiceClient().from("saved_listings").upsert(rows, { ignoreDuplicates: true });
+  const requested = [...new Set(ids.filter((i) => UUID.test(i)))].slice(0, 50);
+  if (!requested.length) return;
+  const svc = createServiceClient();
+  const { data } = await svc.rpc("marketplace_listings").select("id").in("id", requested);
+  const rows = (Array.isArray(data) ? data : []).map(({ id }) => ({ user_id: s.id, property_id: id }));
+  if (rows.length) await svc.from("saved_listings").upsert(rows, { ignoreDuplicates: true });
 }

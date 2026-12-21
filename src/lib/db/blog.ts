@@ -1,7 +1,7 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { BLOG_POSTS } from "@/ui/data/mockData";
-import { isDbReady } from "./listings";
+import { isSupabaseConfigured } from "@/lib/supabase/server";
 
 export type Post = {
   id: string; slug: string; title: string; excerpt: string; body: string; cover: string | null; tags: string[];
@@ -32,29 +32,33 @@ const demo = (): Post[] =>
   }));
 
 export async function getPublishedPosts(limit?: number): Promise<Post[]> {
-  if (!(await isDbReady())) return demo().slice(0, limit ?? 50);
+  if (!isSupabaseConfigured) return demo().slice(0, limit ?? 50);
   let q = createServiceClient().from("blog_posts").select("*").eq("status", "published").order("published_at", { ascending: false });
   if (limit) q = q.limit(limit);
-  const { data } = await q;
+  const { data, error } = await q;
+  if (error) throw new Error("Could not load published posts from Supabase.");
   return (data ?? []).map(map);
 }
 
 export async function getPost(slug: string, includeDraft = false): Promise<Post | null> {
-  if (!(await isDbReady())) return demo().find((p) => p.slug === slug) ?? null;
+  if (!isSupabaseConfigured) return demo().find((p) => p.slug === slug) ?? null;
   let q = createServiceClient().from("blog_posts").select("*").eq("slug", slug);
   if (!includeDraft) q = q.eq("status", "published");
-  const { data } = await q.maybeSingle();
+  const { data, error } = await q.maybeSingle();
+  if (error) throw new Error("Could not load this post from Supabase.");
   return data ? map(data) : null;
 }
 
 export async function getAllPostsAdmin(): Promise<Post[]> {
-  if (!(await isDbReady())) return [];
-  const { data } = await createServiceClient().from("blog_posts").select("*").order("created_at", { ascending: false });
+  if (!isSupabaseConfigured) return [];
+  const { data, error } = await createServiceClient().from("blog_posts").select("*").order("created_at", { ascending: false });
+  if (error) throw new Error("Could not load the blog administration list from Supabase.");
   return (data ?? []).map(map);
 }
 
 export async function getPostById(id: string): Promise<Post | null> {
-  if (!(await isDbReady())) return null;
-  const { data } = await createServiceClient().from("blog_posts").select("*").eq("id", id).maybeSingle();
+  if (!isSupabaseConfigured) return null;
+  const { data, error } = await createServiceClient().from("blog_posts").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error("Could not load the requested blog post from Supabase.");
   return data ? map(data) : null;
 }

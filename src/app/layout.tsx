@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { getSeoGlobal, jsonLd, orgLd, websiteLd } from "@/lib/seo";
 import { buildThemeCss, fontsHref } from "@/lib/theme/css";
 import { getTheme } from "@/lib/theme/store";
+import { clerkRuntime } from "@/lib/identity/runtime";
+import { PlotssAuthProvider } from "@/components/PlotssAuthProvider";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,7 +42,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           dangerouslySetInnerHTML={{ __html: jsonLd(websiteLd(g)) }}
         />
       </head>
-      <body className="min-h-screen flex flex-col">{children}</body>
+      <body className="min-h-screen flex flex-col">
+        <PlotssAuthProvider publishableKey={clerkRuntime()?.publishableKey}>{children}</PlotssAuthProvider>
+      </body>
     </html>
   );
 }

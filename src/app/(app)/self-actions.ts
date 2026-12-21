@@ -1,11 +1,20 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { isDbReady } from "@/lib/db/listings";
 import { getSession } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/service";
 import { createSessionClient } from "@/lib/supabase/server";
+import { clerkRuntime } from "@/lib/identity/runtime";
+
+export async function currentAccountDestination() {
+  const session = await getSession();
+  if (!session) return "/";
+  if (session.isAdmin) return "/admin";
+  if (!session.isOnboarded) return "/onboarding";
+  return `/dashboard/${session.role}`;
+}
 
 type SelfCapability = "can_sell";
 
@@ -15,27 +24,24 @@ export async function markOnboardedAction(): Promise<void> {
   if (!s) return;
   if (!(await isDbReady())) return;
   const svc = createServiceClient();
-  await svc.from("profiles").update({ onboarded_at: new Date().toISOString() }).eq("id", s.id);
+  const { error } = await svc.from("profiles").update({ onboarded_at: new Date().toISOString() }).eq("id", s.id);
+  if (error) throw new Error("Could not complete onboarding.");
 }
 
 /** Self-service: the signed-in user grants themselves a capability. */
 export async function selfAddCapabilityAction(
   capability: SelfCapability
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (clerkRuntime()) return { ok: false, error: "Contact Plotss support to request seller access." };
+  if (capability !== "can_sell") return { ok: false, error: "Unsupported capability." };
   const s = await getSession();
   if (!s) return { ok: false, error: "Not signed in." };
   if (!(await isDbReady())) return { ok: false, error: "Not available in demo mode." };
 
   const svc = createServiceClient();
-  const update: Record<string, unknown> = {};
-  if (capability === "can_sell") {
-    update.can_sell = true;
-    update.can_sell_activated_at = new Date().toISOString();
-  }
-
   const { error } = await svc
     .from("account_capabilities")
-    .upsert({ user_id: s.id, can_buy: true, ...update }, { onConflict: "user_id" });
+    .update({ can_sell: true, can_sell_activated_at: new Date().toISOString() }).eq("user_id", s.id);
 
   if (error) return { ok: false, error: error.message };
   revalidatePath("/settings");
@@ -74,10 +80,13 @@ export async function deleteAccountAction(): Promise<{ error?: string }> {
     .eq("id", s.id);
 
   if (error) return { error: error.message };
+  updateTag("site-data");
 
   // Sign out (best-effort; getSession will also catch deleted_at on next request)
-  const client = await createSessionClient();
-  await client.auth.signOut();
+  if (!clerkRuntime()) {
+    const client = await createSessionClient();
+    await client.auth.signOut();
+  }
 
   redirect("/");
 }
@@ -86,6 +95,7 @@ export async function deleteAccountAction(): Promise<{ error?: string }> {
 export async function selfRemoveCapabilityAction(
   capability: SelfCapability
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (capability !== "can_sell") return { ok: false, error: "Unsupported capability." };
   const s = await getSession();
   if (!s) return { ok: false, error: "Not signed in." };
   if (!(await isDbReady())) return { ok: false, error: "Not available in demo mode." };

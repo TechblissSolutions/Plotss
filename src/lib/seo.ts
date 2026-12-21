@@ -13,13 +13,26 @@ export type SeoGlobal = {
   orgName: string; orgLogo: string; orgPhone: string; orgEmail: string; sameAs: string[]; noindexAll: boolean;
 };
 
+function siteOrigin(value: string) {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("NEXT_PUBLIC_SITE_URL must be a valid app origin.");
+  }
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+    throw new Error("NEXT_PUBLIC_SITE_URL must be a valid app origin.");
+  }
+  return url.origin;
+}
+
 export const DEFAULT_GLOBAL: SeoGlobal = {
   siteName: "PLOTSS",
   titleTemplate: "%s | PLOTSS",
   description: "Marketplace for industrial, commercial and residential land in Ghaziabad, Noida and New Delhi. Search in plain language and contact owners directly.",
   ogImage: "/listings/midc-industrial.jpg",
   twitter: "",
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  siteUrl: siteOrigin(process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000"),
   orgName: "PLOTSS", orgLogo: "", orgPhone: "", orgEmail: "", sameAs: [], noindexAll: false,
 };
 

@@ -1,8 +1,16 @@
 import { redirect } from "next/navigation";
 import { createSessionClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { clerkRuntime } from "./identity/runtime";
+import { getSession } from "./session";
 
 /** Gate for admin pages and actions. Without Supabase (local dev only) access is open. */
 export async function requireAdmin() {
+  if (clerkRuntime()) {
+    const session = await getSession();
+    if (!session) redirect("/login");
+    if (!session.isAdmin) redirect("/");
+    return;
+  }
   if (!isSupabaseConfigured) {
     if (process.env.NODE_ENV === "production") redirect("/");
     return;

@@ -143,7 +143,7 @@ export default async function BlogPost({ params }: Props) {
           <div className="mt-5 grid gap-5 md:grid-cols-3">
             {related.map((r) => (
               <Link key={r.id} href={`/blog/${r.slug}`} className="group overflow-hidden rounded-md border border-line bg-white transition-colors hover:border-clay">
-                {r.cover && /* eslint-disable-next-line @next/next/no-img-element */ <img src={r.cover} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />}
+                {r.cover && <img src={r.cover} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />}
                 <div className="p-4">
                   <div className="text-xs font-semibold uppercase tracking-wider text-clay">{r.tags[0] ?? "Insights"}</div>
                   <h3 className="font-serif-headline mt-1 text-lg font-bold leading-snug group-hover:text-clay">{r.title}</h3>

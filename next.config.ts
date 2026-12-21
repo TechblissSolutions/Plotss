@@ -7,8 +7,17 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
 ];
+const localBuildPhase = process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0d' ? 'phase0d'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0c' ? 'phase0c'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0b2' ? 'phase0b2' : 'phase0a';
+const localWebOutput = process.env.PLOTSS_LOCAL_BROWSER_BUILD === '1' ? 'web-build'
+  : process.env.PLOTSS_LOCAL_WEB_DEV === '1' ? 'web-dev' : null;
 
 const nextConfig: NextConfig = {
+  ...(localWebOutput && {
+    distDir: `.supabase-local/${localBuildPhase}/${localWebOutput}`,
+    typescript: { tsconfigPath: `.supabase-local/${localBuildPhase}/${localWebOutput}-tsconfig.json` },
+  }),
   poweredByHeader: false,
   images: {
     remotePatterns: [

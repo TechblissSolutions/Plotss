@@ -26,7 +26,6 @@ export const AbstractPlotVisual: React.FC<AbstractPlotVisualProps> = ({
   category,
 }) => {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const [activeLayer, setActiveLayer] = useState<'boundary' | 'topo' | 'zoning'>('boundary');
   const [viewMode, setViewMode] = useState<'real' | 'cadastral'>(realImageUrl ? 'real' : 'cadastral');
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {

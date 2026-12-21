@@ -15,6 +15,7 @@
 
 # next.js
 /.next/
+/scripts/clerk-check/.next/
 /out/
 
 # production
@@ -55,3 +56,4 @@ node_modules/
 /playwright/.cache/
 /playwright/.auth/
 /e2e/.auth/
+/.supabase-local/

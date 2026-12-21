@@ -2,7 +2,9 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { Session } from "@/lib/types";
 import { getFeatures } from "@/lib/features";
-import { leadsForBroker, leadsForOwner, unlockedPropertyIds, unlocksUsedToday } from "./contacts";
+import { buyerEnquiries, scopedLeadInbox, unlockedContacts, unlockedPropertyIds, unlocksUsedToday } from "./contacts";
+import { buyerRequirement, emptyRequirement } from "./requirements";
+import { comparableAskingAmount } from "@/lib/marketplace";
 import { getCities } from "./cities";
 import { getLiveListings, getListingsByBroker, getListingsByOwner, isDbReady } from "./listings";
 import { listingQuality, type Quality } from "@/lib/listing-quality";
@@ -34,51 +36,70 @@ async function withStats(listings: Listing[], userId: string): Promise<SellerLis
 }
 
 export type BuyerContacted = Listing & { contact: { name: string; phone: string } | null };
-export type BuyerRequirement = { city: string; category: string; maxBudgetCr: number | null };
-
-const inCity = (listingCity: string, city: string) => listingCity.toLowerCase().startsWith(city.toLowerCase());
-
 export async function buyerData(s: Session) {
-  const [live, ids, used, features, cities] = await Promise.all([getLiveListings(), unlockedPropertyIds(s.id), unlocksUsedToday(s.id), getFeatures(), getCities()]);
+  const [live, ids, used, features, cities, enquiries, ready] = await Promise.all([
+    getLiveListings(), unlockedPropertyIds(s.id), unlocksUsedToday(s.id), getFeatures(), getCities(), buyerEnquiries(), isDbReady(),
+  ]);
   const seen = new Set(ids);
 
   let savedIds: string[] = [];
-  let requirement: BuyerRequirement = { city: "", category: "", maxBudgetCr: null };
+  let preferences: Awaited<ReturnType<typeof buyerRequirement>> = { requirement: emptyRequirement, prior: null };
+  let unavailableSaved: { id: string; title: string }[] = [];
   let contacts = new Map<string, { name: string; phone: string }>();
-  if (await isDbReady()) {
+  if (ready) {
     const svc = createServiceClient();
     const [sv, u, c] = await Promise.all([
       svc.from("saved_listings").select("property_id").eq("user_id", s.id),
-      svc.auth.admin.getUserById(s.id),
-      ids.length ? svc.from("listing_contacts").select("property_id,name,phone").in("property_id", ids) : Promise.resolve({ data: [] as { property_id: string; name: string; phone: string }[] }),
+      buyerRequirement(s.id),
+      unlockedContacts(live.filter((listing) => seen.has(listing.id)).map((listing) => listing.id)),
     ]);
     savedIds = (sv.data ?? []).map((r) => r.property_id as string);
-    const r = (u.data.user?.user_metadata as { requirement?: BuyerRequirement } | undefined)?.requirement;
-    if (r) requirement = { city: r.city ?? "", category: r.category ?? "", maxBudgetCr: r.maxBudgetCr ?? null };
-    contacts = new Map((c.data ?? []).map((x) => [x.property_id, { name: x.name, phone: x.phone }]));
+    preferences = u;
+    const hidden = savedIds.filter((id) => !live.some((l) => l.id === id));
+    if (hidden.length) {
+      const { data } = await svc.from("properties").select("id,title").in("id", hidden);
+      unavailableSaved = data ?? [];
+    }
+    contacts = c;
   }
 
-  const matches = live.filter((l) =>
-    !seen.has(l.id) &&
-    (!requirement.city || inCity(l.city, requirement.city)) &&
-    (!requirement.category || l.category === requirement.category) &&
-    (!requirement.maxBudgetCr || l.price <= requirement.maxBudgetCr * 1e7));
-  const hasRequirement = Boolean(requirement.city || requirement.category || requirement.maxBudgetCr);
+  const { requirement, prior } = preferences;
+  const hasRequirement = Boolean(requirement.city || requirement.category || requirement.transaction ||
+    requirement.maxBudgetCr !== null || requirement.minAreaSqft !== null || requirement.maxAreaSqft !== null);
+  const matches = live.filter((l) => {
+    if (!hasRequirement) return !seen.has(l.id);
+    if (requirement.city && (l.cityName ?? l.city) !== requirement.city) return false;
+    if (requirement.category && l.category !== requirement.category) return false;
+    if (requirement.transaction && l.askingTerms?.type !== requirement.transaction) return false;
+    const sqft = l.area * (l.areaUnit === "Acres" ? 43560 : l.areaUnit === "Guntas" ? 1089 : 1);
+    if ((requirement.minAreaSqft !== null && sqft < requirement.minAreaSqft) ||
+      (requirement.maxAreaSqft !== null && sqft > requirement.maxAreaSqft)) return false;
+    if (requirement.maxBudgetCr === null) return true;
+    const comparable = l.askingTerms && comparableAskingAmount(l.askingTerms, requirement.period);
+    return comparable != null && comparable <= requirement.maxBudgetCr * 1e7;
+  });
 
   return {
     contacted: live.filter((l) => seen.has(l.id)).map((l) => ({ ...l, contact: contacts.get(l.id) ?? null })) as BuyerContacted[],
     saved: live.filter((l) => savedIds.includes(l.id)),
-    matches: (hasRequirement ? matches : live.filter((l) => !seen.has(l.id))).slice(0, 6),
+    matches: matches.slice(0, 6),
     hasRequirement,
     requirement,
+    prior,
+    enquiries,
+    unavailableSaved,
     cities: cities.map((c) => c.name),
     unlocksLeft: Math.max(0, features.unlockLimitPerDay - used),
     unlockLimit: features.unlockLimitPerDay,
   };
 }
 
+async function personalInbox(account: string) {
+  return await isDbReady() ? scopedLeadInbox(null, account) : [];
+}
+
 export async function sellerData(s: Session) {
-  const [base, leads] = await Promise.all([getListingsByOwner(s.id), leadsForOwner(s.id)]);
+  const [base, leads] = await Promise.all([getListingsByOwner(s.id), personalInbox(s.id)]);
   return { listings: await withStats(base, s.id), leads };
 }
 
@@ -86,7 +107,7 @@ export async function sellerData(s: Session) {
  * independent broker (own broker_profiles row keyed by user_id). Either way the dashboard also shows anything they
  * personally own directly (owner_id), so nothing they list themselves gets lost. */
 export async function brokerData(s: Session) {
-  const [ownListings, ownLeads] = await Promise.all([getListingsByOwner(s.id), leadsForOwner(s.id)]);
+  const [ownListings, ownLeads] = await Promise.all([getListingsByOwner(s.id), personalInbox(s.id)]);
   let profile: { id: string; name: string; firm_name: string | null; rera_number: string | null; verified: boolean } | null = null;
   let listings = ownListings;
   let leads = ownLeads;
@@ -95,8 +116,8 @@ export async function brokerData(s: Session) {
     if (s.brokerId) {
       const [{ data }, clientListings, clientLeads] = await Promise.all([
         svc.from("broker_profiles").select("id,name,firm_name,rera_number,verified").eq("id", s.brokerId).maybeSingle(),
-        getListingsByBroker(s.brokerId),
-        leadsForBroker(s.brokerId),
+        s.agencyInventory ? getListingsByBroker(s.brokerId) : Promise.resolve([]),
+        s.agencyPermissions ? scopedLeadInbox(s.brokerId) : Promise.resolve([]),
       ]);
       profile = data;
       const seen = new Set(clientListings.map((l) => l.id));

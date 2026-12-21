@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useRef } from 'react';
 import type { Listing } from '../types';
+import { listingTransactionLabel } from '@/lib/marketplace';
 
 // Approximate hub coordinates for the demo listings, keyed by a fragment of the slug.
 const COORDS: [string, [number, number]][] = [
@@ -41,7 +42,7 @@ export function ListingsMap({ listings, onSelect, origin }: { listings: Listing[
         pts.push(c);
         const m = L.circleMarker(c, { radius: 9, color: graphite, weight: 2, fillColor: clay, fillOpacity: 0.9 }).addTo(map);
         const box = document.createElement('div');
-        box.innerHTML = `<strong>${esc(l.title)}</strong><br/><span>${esc(l.city)} · ${esc(l.priceDisplay)}</span><br/>`;
+        box.innerHTML = `<strong>${esc(l.title)}</strong><br/><span>${esc(l.city)} · ${esc(listingTransactionLabel(l.listingType))} · ${esc(l.priceDisplay)}</span><br/>`;
         const btn = document.createElement('button');
         btn.textContent = 'View dossier →';
         btn.style.cssText = 'margin-top:6px;color:' + clay + ';font-weight:600;cursor:pointer';

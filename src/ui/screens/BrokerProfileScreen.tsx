@@ -3,19 +3,11 @@ import React from 'react';
 import { ScreenId, Listing } from '../types';
 import { useData } from '../data/DataProvider';
 import { AbstractPlotVisual } from '../components/AbstractPlotVisual';
-import { 
-  ShieldCheck, 
-  Star, 
-  MapPin, 
-  Building, 
-  Phone, 
-  Mail, 
-  ArrowLeft, 
-  Briefcase, 
-  Award, 
-  CheckCircle2, 
+import {
+  ShieldCheck,
+  Star,
+  ArrowLeft,
   Lock,
-  ExternalLink
 } from 'lucide-react';
 
 interface BrokerProfileScreenProps {
@@ -33,10 +25,13 @@ export const BrokerProfileScreen: React.FC<BrokerProfileScreenProps> = ({
   onOpenAuth,
   isAuthenticated,
   onSelectListing,
-  onUnlockContact,
 }) => {
   const { listings: ALL_LISTINGS, brokers: ALL_BROKERS } = useData();
-  const broker = ALL_BROKERS.find(b => b.id === brokerId) || ALL_BROKERS[0];
+  const broker = ALL_BROKERS.find(b => b.id === brokerId);
+  if (!broker) return <main className="mx-auto max-w-3xl p-8">
+    <h1 className="font-serif-headline text-xl font-bold">Broker profile unavailable</h1>
+    <button type="button" onClick={() => onNavigate('search')} className="mt-4 text-clay underline">Back to Marketplace</button>
+  </main>;
   const brokerListings = ALL_LISTINGS.filter(l => l.brokerId === broker.id);
 
   return (

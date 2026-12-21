@@ -2,9 +2,11 @@
 
 import { requireAdmin } from "@/lib/auth";
 import { createSessionClient } from "@/lib/supabase/server";
+import { clerkRuntime } from "@/lib/identity/runtime";
 
 export async function updateEmailAction(formData: FormData): Promise<{ error?: string }> {
   await requireAdmin();
+  if (clerkRuntime()) return { error: "Manage your email in your Clerk account." };
   const newEmail = (formData.get("email") as string | null)?.trim();
   if (!newEmail || !newEmail.includes("@")) return { error: "Valid email required" };
 
@@ -16,6 +18,7 @@ export async function updateEmailAction(formData: FormData): Promise<{ error?: s
 
 export async function updatePasswordAction(formData: FormData): Promise<{ error?: string }> {
   await requireAdmin();
+  if (clerkRuntime()) return { error: "Manage your password in your Clerk account." };
   const current = formData.get("current") as string | null;
   const newPwd = formData.get("password") as string | null;
   const confirm = formData.get("confirm") as string | null;

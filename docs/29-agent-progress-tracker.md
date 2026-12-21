@@ -1,8 +1,94 @@
 # 29. Agent Progress Tracker
 
+## Phase 0D marketplace workflows
+
+- Verified the 21-migration Phase 0C fingerprint before implementation. Phase 0D uses a separately owned Docker project on API 55531 and PostgreSQL 55532. The original local identity installer was pinned to the Phase 0C port. A forward migration retains the exact issuer guard and also allows the guarded Phase 0D endpoint.
+- Wired buyer requirements and enquiry history, listing moderation and soft closure, and exact visit response controls through the existing buyer, seller and agency routes. Visitor inventory is fetched at request time. The reports distinguish historical asking terms and in-app changes from delivery or attendance.
+- The final 26-migration populated upgrade and both empty replays matched. All four SQL suites passed. Verified that a future visit returns to the owner even after its separate sales stage was closed. Re-reading unlocked contacts now requires current listing availability. Public history preserves a past confirmation after the listing closes.
+- The real Clerk Development assignee confirmed the visit in the main app. The same dataset passed the Supabase rollback and the restored Clerk browser case. Those sessions retained the confirmed visit and the owner's returned assignment after revocation. React now renders the India-time string with the same spacing in the browser and server.
+- Passed the real Firefox personal sale lifecycle and the focused warehouse and concurrency cases. A fresh buyer login matched the saved city and budget, and the warehouse test reconciled a visit committed before its response was interrupted. The failed photo fixture left no listing and successfully retried. The demo Chrome and Firefox failures passed isolated reruns, and the credential-free production route smoke passed.
+- Phase 0D is locally complete and ready for Phase 0E. The final guarded Chromium suite passed all 18 applicable cases, with 15 demo and provider-specific skips. A standalone real Clerk restoration passed with exit code 0 on the same Phase 0D dataset. See the [Phase 0D verification report](../PLOTSS_PHASE_0D_REPORT.md).
+
+## Phase 0C agency workflow
+
+- Confirmed the existing local Phase 0B.2 fingerprint on the Docker Desktop WSL 2 engine. Inspected the paused team invite, shared agency inbox, listing guards and private Storage path. Phase 0C implementation is in progress against the [permissions matrix](PLOTSS-PERMISSIONS.md).
+- Added guarded Phase 0C replays, explicit agency roles, the invitation inbox and assignment actions. The populated forward upgrade preserved the account and listing IDs, recovery restrictions, audit rows and actual private file bytes. Both clean 21-migration replays matched and all three SQL suites passed.
+- Removed the public blog's dependency on the marketplace readiness RPC. The first local browser journey loaded the blog with HTTP 200 and persisted the invitation; a subsequent UI fix keeps the acceptance confirmation visible after the invitation changes state.
+- The approved Clerk Development identity passed desktop and mobile email-code tests in the isolated harness. The real Phase 0C staff journey passed with a linked local seller UUID, offer acceptance, assignment after refresh, private file access before revocation and same-session denial afterward. The guarded development app now uses independent Next.js output so it can run alongside the existing port 3000 process.
+- Supabase rollback passed with the same seller UUID, revoked membership, returned enquiry and audit attribution. The new Firefox agency journey passed, including the 390px viewport and the expiry of a previously issued private Storage link.
+- Restored Clerk verified the same UUID and audit state through a fresh real Development session. The final guarded Firefox database suite passed all 15 applicable cases, with 14 phase, demo or existing FIXME skips. The direct local blog HTTP check returned 200 with the reported readiness error absent.
+- Phase 0C is locally complete and ready for Phase 0D. The isolated production build and endpoint checks passed. The demo Chromium and Firefox cases passed across runs, including the final Firefox retry for guest persistence and both seller wizard layouts. See the [Phase 0C verification report](../PLOTSS_PHASE_0C_REPORT.md).
+
+## Phase 0B.2 Windows recovery (2026-12-21)
+
+- After the reboot, both Docker probes exited successfully on WSL 2. The local Phase 0A stack applied all 18 migrations and both empty replays produced the same fingerprint. The SQL access suite passed.
+- The guarded Windows browser runner uses the supported Webpack dev mode after Turbopack failed to create a `sharp` junction. The live auth form waits for React hydration before it accepts credentials or submits.
+- The guarded live harness can use an isolated Next.js build and Firefox to reproduce browser failures. It captures live login state only after the matching role destination and scopes browser traffic to the local app and Supabase. The final credential-free demo regression passed on Chromium and Firefox with 26 passes and 32 database-only skips.
+- Fixed the approval queue's `PGRST201` error by selecting the listing-owner foreign key explicitly. Failed reads now reach the route error boundary.
+- All three live Phase 0A browser journeys passed on Firefox. The listing journey also verified the full enquiry and inspection slot through the buyer's user-scoped Data API and through the seller's dashboard after reload.
+- Phase 0B.2 added the forward identity migration, the private account and issuer mapping, the opt-in Clerk provider and native Supabase clients. Both clean 19-migration replays passed, along with the original SQL assertions and the new identity cases. The synthetic forward upgrade preserved original account UUIDs, an agency membership, a listing, an enquiry, audit attribution and private file bytes.
+- Four real main-app Clerk journeys passed across desktop buyer, mobile buyer, existing seller linking and post-rollback continuity. The same migrated Supabase database also passed all three database browser journeys and the linked-seller rollback. The same Clerk token lost private access when database trust was disabled and regained the same internal UUID after it was restored. Phase 0B.2 is locally verified and Phase 0C is ready to start separately. See the [final verification report](../PLOTSS_PHASE_0B2_FINAL_VERIFICATION.md).
+
+## Phase 0B.2 prerequisite verification (2026-12-21)
+
+- Development organization membership is optional. Both real Clerk Playwright cases passed with active sessions, server identity verification, no unlinked privileges, refresh and new-tab persistence, logout and a fresh `401` afterward.
+- Docker Desktop selected WSL 2, but WSL reported virtualization unavailable and the Linux daemon timed out. Windows has a pending component reboot. The static wrapper check verified 18 migrations and the disposable workdir. Database runtime tests, main-app Clerk integration and Phase 0C remain gated. See the [Phase 0B.2 report](../PLOTSS_PHASE_0B2_REPORT.md).
+
+## Phase 0B.1 live email-code verification (2026-12-21)
+
+- Provisioned the single authorized Clerk Development synthetic account and saved its test email in ignored `.env.local`. Real email-code verification passed on desktop and mobile, and the provider confirmed the email changed from reserved to verified.
+- Development requires organization selection. The synthetic user has zero memberships, so both real sessions stayed pending. Both browser runs verified `401` without Plotss access and completed pending-session sign-out. Active authentication remains gated on an approved basic development organization membership. TypeScript, 156 unit tests, lint and isolated production build passed. See the [Clerk authentication report](../PLOTSS_CLERK_FINAL_SUCCESS_REPORT.md).
+
+## Phase 0B.1 private env and exact account check (2026-12-21)
+
+- Created Git-ignored `.env.local` at the confirmed Plotss root without touching existing keys. The approved development instance reported Test mode and email-code enabled. Two exact account checks returned zero matches, so no OTP requests or authenticated browser cases ran.
+- TypeScript, 156 unit tests, scoped lint, the isolated production build and desktop/mobile public search and login smoke passed. Docker VMM remains configured and the Linux engine pipe was unavailable. See the [Clerk verification report](../PLOTSS_CLERK_VERIFIED_REPORT.md).
+
+## Phase 0B.1 corrected-account check (2026-12-19)
+
+- Stopped the earlier Clerk harness and reloaded the private config. The repo root lacked `.env.local`. The selected fallback address lacked `+clerk_test` and returned no exact account in the approved development instance. The automated command stopped before desktop or mobile authentication. Docker still uses Docker VMM. See the [Clerk authentication result](../PLOTSS_CLERK_AUTH_RESULT.md).
+
+## Phase 0B.1 live Clerk connection follow-up (2026-12-19)
+
+- Confirmed the keys and issuer against the same Clerk development instance. Corrected static credential use and aligned the local listener and rewrite on `localhost:43221`. The real sign-in form and signed-out `401` passed on desktop and mobile.
+- Full authentication remains blocked because the configured test email is a Clerk user ID that returns `404` on the approved instance. Docker Desktop remains on Docker VMM. See the [Phase 0B.1 final report](../PLOTSS_PHASE_0B1_FINAL_REPORT.md) for both remaining gates.
+
+## Phase 0B.1 isolated Clerk development check (2026-12-19)
+
+- Installed the compatible Clerk SDK and testing helper. Added an opt-in Next.js harness on `127.0.0.1:43221` that calls the existing server-only Clerk identity adapter. The harness has no Plotss account or database access. The normal app still uses Supabase Auth.
+- Verified local 404 and 401 guards, missing configuration and mismatched issuer. Real provider login still needs an approved development issuer and synthetic test user. Docker Desktop remains on the previously failing Docker VMM backend. Both gates are required for linked account access. See the [Phase 0B.1 report](../PLOTSS_PHASE_0B1_REPORT.md).
+
+## Phase 0B identity prep (2026-12-19)
+
+- Docker Desktop still uses Docker VMM. The single bounded Kong process probe timed out after 25 seconds. Phase 0A SQL and database browser suites remain blocked at runtime startup.
+- Added an isolated provider identity contract, Supabase and opt-in Clerk adapters, and 37 unit cases. The active Supabase route and policy paths have no dependency on the prep modules. The [Clerk transition notes](PLOTSS-CLERK-TRANSITION.md) inventory Auth UUID dependencies and list the local migration and rollback checks. The [Phase 0B report](../PLOTSS_PHASE_0B_REPORT.md) records the resume steps.
+
+## Phase 0A Docker restart follow-up (2026-12-19)
+
+- Verified that Docker Desktop is using Docker VMM. Cached Postgres and Kong no-op containers stalled in `created` before and after a confirmed Desktop restart. Detached startup also stalled. An 8 GiB VM trial raised engine-reported RAM to 7.81 GiB, reproduced the same stall and was rolled back.
+- Phase 0A database verification remains blocked at Docker container startup. The static migration inventory, TypeScript, 114 unit tests and scoped lint passed. The [final verification report](../PLOTSS_PHASE_0A_FINAL_REPORT.md) records the probes, cleanup and the WSL 2 recovery path. Clerk implementation and public release remain blocked.
+
+## Phase 0A database runtime verification (2026-12-19)
+
+- Verified Docker Desktop Linux engine `29.10.2` and pinned Supabase CLI `2.75.0`. Both guarded startups stalled before the owned PostgreSQL container could start. A network-free Docker no-op probe also timed out. Both disposable attempts were cleared after confirming their containers never started.
+- The 18-version mapping, TypeScript, 114 unit tests and scoped lint pass. Live replays, role assertions and database browser tests are still blocked at Docker container startup. See the [database verification report](../PLOTSS_PHASE_0A_DB_VERIFICATION.md) for evidence and the Windows rerun sequence. Clerk implementation and public release remain blocked.
+
+## Phase 0A implementation (2026-12-18)
+
+- Follow-up review removed two ineffective lint directives while preserving image rendering.
+- Follow-up on 2026-12-19 corrected the owned database identity check after each PostgreSQL 17 reset and added the guarded `browser` command for local Auth, listing approval, persisted enquiries, private document signing and agency access. Both runtime replays and these database tests remain pending on the Windows Docker prerequisite.
+- When the broker dashboard feature is disabled, staff with no independent seller capability now land on the buyer dashboard. This avoids a redirect loop between the broker and seller dashboards on a fresh configuration.
+- Corrected browser test fixtures for the current People & Accounts page, a genuinely signed-out buyer context and the email placeholder in the live login form. Demo role buttons now wait until React hydration makes sign-in interactive.
+- A repeated isolated webpack build reached `/city` with an undefined cached feature value. Demo requests now read the built-in flags directly, and a missing cached value in a configured environment uses the existing feature defaults.
+- The fresh migration generator removes the historical administrator address from the multi-client comment as well as the earlier executable bootstrap, while preserving the original files.
+- Follow-up checks passed strict TypeScript, 114 Vitest tests, scoped and full ESLint with zero errors and seven warnings, a fresh isolated webpack build, and the full demo Chromium run with 15 passing checks. The database and older live scenarios remain unverified.
+- Scoped ESLint to first-party sources and excluded nested worktrees from the full scan. Fixed render-time component creation, mutation and wizard direction state. The theme fixture now matches the current orange and Manrope defaults in CSS and TypeScript.
+- Added the [disposable Supabase workflow](../supabase/README.md) with 18 mapped versions. Historical migrations are intact. The forward migration enforces protected profile fields, active agency membership, explicit grants, availability, and media upload restrictions. Supabase Auth stays active.
+- Scoped/full lint, strict TypeScript, 114 unit cases, isolated webpack build and Chrome demo smoke checks passed. The local SQL replays and access assertions are pending because the Windows Docker CLI/engine is unavailable. Clerk remains a Phase 0B design and public launch remains blocked.
+
 **Update this file every session.** It must reflect actual implementation state, not intended state.
 
-_Last updated: 2026-10-17 (Phase 6 performance/accessibility/quality pass — 11 files changed, tsc clean)_
+_Last updated 2026-12-19 for Phase 0A. Earlier phase notes follow._
 
 Additions this pass: homepage hero rebuilt with a real photo + floating trust cards + parallax/float animation (replacing the abstract SVG plot graphic on the right, which read as an empty placeholder) and scroll-reveal fade-ups added to several homepage section headers via `framer-motion` (already a dependency, previously unused anywhere in the codebase). Corrected [26 UI context](26-agent-ui-context.md), which still documented the old warm-terracotta palette — it was never updated after the Professional Blue + Amber switch. Fixed a nested-`<a>` hydration error on `/city/[slug]` and `/category/[slug]` (`ListingGrid.tsx`) — real bug, not caused by this session's changes, surfaced by testing on Vercel. India map section now shows honest "Coming soon" pins for 7 planned-expansion cities alongside the 3 real launch cities, after the user asked for a fuller national-coverage look matching a reference site that showed 8 cities (the reference's platform is not NCR-only; ours is, so fabricating active listing counts for cities with zero inventory wasn't an option — asked the user, who chose the honest "Coming soon" labeling over fake data). Then the user reported the map itself rendering broken/cropped — rewrote `IndiaMap.tsx` to drop `react-simple-maps`/GeoJSON entirely in favor of a static SVG path + percentage-positioned pins (see Completed below).
 

@@ -2,8 +2,9 @@
 import React from 'react';
 import { revealContactAction, submitEnquiryAction, trackViewAction } from '@/app/(site)/actions';
 import { generateDescriptionAction, parseQueryAction } from '@/app/(site)/ai-actions';
-import { submitListingAction } from '@/app/(site)/post-listing/actions';
-import { isSupabaseBrowserConfigured, supabaseBrowser } from '@/lib/supabase/client';
+import { abandonListingUpload, submitListingAction } from '@/app/(site)/post-listing/actions';
+import { isSupabaseBrowserConfigured, supabaseBrowser, supabaseBrowserForToken } from '@/lib/supabase/client';
+import { useClerkBrowserSession } from '@/components/PlotssAuthProvider';
 import { useData } from './data/DataProvider';
 import { track } from './tracking/tracker';
 import type { Listing } from './types';
@@ -13,7 +14,7 @@ import { SearchScreen } from './screens/SearchScreen';
 import { PropertyDetailScreen } from './screens/PropertyDetailScreen';
 import { PostPropertyScreen, type SubmitFiles, type SubmitPayload } from './screens/PostPropertyScreen';
 import { BrokerProfileScreen } from './screens/BrokerProfileScreen';
-import type { UserRole } from './types';
+
 
 export function HomeRoute() {
   const a = useApp();
@@ -30,13 +31,13 @@ export function HomeRoute() {
   );
 }
 
-export function SearchRoute({ q }: { q?: string }) {
+export function SearchRoute({ q, filters }: { q?: string; filters?: Record<string, string> }) {
   const a = useApp();
   return (
     <SearchScreen
       initialQuery={q ?? ''}
       onParseQuery={parseQueryAction}
-      initialType="Buy"
+      initialFilters={filters}
       onSelectListing={(slug) => a.navigate('property_detail', slug)}
       onNavigate={a.navigate}
       onUnlockContact={(l) => (a.isLoggedIn ? a.navigate('property_detail', l.slug) : a.openAuth())}
@@ -89,10 +90,9 @@ export function DetailRoute({ slug, listing: fresh }: { slug: string; listing?: 
         contact={contact}
         unlocking={unlocking}
         onUnlockContact={unlock}
-        onSubmitEnquiry={async (l, message, date) => {
-          if (!a.isLoggedIn) { a.openAuth(); return 'Sign in to send an enquiry'; }
-          const r = await submitEnquiryAction(l.id, message, date);
-          return r.ok ? null : r.error;
+        onSubmitEnquiry={async (l, input) => {
+          if (!a.isLoggedIn) { a.openAuth(); return { ok: false, error: 'Sign in to send an enquiry.' }; }
+          return submitEnquiryAction(l.id, input);
         }}
         savedIds={a.savedIds}
         onToggleSave={a.toggleSave}
@@ -103,29 +103,44 @@ export function DetailRoute({ slug, listing: fresh }: { slug: string; listing?: 
 
 export function PostRoute() {
   const a = useApp();
+  const clerk = useClerkBrowserSession();
 
   /** Uploads photos (public bucket) and documents (private bucket) into the user's own folder, then saves the listing. */
   const submit = async (payload: SubmitPayload, files: SubmitFiles) => {
-    const uploaded: { photos: string[]; docs: { name: string; path: string }[] } = { photos: [], docs: [] };
+    const uploaded: { attempt: string; photos: string[]; docs: { name: string; path: string }[] } = {
+      attempt: crypto.randomUUID(), photos: [], docs: [],
+    };
+    const recover = async (error: string) => {
+      try {
+        const { slug } = await abandonListingUpload(uploaded.attempt);
+        if (slug) return { slug };
+      } catch { /* A staged file is safer to retain when its commit state is unknown. */ }
+      return { error };
+    };
     if (isSupabaseBrowserConfigured && (files.photos.length || files.docs.length)) {
-      const sb = supabaseBrowser();
-      const { data: { user } } = await sb.auth.getUser();
-      if (!user) return { error: 'Please sign in again.' };
+      const sb = clerk ? supabaseBrowserForToken(clerk.getToken) : supabaseBrowser();
+      const accountId = clerk ? a.session?.id : (await sb.auth.getUser()).data.user?.id;
+      if (!accountId) return { error: 'Please sign in again.' };
       const ext = (f: File) => (f.name.split('.').pop() ?? 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5);
       for (const f of files.photos) {
-        const path = `${user.id}/${crypto.randomUUID()}.${ext(f)}`;
+        const path = `${accountId}/listing-${uploaded.attempt}/${crypto.randomUUID()}.${ext(f)}`;
         const { error } = await sb.storage.from('listing-photos').upload(path, f, { contentType: f.type });
-        if (error) return { error: 'Photo upload failed: ' + error.message };
+        if (error) return recover('Photo upload failed. Check the selected file and try again.');
         uploaded.photos.push(sb.storage.from('listing-photos').getPublicUrl(path).data.publicUrl);
       }
       for (const d of files.docs) {
-        const path = `${user.id}/${crypto.randomUUID()}.${ext(d.file)}`;
+        const path = `${accountId}/listing-${uploaded.attempt}/${crypto.randomUUID()}.${ext(d.file)}`;
         const { error } = await sb.storage.from('listing-docs').upload(path, d.file, { contentType: d.file.type });
-        if (error) return { error: 'Document upload failed: ' + error.message };
+        if (error) return recover('Document upload failed. Check the selected file and try again.');
         uploaded.docs.push({ name: d.name, path });
       }
     }
-    return submitListingAction(payload, uploaded);
+    try {
+      const result = await submitListingAction(payload, uploaded);
+      return 'error' in result ? recover(result.error) : result;
+    } catch {
+      return recover('The response was interrupted. Check your seller dashboard before retrying.');
+    }
   };
 
   return (
@@ -134,6 +149,7 @@ export function PostRoute() {
       isLoggedIn={a.isLoggedIn}
       onRequireAuth={a.openAuth}
       defaultPhone={a.session?.phone?.replace(/^\+91/, '') ?? ''}
+      canChooseAgency={Boolean(a.session?.agencyPermissions && a.session.canSell && a.session.agencyInventory)}
       onSubmitListing={submit}
       onGenerateDescription={generateDescriptionAction}
     />

@@ -144,10 +144,16 @@ export default async function AdminHome() {
         const svc = createServiceClient();
         const { data } = await svc
           .from("admin_audit_log")
-          .select("id,action,target_type,target_id,created_at,admin:profiles!admin_audit_log_admin_id_fkey(full_name)")
+          .select("id,action,target_type,target_id,created_at,admin_id")
           .order("created_at", { ascending: false })
           .limit(8);
-        return data ?? [];
+        const rows = data ?? [];
+        const ids = [...new Set(rows.map((row) => row.admin_id).filter((id): id is string => Boolean(id)))];
+        const { data: admins } = ids.length
+          ? await svc.from("profiles").select("id,full_name").in("id", ids)
+          : { data: [] };
+        const byId = new Map(admins?.map((profile) => [profile.id, profile]) ?? []);
+        return rows.map((row) => ({ ...row, admin: row.admin_id ? byId.get(row.admin_id) ?? null : null }));
       } catch { return []; }
     })(),
   ]);

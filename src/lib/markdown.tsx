@@ -11,7 +11,7 @@ function inline(text: string, keyBase: string): React.ReactNode[] {
     if (m.index > last) out.push(text.slice(last, m.index));
     const key = `${keyBase}-${i++}`;
     if (m[2] !== undefined && m[3]) {
-      if (SAFE_URL.test(m[3])) /* eslint-disable-next-line @next/next/no-img-element */ out.push(<img key={key} src={m[3]} alt={m[2]} loading="lazy" className="my-4 w-full rounded-md" />);
+      if (SAFE_URL.test(m[3])) out.push(<img key={key} src={m[3]} alt={m[2]} loading="lazy" className="my-4 w-full rounded-md" />);
     } else if (m[4] && m[5]) {
       out.push(SAFE_URL.test(m[5]) ? <a key={key} href={m[5]} className="text-clay underline" rel={m[5].startsWith("http") ? "noopener nofollow" : undefined}>{m[4]}</a> : m[4]);
     } else if (m[6]) out.push(<strong key={key}>{m[6]}</strong>);

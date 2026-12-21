@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from '@/lib/types';
 import { openAuth } from '@/components/AuthModal';
 import { isSupabaseBrowserConfigured, supabaseBrowser } from '@/lib/supabase/client';
+import { useClerkBrowserSession } from '@/components/PlotssAuthProvider';
 import { Header } from './components/Header';
 import { useData } from './data/DataProvider';
 import { loadSavedIds, mergeSaved, setSaved } from '@/app/(site)/saved-actions';
@@ -122,12 +123,14 @@ export function AppShell({ session, children }: { session: Session | null; child
     });
   }, []);
 
+  const clerk = useClerkBrowserSession();
   const logout = useCallback(async () => {
+    if (clerk) return clerk.signOut();
     if (isSupabaseBrowserConfigured) await supabaseBrowser().auth.signOut();
     else await fetch('/api/dev-login', { method: 'DELETE' });
     router.push('/');
     router.refresh();
-  }, [router]);
+  }, [clerk, router]);
 
   const role = (session?.role ?? 'buyer') as UserRole;
   const value = useMemo<Ctx>(() => ({

@@ -1,12 +1,18 @@
 'use client';
 import React, { useState, useTransition } from 'react';
+import { useHydrated } from '@/lib/use-hydrated';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { MessageCircle, Phone, Search } from 'lucide-react';
 import { saveRequirement } from '@/app/(app)/requirement-actions';
 import { setSaved } from '@/app/(site)/saved-actions';
 import type { buyerData } from '@/lib/db/dashboards';
 import type { Listing } from '../types';
 import { CATEGORY_LIST } from '../data/taxonomy';
+import { askingLabel, formatIndiaTime, listingTransactionLabel, visitLabels } from '@/lib/marketplace';
+import type { BuyerRequirement } from '@/lib/db/requirements';
+import { VisitControls } from './VisitControls';
+import { T } from '@/ui/content';
 
 type Data = Awaited<ReturnType<typeof buyerData>>;
 
@@ -34,7 +40,7 @@ function ListingCardMini({ l, children }: { l: Listing; children?: React.ReactNo
         <div className="p-3">
           <div className="text-xs text-stone">{l.city} · {l.areaDisplay.split(' (')[0]}</div>
           <div className="font-serif-headline line-clamp-2 font-bold leading-snug">{l.title}</div>
-          <div className="font-tabular mt-2 font-bold">{l.priceDisplay}</div>
+          <div className="font-tabular mt-2 font-bold">{listingTransactionLabel(l.listingType)} · {l.priceDisplay}</div>
         </div>
       </Link>
       {children && <div className="mt-auto border-t border-line p-3">{children}</div>}
@@ -48,34 +54,81 @@ const waLink = (phone: string, title: string) => {
 };
 
 function RequirementCard({ d }: { d: Data }) {
-  const [saved, setDone] = useState(false);
+  const hydrated = useHydrated();
+  const [draft, setDraft] = useState(d.requirement);
+  const [result, setResult] = useState<{ ok: boolean; message: string }>();
   const [pending, start] = useTransition();
-  const submit = (f: FormData) => start(async () => { await saveRequirement(f); setDone(true); });
+  const [budget, setBudget] = useState(() => draft.maxBudgetCr === null ? '' :
+    String(draft.transaction === 'rent' || draft.transaction === 'lease' ? draft.maxBudgetCr * 1e7 : draft.maxBudgetCr));
+  const set = <K extends keyof BuyerRequirement>(key: K, value: BuyerRequirement[K]) => setDraft((old) => ({ ...old, [key]: value }));
+  const rent = draft.transaction === 'rent' || draft.transaction === 'lease';
+  const load = (next: BuyerRequirement) => {
+    setDraft(next);
+    setBudget(next.maxBudgetCr === null ? '' : String(next.transaction === 'rent' || next.transaction === 'lease' ? next.maxBudgetCr * 1e7 : next.maxBudgetCr));
+  };
+  const submit = (form: FormData) => start(async () => {
+    try {
+      const response = await saveRequirement(form);
+      setResult(response);
+      if (response.ok && form.get('operation') === 'clear') load({
+        city: '', category: '', transaction: '', period: null, maxBudgetCr: null, minAreaSqft: null, maxAreaSqft: null,
+      });
+    } catch {
+      setResult({ ok: false, message: 'Could not save your requirement. Try again.' });
+    }
+  });
   return (
     <section aria-labelledby="req-h" className={card}>
       <h3 id="req-h" className="font-serif-headline text-xl font-bold">What are you looking for?</h3>
       <p className="mt-1 text-sm text-stone">Tell us once. We will show matching new listings here.</p>
-      <form action={submit} onChange={() => setDone(false)} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="text-xs font-semibold text-stone">City
-          <select name="city" defaultValue={d.requirement.city} className={`${field} mt-1`}>
-            <option value="">Any city</option>
-            {d.cities.map((c) => <option key={c}>{c}</option>)}
-          </select>
-        </label>
-        <label className="text-xs font-semibold text-stone">Type of land
-          <select name="category" defaultValue={d.requirement.category} className={`${field} mt-1`}>
-            <option value="">Any type</option>
-            {CATEGORY_LIST.map((c) => <option key={c.slug}>{c.name}</option>)}
-          </select>
-        </label>
-        <label className="text-xs font-semibold text-stone">Highest budget (₹ crore)
-          <input name="maxBudgetCr" inputMode="decimal" defaultValue={d.requirement.maxBudgetCr ?? ''} placeholder="e.g. 5" className={`${field} mt-1`} />
-        </label>
-        <div className="flex items-end gap-3">
-          <button type="submit" disabled={pending} className="paint-graphite rounded-sm px-5 py-2.5 text-sm font-bold text-ivory disabled:opacity-60">{pending ? 'Saving…' : 'Save'}</button>
-          <span role="status" className="pb-2 text-xs text-moss">{saved ? 'Saved' : ''}</span>
-        </div>
+      {d.prior && <button type="button" onClick={() => load(d.prior!)} className="mt-2 text-sm font-semibold text-clay underline">
+        <T k="requirements.previous">Review previous preferences</T>
+      </button>}
+      <form action={submit} onChange={() => setResult(undefined)}>
+        <fieldset disabled={!hydrated || pending} className="mt-4 grid min-w-0 gap-3 border-0 p-0 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-xs font-semibold text-stone">City
+            <select name="city" value={draft.city} onChange={(event) => set('city', event.target.value)} className={`${field} mt-1`}>
+              <option value="">Any city</option>
+              {d.cities.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-stone">Type of land
+            <select name="category" value={draft.category} onChange={(event) => set('category', event.target.value)} className={`${field} mt-1`}>
+              <option value="">Any type</option>
+              {CATEGORY_LIST.map((c) => <option key={c.slug}>{c.name}</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-stone"><T k="requirements.transaction">Transaction</T>
+            <select name="transaction" value={draft.transaction} onChange={(event) => {
+              set('transaction', event.target.value as BuyerRequirement['transaction']);
+              set('period', null);
+              setBudget('');
+            }} className={`${field} mt-1`}>
+              <option value="">Any transaction</option><option value="sale">Sale</option><option value="rent">Rent</option><option value="lease">Lease</option>
+            </select>
+          </label>
+          {rent && <label className="text-xs font-semibold text-stone"><T k="requirements.billing">Budget billing period</T>
+            <select name="period" value={draft.period ?? ''} onChange={(event) => set('period', (event.target.value || null) as BuyerRequirement['period'])} className={`${field} mt-1`}>
+              <option value="">Choose period</option><option value="month">Per month</option><option value="year">Per year</option>
+            </select>
+          </label>}
+          {draft.transaction && <label className="text-xs font-semibold text-stone">
+            {rent ? <T k="requirements.rent-budget">Highest budget (₹ per period)</T> : <T k="requirements.sale-budget">Highest budget (₹ crore)</T>}
+            <input name="budget" inputMode="decimal" value={budget} onChange={(event) => setBudget(event.target.value)} className={`${field} mt-1`} />
+          </label>}
+          <label className="text-xs font-semibold text-stone"><T k="requirements.min-area">Minimum area (sq ft)</T>
+            <input name="minArea" type="number" min="0" value={draft.minAreaSqft ?? ''} onChange={(event) => set('minAreaSqft', event.target.value ? Number(event.target.value) : null)} className={`${field} mt-1`} />
+          </label>
+          <label className="text-xs font-semibold text-stone"><T k="requirements.max-area">Maximum area (sq ft)</T>
+            <input name="maxArea" type="number" min="0" value={draft.maxAreaSqft ?? ''} onChange={(event) => set('maxAreaSqft', event.target.value ? Number(event.target.value) : null)} className={`${field} mt-1`} />
+          </label>
+          <div className="flex items-end gap-3">
+            <button type="submit" disabled={pending} className="paint-graphite rounded-sm px-5 py-2.5 text-sm font-bold text-ivory disabled:opacity-60">{pending ? 'Saving…' : 'Save'}</button>
+            <button name="operation" value="clear" type="submit" formNoValidate disabled={pending} className="pb-2 text-xs text-clay"><T k="requirements.clear">Clear</T></button>
+          </div>
+        </fieldset>
       </form>
+      {result && <p role={result.ok ? 'status' : 'alert'} className={`mt-2 text-sm ${result.ok ? 'text-moss' : 'text-clay'}`}>{result.message}</p>}
     </section>
   );
 }
@@ -96,17 +149,43 @@ function SavedList({ items }: { items: Listing[] }) {
 }
 
 export function BuyerDashboard({ d }: { d: Data }) {
+  const router = useRouter();
   const [q, setQ] = useState('');
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Unlocks left today" value={<>{d.unlocksLeft}<span className="text-sm font-medium text-stone"> / {d.unlockLimit}</span></>} note="Resets every 24 hours" />
-        <Stat label="Contacted" value={d.contacted.length} />
+        <Stat label="Unlocked contacts" value={d.contacted.length} />
         <Stat label="Saved" value={d.saved.length} />
         <Stat label="Matches for you" value={d.matches.length} note={d.hasRequirement ? 'Based on what you told us' : 'Set what you need below'} />
       </div>
 
       <RequirementCard d={d} />
+
+      <section id="enquiries" aria-labelledby="buyer-enquiries-heading" className={card}>
+        <h3 id="buyer-enquiries-heading" className="font-serif-headline mb-4 text-xl font-bold"><T k="visit.my-enquiries">My enquiries and visits</T></h3>
+        {d.enquiries === null ? <div role="alert" className="text-sm text-clay">
+          Your enquiry history could not load. <button type="button" className="font-semibold underline" onClick={() => router.refresh()}>Retry</button>
+        </div> : !d.enquiries.length && <p className="text-sm text-stone"><T k="visit.empty-history">You have no enquiries or visits yet.</T></p>}
+        <ul className="space-y-3">
+          {d.enquiries?.map((item) => <li key={item.id} className="rounded-sm border border-line p-3">
+            <h4 className="font-semibold">{item.available ? <Link href={`/listing/${item.slug}`}>{item.title}</Link> : item.title}</h4>
+            <p className="text-xs text-stone">{item.type === 'callback' ? 'Callback' : item.type === 'visit' ? 'Site visit' : 'Earlier enquiry'} · {item.availability}</p>
+            <p className="mt-2 text-sm">
+              <T k="visit.original-terms">Original asking terms</T> {item.originalTerms ? askingLabel(item.originalTerms) : 'were not recorded'}
+            </p>
+            {item.originalTerms && item.currentTerms && askingLabel(item.originalTerms) !== askingLabel(item.currentTerms) &&
+              <p className="text-sm"><T k="visit.current-terms">Current asking terms</T> {askingLabel(item.currentTerms)}</p>}
+            <p className="text-xs text-stone"><T k="visit.last-change">Last change</T> {formatIndiaTime(item.changedAt)} IST</p>
+            <VisitControls visit={item} buyer />
+            {item.history.length > 0 && <ol aria-label="Visit history" className="mt-3 space-y-1 border-t border-line pt-2 text-xs">
+              {item.history.map((event) => <li key={event.version}>
+                {visitLabels[event.state]} · {formatIndiaTime(event.happened_at)} IST {event.reason}
+              </li>)}
+            </ol>}
+          </li>)}
+        </ul>
+      </section>
 
       <section aria-labelledby="match-h" className={card}>
         <div className="mb-4 flex items-center gap-3">
@@ -128,7 +207,7 @@ export function BuyerDashboard({ d }: { d: Data }) {
       </section>
 
       <section aria-labelledby="contacted-h" className={card}>
-        <h3 id="contacted-h" className="font-serif-headline mb-4 text-xl font-bold">Owners you contacted</h3>
+        <h3 id="contacted-h" className="font-serif-headline mb-4 text-xl font-bold"><T k="visit.unlocked">Contacts you unlocked</T></h3>
         {d.contacted.length ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {d.contacted.map((l) => (
@@ -151,6 +230,7 @@ export function BuyerDashboard({ d }: { d: Data }) {
       <section aria-labelledby="saved-h" className={card}>
         <h3 id="saved-h" className="font-serif-headline mb-4 text-xl font-bold">Saved listings</h3>
         <SavedList items={d.saved} />
+        {d.unavailableSaved.map((item) => <p key={item.id} className="mt-2 text-sm text-stone">{item.title} · Unavailable</p>)}
       </section>
     </div>
   );

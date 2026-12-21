@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useRouter } from "next/navigation";
+import { currentAccountDestination, selfAddCapabilityAction } from "@/app/(app)/self-actions";
 import { isSupabaseBrowserConfigured, supabaseBrowser } from "@/lib/supabase/client";
 import { useData } from "@/ui/data/DataProvider";
 import { track } from "@/ui/tracking/tracker";
+import { SignIn, SignUp } from "@clerk/nextjs";
+import { useClerkBrowserSession } from "./PlotssAuthProvider";
 
 const OPEN_EVENT = "plotss:auth";
 export const openAuth = () => window.dispatchEvent(new Event(OPEN_EVENT));
@@ -22,6 +26,29 @@ const ROLES = [
 
 /** `inline` renders the same sign-in flow as a full page (/login, /register) instead of a pop-up. */
 export function AuthModal({ inline }: { inline?: "login" | "register" } = {}) {
+  const clerk = useClerkBrowserSession();
+  return clerk ? <ClerkAuthEntry inline={inline} /> : <SupabaseAuthModal inline={inline} />;
+}
+
+function ClerkAuthEntry({ inline }: { inline?: "login" | "register" }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (inline) return;
+    const open = () => router.push("/login");
+    window.addEventListener(OPEN_EVENT, open);
+    if (new URLSearchParams(location.search).get("login") === "1") open();
+    return () => window.removeEventListener(OPEN_EVENT, open);
+  }, [inline, router]);
+  if (!inline) return null;
+  const appearance = { variables: { colorPrimary: "var(--c-clay)", colorText: "var(--c-graphite)" } };
+  return <div className="mx-auto flex max-w-lg justify-center">
+    {inline === "register"
+      ? <SignUp routing="hash" signInUrl="/login" forceRedirectUrl="/auth/account" appearance={appearance} />
+      : <SignIn routing="hash" signUpUrl="/register" forceRedirectUrl="/auth/account" appearance={appearance} />}
+  </div>;
+}
+
+function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
   const router = useRouter();
   const { features } = useData();
   const [open, setOpen] = useState(Boolean(inline));
@@ -38,6 +65,7 @@ export function AuthModal({ inline }: { inline?: "login" | "register" } = {}) {
   const [busy, setBusy] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const live = isSupabaseBrowserConfigured;
+  const hydrated = useHydrated();
 
   // Focus management refs — used only in popup (non-inline) mode.
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -53,34 +81,8 @@ export function AuthModal({ inline }: { inline?: "login" | "register" } = {}) {
     window.addEventListener(OPEN_EVENT, on);
     // e.g. redirected from a protected page with /?login=1
     if (new URLSearchParams(location.search).get('login') === '1') on();
-    // Brand-new Google sign-ins come back here already signed in: ask them which role they need.
-    if (live) {
-      void (async () => {
-        const sb = supabaseBrowser();
-        const { data: { user } } = await sb.auth.getUser();
-        if (user && sessionStorage.getItem('plotss-auth-pending')) {
-          const fromPage = sessionStorage.getItem('plotss-auth-pending') === 'page';
-          sessionStorage.removeItem('plotss-auth-pending'); track('auth_success', undefined, { method: 'google' });
-          const { data: pr } = await sb.from('profiles').select('role').eq('id', user.id).maybeSingle();
-          const role = pr?.role ?? 'buyer'; // the on_auth_user_created trigger may not have replicated yet; default to buyer rather than stalling
-          if (role === 'admin') { router.push('/admin'); return; }
-          const want = sessionStorage.getItem('plotss-intended-role');
-          sessionStorage.removeItem('plotss-intended-role');
-          const fresh = Date.now() - new Date(user.created_at).getTime() < 5 * 60_000;
-          if (want && want !== 'buyer' && role === 'buyer' && fresh) {
-            await sb.from('profiles').update({ role: want }).eq('id', user.id);
-            router.push(`/dashboard/${want}`); return;
-          }
-          if (fromPage) { router.push(`/dashboard/${role}`); return; }
-        }
-        if (!user || sessionStorage.getItem('plotss-role-asked') === user.id) return;
-        if (Date.now() - new Date(user.created_at).getTime() > 5 * 60_000) return;
-        const { data: p } = await sb.from('profiles').select('role').eq('id', user.id).maybeSingle();
-        if (p?.role === 'buyer') { sessionStorage.setItem('plotss-role-asked', user.id); setOpen(true); setStep('role'); }
-      })();
-    }
     return () => window.removeEventListener(OPEN_EVENT, on);
-  }, []);
+  }, [inline]);
 
   // Focus management: move focus into dialog on open, restore on close.
   useEffect(() => {
@@ -97,16 +99,18 @@ export function AuthModal({ inline }: { inline?: "login" | "register" } = {}) {
 
   if (!open) return null;
 
-  const done = async () => {
+  const done = async (demoDashboard?: string) => {
     track('auth_success', undefined, { method: live ? 'live' : 'demo' });
     if (!inline) setOpen(false);
+    if (demoDashboard) {
+      window.location.assign(demoDashboard);
+      return;
+    }
     if (live) {
-      const sb = supabaseBrowser();
-      const { data: { user } } = await sb.auth.getUser();
-      if (user) {
-        const { data: p } = await sb.from('profiles').select('role').eq('id', user.id).maybeSingle();
-        if (p?.role === 'admin') { router.push('/admin'); return; } // super admin lands in the admin panel
-        if (inline) { router.push(`/dashboard/${p?.role ?? 'buyer'}`); return; }
+      const destination = await currentAccountDestination();
+      if (inline || destination === "/admin" || destination === "/onboarding") {
+        router.push(destination);
+        return;
       }
     }
     router.refresh();
@@ -119,10 +123,6 @@ export function AuthModal({ inline }: { inline?: "login" | "register" } = {}) {
   }
 
   const google = () => guard(async () => {
-    try {
-      sessionStorage.setItem('plotss-auth-pending', inline ? 'page' : 'google');
-      if (mode === 'register') sessionStorage.setItem('plotss-intended-role', intended);
-    } catch { /* ignore */ }
     const { error } = await supabaseBrowser().auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${location.origin}/auth/callback?next=/onboarding` },
@@ -153,37 +153,25 @@ export function AuthModal({ inline }: { inline?: "login" | "register" } = {}) {
     if (password.length < 6) throw new Error("Password must be at least 6 characters");
     if (password !== confirmPassword) throw new Error("Passwords do not match");
     const sb = supabaseBrowser();
-    // Pass intended role in user_metadata so the DB trigger + onboarding can use it even without a session.
-    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: fullName.trim(), phone: `+91${digits}`, intended_role: intended }, emailRedirectTo: `${location.origin}/auth/callback?next=/onboarding` } });
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: fullName.trim(), phone: `+91${digits}` }, emailRedirectTo: `${location.origin}/auth/callback?next=/onboarding` } });
     if (error) throw error;
     if (!data.session) {
       // Email confirmation required — show notice WITHOUT switching mode (switchMode clears notice).
       setNotice("Almost done! Check your email and click the confirmation link, then come back to sign in.");
       return;
     }
-    const patch: { role?: string; phone: string } = { phone: `+91${digits}` };
-    if (intended !== "buyer") patch.role = intended;
-    await sb.from("profiles").update(patch).eq("id", data.user!.id);
+    if (intended === "seller") {
+      const result = await selfAddCapabilityAction("can_sell");
+      if (!result.ok) throw new Error(result.error);
+    }
     await done();
-    // In inline mode done() already pushes via DB-read role; only push here for modal mode.
-    if (!inline) router.push(intended === "buyer" ? "/dashboard/buyer" : `/dashboard/${intended}`);
   });
 
   const pickRole = (role: string) => guard(async () => {
-    if (live) {
-      const sb = supabaseBrowser();
-      const { data: { user } } = await sb.auth.getUser();
-      if (user && role !== "buyer") {
-        const { error } = await sb.from("profiles").update({ role }).eq("id", user.id);
-        if (error) throw error;
-      }
-    } else {
-      await fetch("/api/dev-login", { method: "POST", body: JSON.stringify({ role, name: "Demo " + role }) });
-    }
-    await done();
-    // done() pushes via DB-read role only in live+inline mode.
-    // Push here for: modal mode (any), or dev mode where done() never pushes.
-    if (!live || !inline) router.push(role === "buyer" ? "/dashboard/buyer" : `/dashboard/${role}`);
+    if (live) return;
+    const response = await fetch("/api/dev-login", { method: "POST", body: JSON.stringify({ role, name: "Demo " + role }) });
+    if (!response.ok) throw new Error("Could not start a demo session.");
+    await done(`/dashboard/${role}`);
   });
 
   const switchMode = (m: "login" | "register") => {
@@ -195,8 +183,8 @@ export function AuthModal({ inline }: { inline?: "login" | "register" } = {}) {
   const headline = step === "role" ? "How will you use PLOTSS?" : inline ? (mode === "login" ? "Welcome back" : "Create your free account") : "Sign in or create account";
   const POINTS = [
     ["Verified owner contacts", "Names and numbers unlock the moment you sign in."],
-    ["Match alerts", "New listings that fit your past searches."],
-    ["Site-visit scheduling", "Book inspections without calling five brokers."],
+    ["New matches", "See listings that fit your saved requirement."],
+    ["Site visits", "Request a time and track the confirmation."],
   ];
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -281,13 +269,13 @@ export function AuthModal({ inline }: { inline?: "login" | "register" } = {}) {
                 </fieldset>
               )}
               {live && (
-                <button disabled={busy} onClick={google} className="hairline w-full rounded-md bg-white px-4 py-3 font-medium">
+                <button disabled={busy || !hydrated} onClick={google} className="hairline w-full rounded-md bg-white px-4 py-3 font-medium">
                   Continue with Google
                 </button>
               )}
               {live && <div className="flex items-center gap-3 text-xs text-stone"><span className="h-px flex-1 bg-line" />or {mode === "login" ? "login" : "register"} with email<span className="h-px flex-1 bg-line" /></div>}
               {live ? (
-                <div className="space-y-2">
+                <fieldset disabled={!hydrated} className="min-w-0 space-y-2">
                   {mode === "register" && (
                     <>
                       <div>
@@ -309,7 +297,7 @@ export function AuthModal({ inline }: { inline?: "login" | "register" } = {}) {
                   </div>
                   {mode === "login" && forgotMode ? (
                     <>
-                      <p className="text-sm text-stone">Enter your email address and we'll send you a reset link.</p>
+                      <p className="text-sm text-stone">Enter your email address and we&apos;ll send you a reset link.</p>
                       <button disabled={busy} onClick={forgotPassword} className="paint-graphite w-full rounded-md px-4 py-2.5 font-medium text-ivory">
                         Send reset link
                       </button>
@@ -339,7 +327,7 @@ export function AuthModal({ inline }: { inline?: "login" | "register" } = {}) {
                       </button>
                     </>
                   )}
-                </div>
+                </fieldset>
               ) : (
                 <p className="text-xs text-stone">Demo mode: Supabase Auth is not connected. Use the role buttons below to continue.</p>
               )}
@@ -349,7 +337,7 @@ export function AuthModal({ inline }: { inline?: "login" | "register" } = {}) {
           {!live && step === "choose" && (
             <div className="mt-6 grid gap-3">
               {ROLES.filter((r) => r.id !== 'broker' || features.brokers).map((r) => (
-                <button key={r.id} disabled={busy} onClick={() => pickRole(r.id)}
+                <button key={r.id} disabled={busy || !hydrated} onClick={() => pickRole(r.id)}
                   className="hairline rounded-lg bg-white p-4 text-left transition-colors hover:border-clay">
                   <div className="font-display text-lg">{r.title}</div>
                   <div className="text-sm text-stone">{r.text}</div>

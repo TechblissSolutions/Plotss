@@ -1,14 +1,19 @@
 'use client';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { track } from '../tracking/tracker';
 import { T } from '../content';
 import { useData } from '../data/DataProvider';
 import { LocationPicker, type LatLng } from '../components/LocationPicker';
+import { useHydrated } from '@/lib/use-hydrated';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
+import { askingLabel, listingTransactionLabel } from '@/lib/marketplace';
 import type { ScreenId } from '../types';
 
 export type SubmitPayload = {
+  listingScope?: 'personal' | 'agency';
   category: string; listingType: string; zoneType: string; area: string; price: string; roadWidth: string; powerLoad: string;
+  areaUnit?: 'acre' | 'sqft'; askingBasis?: 'total' | 'per_sqft'; billingPeriod?: 'month' | 'year' | ''; chargeableAreaSqft?: string;
   city: string; microMarket: string; lat: number | null; lng: number | null; rawText: string; description: string;
   docs: { name: string }[]; contactPhone: string;
 };
@@ -23,6 +28,7 @@ interface Props {
   isLoggedIn?: boolean;
   onRequireAuth?: () => void;
   defaultPhone?: string;
+  canChooseAgency?: boolean;
   onSubmitListing?: (p: SubmitPayload, files: SubmitFiles) => Promise<{ error: string } | { slug: string }>;
   onGenerateDescription?: (i: DescribeInput) => Promise<{ text: string; source: 'ai' | 'template' } | { error: string }>;
 }
@@ -37,14 +43,21 @@ const MAX_DOC_MB = 10;
 const field = 'w-full bg-ivory p-2.5 rounded-sm border border-line text-graphite text-sm focus:outline-none focus:border-graphite';
 const label = 'block font-bold text-graphite uppercase font-tabular text-xs mb-1.5';
 
-export const PostPropertyScreen: React.FC<Props> = ({ onNavigate, isLoggedIn = true, onRequireAuth, defaultPhone = '', onSubmitListing, onGenerateDescription }) => {
+export const PostPropertyScreen: React.FC<Props> = ({ onNavigate, isLoggedIn = true, onRequireAuth, defaultPhone = '', canChooseAgency, onSubmitListing, onGenerateDescription }) => {
   const { cities, features } = useData();
+  const hydrated = useHydrated();
   const [step, setStep] = useState(1);
+  const [listingScope, setListingScope] = useState<'personal' | 'agency'>('personal');
   const [category, setCategory] = useState('Industrial');
   const [listingType, setListingType] = useState('Buy');
   const [zoneType, setZoneType] = useState(ZONES[1]);
   const [area, setArea] = useState('');
   const [price, setPrice] = useState('');
+  const [areaUnit, setAreaUnit] = useState<'acre' | 'sqft'>('acre');
+  const [askingBasis, setAskingBasis] = useState<'total' | 'per_sqft'>('total');
+  const [billingPeriod, setBillingPeriod] = useState<'month' | 'year' | ''>('');
+  const [chargeableAreaSqft, setChargeableAreaSqft] = useState('');
+  const rental = listingType === 'Rent' || listingType === 'Lease';
   const [roadWidth, setRoadWidth] = useState('');
   const [powerLoad, setPowerLoad] = useState('');
   const [city, setCity] = useState('');
@@ -64,9 +77,9 @@ export const PostPropertyScreen: React.FC<Props> = ({ onNavigate, isLoggedIn = t
 
   // Steps shown to the seller; the Documents step (3) only exists when documents are collected.
   const flow = useMemo(() => (features.collectDocuments ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 4, 5, 6, 7]), [features.collectDocuments]);
-  const directionRef = useRef(1);
+  const [direction, setDirection] = useState(1);
   const go = (delta: number) => {
-    directionRef.current = delta > 0 ? 1 : -1;
+    setDirection(delta > 0 ? 1 : -1);
     setStep((cur) => flow[Math.min(flow.length - 1, Math.max(0, flow.indexOf(cur) + delta))]);
   };
 
@@ -77,7 +90,10 @@ export const PostPropertyScreen: React.FC<Props> = ({ onNavigate, isLoggedIn = t
   const citySlug = city.split('/')[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
   const stepValid = (n: number): string => {
-    if (n === 1 && !(Number(area) > 0 && Number(price) > 0)) return 'Enter the area (acres) and asking price (₹ Cr).';
+    if (n === 1 && !(Number(area) > 0 && Number(price) > 0)) return 'Enter the area and asking price.';
+    if (n === 1 && rental && (!billingPeriod || (askingBasis === 'per_sqft' && !(Number(chargeableAreaSqft) > 0)))) {
+      return 'Choose the billing period and enter the chargeable area for a per-square-foot price.';
+    }
     if (n === 2 && !city) return 'Choose the city.';
     if (n === 5 && description.trim().length < 30) return 'Add a description (at least 30 characters). You can write your own or use the assistant.';
     if (n === 6 && phone.replace(/\D/g, '').slice(-10).length !== 10) return 'Enter a 10-digit contact number for buyers.';
@@ -118,7 +134,7 @@ export const PostPropertyScreen: React.FC<Props> = ({ onNavigate, isLoggedIn = t
       if (!onSubmitListing) return;
       setSubmitting(true);
       const r = await onSubmitListing(
-        { category, listingType, zoneType, area, price, roadWidth, powerLoad, city, microMarket, lat: pin?.lat ?? null, lng: pin?.lng ?? null, rawText, description, docs: features.collectDocuments ? docs.map((d) => ({ name: d.name })) : [], contactPhone: phone },
+        { category, listingType, zoneType, area, price, areaUnit, askingBasis, billingPeriod, chargeableAreaSqft, roadWidth, powerLoad, city, microMarket, lat: pin?.lat ?? null, lng: pin?.lng ?? null, rawText, description, docs: features.collectDocuments ? docs.map((d) => ({ name: d.name })) : [], contactPhone: phone, listingScope: canChooseAgency ? listingScope : undefined },
         { photos, docs: (features.collectDocuments ? docs : []).filter((d) => d.file).map((d) => ({ name: d.name, file: d.file! })) },
       );
       setSubmitting(false);
@@ -158,18 +174,28 @@ export const PostPropertyScreen: React.FC<Props> = ({ onNavigate, isLoggedIn = t
           ))}
         </ol>
 
-        <AnimatePresence mode="wait" custom={directionRef.current}>
-        <motion.div
+        <AnimatePresence mode="wait" custom={direction}>
+        <motion.fieldset
           key={step}
-          custom={directionRef.current}
+          custom={direction}
           variants={slideVariants}
           initial="enter"
           animate="center"
           exit="exit"
+          disabled={!hydrated}
+          className="min-w-0 border-0 p-0"
           transition={{ duration: 0.28, ease: EASE_OUT }}
         >
 
-        {step === 1 && (
+          {step === 1 && canChooseAgency && <label className="mb-4 block text-sm font-semibold">
+            Listing ownership
+            <select value={listingScope} onChange={(event) => setListingScope(event.target.value === 'agency' ? 'agency' : 'personal')}
+              className="mt-1 block w-full rounded-sm border border-line bg-ivory px-3 py-2">
+              <option value="personal">Personal listing</option>
+              <option value="agency">Agency listing</option>
+            </select>
+          </label>}
+          {step === 1 && (
           <div className={card}>
             {title(1, 'Property details')}
             <div className="grid gap-4 sm:grid-cols-2">
@@ -182,8 +208,24 @@ export const PostPropertyScreen: React.FC<Props> = ({ onNavigate, isLoggedIn = t
                 <select className={field} value={listingType} onChange={(e) => setListingType(e.target.value)}>
                   <option value="Buy">Sale</option><option value="Lease">Lease</option><option value="Rent">Rent</option>
                 </select></div>
-              <div><label className={label}>Area (acres) *</label><input className={field} type="number" min="0" step="0.01" placeholder="e.g. 3.5" value={area} onChange={(e) => setArea(e.target.value)} /></div>
-              <div><label className={label}>Asking price (₹ Crore) *</label><input className={field} type="number" min="0" step="0.01" placeholder="e.g. 4.8" value={price} onChange={(e) => setPrice(e.target.value)} /></div>
+              <label className={label}>Area *<input className={field} type="number" min="0" step="0.01" placeholder="e.g. 3.5" value={area} onChange={(e) => setArea(e.target.value)} /></label>
+              <label className={label}>Area unit<select className={field} value={areaUnit} onChange={(e) => setAreaUnit(e.target.value as typeof areaUnit)}>
+                <option value="acre">Acres</option><option value="sqft">Square feet</option>
+              </select></label>
+              <label className={label}>{rental ? 'Asking amount (₹) *' : 'Asking price (₹ Crore) *'}
+                <input className={field} type="number" min="0" step="0.01" placeholder="e.g. 4.8" value={price} onChange={(e) => setPrice(e.target.value)} />
+              </label>
+              {rental && <>
+                <label className={label}>Asking basis<select className={field} value={askingBasis} onChange={(e) => setAskingBasis(e.target.value as typeof askingBasis)}>
+                  <option value="total">Total for the property</option><option value="per_sqft">Per sq ft</option>
+                </select></label>
+                <label className={label}>Billing period<select className={field} value={billingPeriod} onChange={(e) => setBillingPeriod(e.target.value as typeof billingPeriod)}>
+                  <option value="">Choose period</option><option value="month">Per month</option><option value="year">Per year</option>
+                </select></label>
+                {askingBasis === 'per_sqft' && <label className={label}>Chargeable area (sq ft)
+                  <input className={field} type="number" min="0" step="0.01" value={chargeableAreaSqft} onChange={(e) => setChargeableAreaSqft(e.target.value)} />
+                </label>}
+              </>}
               <div><label className={label}>Zone type</label>
                 <select className={field} value={zoneType} onChange={(e) => setZoneType(e.target.value)}>{ZONES.map((z) => <option key={z}>{z}</option>)}</select></div>
               <div><label className={label}>Road width / access</label><input className={field} placeholder="e.g. 30 m, 4-lane road" value={roadWidth} onChange={(e) => setRoadWidth(e.target.value)} /></div>
@@ -283,8 +325,11 @@ export const PostPropertyScreen: React.FC<Props> = ({ onNavigate, isLoggedIn = t
           <div className={card}>
             {title(6, 'Preview & contact')}
             <div className="border border-line rounded-sm p-5 space-y-2">
-              <h3 className="font-serif-headline text-xl font-bold">{area} acre {category.toLowerCase()} land in {microMarket || city}</h3>
-              <p className="text-sm text-stone font-tabular">₹{price} Cr · {city} · {zoneType} · {listingType}</p>
+              <h3 className="font-serif-headline text-xl font-bold">{area} {areaUnit === 'acre' ? 'acre' : 'sq ft'} {category.toLowerCase()} land in {microMarket || city}</h3>
+              <p className="text-sm text-stone font-tabular">{rental ? askingLabel({
+                type: listingType === 'Rent' ? 'rent' : 'lease', amount: Number(price), basis: askingBasis,
+                period: billingPeriod || null, chargeable_sqft: chargeableAreaSqft ? Number(chargeableAreaSqft) : null, version: 0,
+              }) : `₹${Number(price).toLocaleString('en-IN')} Cr`} · {city} · {zoneType} · {listingTransactionLabel(listingType)}</p>
               <p className="text-sm">{description}</p>
               <p className="text-xs text-stone">{features.collectDocuments ? `${docs.length} document(s) listed · ` : ''}{photos.length} photo(s) · {pin ? 'map pin set' : 'no map pin'}</p>
             </div>
@@ -307,14 +352,14 @@ export const PostPropertyScreen: React.FC<Props> = ({ onNavigate, isLoggedIn = t
           </div>
         )}
 
-        </motion.div>
+        </motion.fieldset>
         </AnimatePresence>
 
         {error && <p className="mt-4 text-sm font-semibold text-clay" role="alert">{error}</p>}
         {step < 7 && (
           <div className="mt-6 flex items-center justify-between">
             <button type="button" onClick={() => { setError(''); go(-1); }} disabled={step === 1} className="px-4 py-2 rounded-sm text-xs font-semibold uppercase border border-line disabled:opacity-30">Back</button>
-            <button type="button" onClick={next} disabled={submitting} className="paint-clay text-ivory px-6 py-2.5 rounded-sm text-xs font-semibold uppercase tracking-wider disabled:opacity-60">
+            <button type="button" onClick={next} disabled={submitting || !hydrated} className="paint-clay text-ivory px-6 py-2.5 rounded-sm text-xs font-semibold uppercase tracking-wider disabled:opacity-60">
               {submitting ? 'Submitting…' : step === 6 ? (isLoggedIn ? 'Submit for review' : 'Verify mobile & submit') : 'Next step'}
             </button>
           </div>

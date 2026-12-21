@@ -106,6 +106,121 @@
    "file": "pages/StaticPages.tsx"
   },
   {
+   "key": "agency.accept",
+   "default": "Accept",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.allow-inventory",
+   "default": "Allow agency inventory access",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.assigned-leads",
+   "default": "Assigned enquiries only",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.cancel",
+   "default": "Cancel invitation",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.current-team",
+   "default": "Current team",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.decline",
+   "default": "Decline",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.empty-invites",
+   "default": "You have no agency invitations.",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.expiry",
+   "default": "Expires",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.inventory-and-leads",
+   "default": "Agency inventory and assigned enquiries",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.inviter",
+   "default": "Invited by",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.leave",
+   "default": "Leave agency",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.membership",
+   "default": "Agency membership",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.none-sent",
+   "default": "No invitations have been sent.",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.owner-permissions",
+   "default": "Agency owner",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.received",
+   "default": "Received invitations",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.restore",
+   "default": "Restore membership",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.revoke",
+   "default": "Revoke membership",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.saving",
+   "default": "Saving…",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.send",
+   "default": "Send invitation",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.sent",
+   "default": "Sent invitations",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.suspend",
+   "default": "Suspend membership",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.team",
+   "default": "Agency team",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
+   "key": "agency.teammate-email",
+   "default": "Teammate email",
+   "file": "dashboards/AgencyWorkspace.tsx"
+  },
+  {
    "key": "blog.index.all-tag",
    "default": "All",
    "file": "(site)/blog/page.tsx"
@@ -546,11 +661,6 @@
    "file": "components/Header.tsx"
   },
   {
-   "key": "header.india-s-ai-land-marketplace",
-   "default": "India's AI Land Marketplace",
-   "file": "components/Header.tsx"
-  },
-  {
    "key": "header.industrial-land",
    "default": "Industrial Land",
    "file": "components/Header.tsx"
@@ -558,11 +668,6 @@
   {
    "key": "header.market-insights",
    "default": "Market Insights",
-   "file": "components/Header.tsx"
-  },
-  {
-   "key": "header.plotss",
-   "default": "PLOTSS",
    "file": "components/Header.tsx"
   },
   {
@@ -574,11 +679,6 @@
    "key": "header.warehouses-logistics",
    "default": "Warehouses & Logistics",
    "file": "components/Header.tsx"
-  },
-  {
-   "key": "home.ai-match-algorithm",
-   "default": "AI Match Algorithm →",
-   "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.are-you-an-industrial-broker-or",
@@ -621,23 +721,33 @@
    "file": "screens/HomeScreen.tsx"
   },
   {
+   "key": "home.cta-body",
+   "default": "PLOTSS brings industrial, commercial and residential land into one verified marketplace — so buyers find exactly what they need, and owners reach buyers who are ready to move.",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "home.cta-explore-btn",
+   "default": "Explore Land",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "home.cta-headline",
+   "default": "The right land, found faster.",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "home.cta-list-btn",
+   "default": "List Your Property",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
    "key": "home.deal-closure-support",
    "default": "Deal Closure Support →",
    "file": "screens/HomeScreen.tsx"
   },
   {
-   "key": "home.dgps-physical-boundary-survey",
-   "default": "Boundary & Site Survey",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.direct-verification-of-government-revenue-land",
-   "default": "We check the government land records (khasra/khatauni, registered mutation entries) and the sub-registrar's encumbrance certificate to confirm the seller owns the land and it is free of pending disputes.",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
    "key": "home.every-plot-carrying-our-deep-moss",
-   "default": "Every plot carrying our Deep Moss badge has passed four rigorous legal and physical verification gates before going live.",
+   "default": "Every plot carrying our verified badge has passed legal and physical checks before going live on the marketplace.",
    "file": "screens/HomeScreen.tsx"
   },
   {
@@ -672,7 +782,7 @@
   },
   {
    "key": "home.how-step2-text",
-   "default": "Every new listing is checked for red flags before it is published. Ask the owner for papers when you meet, and have your lawyer verify them.",
+   "default": "Every new listing is checked for red flags before it is published.",
    "file": "screens/HomeScreen.tsx"
   },
   {
@@ -682,12 +792,12 @@
   },
   {
    "key": "home.how-step3-tag",
-   "default": "Direct contact →",
+   "default": "Direct contact, rate-limited →",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.how-step3-text",
-   "default": "Sign in to unlock the owner's phone number. Speak directly and arrange a site visit.",
+   "default": "Sign in to unlock the owner's number. Speak directly and arrange a visit.",
    "file": "screens/HomeScreen.tsx"
   },
   {
@@ -697,7 +807,7 @@
   },
   {
    "key": "home.how-step4-text",
-   "default": "Inspect the land with your lawyer, agree terms with the owner and complete the paperwork.",
+   "default": "Inspect with your lawyer, agree terms and complete the paperwork.",
    "file": "screens/HomeScreen.tsx"
   },
   {
@@ -736,11 +846,6 @@
    "file": "screens/HomeScreen.tsx"
   },
   {
-   "key": "home.ownership-30-year-title-search",
-   "default": "Ownership & Title Check",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
    "key": "home.prime-districts-subtitle",
    "default": "The corridors buyers search for most, right now.",
    "file": "screens/HomeScreen.tsx"
@@ -752,37 +857,7 @@
   },
   {
    "key": "home.query-by-required-acreage-power-substation",
-   "default": "Query by required acreage, power substation load, 40-foot trailer road frontage, or target budget in plain language.",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.stats.cities-label",
-   "default": "Cities",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.stats.deals-label",
-   "default": "Deals Closed",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.stats.plots-label",
-   "default": "Verified Plots",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.stats.plots-label-all",
-   "default": "Live Listings",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.statutory-approvals-nocs",
-   "default": "Approvals & Land-Use Checks",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.sub-meter-accurate-differential-gps-coordinate",
-   "default": "A precise site survey confirms the plot's exact corner boundaries, checks for any encroachment, and verifies the actual road frontage width.",
+   "default": "Query by required acreage, power substation load, road frontage or target budget — in plain language.",
    "file": "screens/HomeScreen.tsx"
   },
   {
@@ -792,17 +867,12 @@
   },
   {
    "key": "home.testimonial-1-quote",
-   "default": "\"We were looking for a plot near Indirapuram for over a year. PLOTSS showed us the land records and mutation status upfront, so we knew what we were buying before the first visit.\"",
+   "default": "We were looking for a plot near Indirapuram for over a year. PLOTSS showed us the land records and mutation status upfront, so we knew what we were buying before the first visit.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.testimonial-1-role",
    "default": "Buyer, Ghaziabad",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.testimonial-1-tag",
-   "default": "Ghaziabad",
    "file": "screens/HomeScreen.tsx"
   },
   {
@@ -812,17 +882,12 @@
   },
   {
    "key": "home.testimonial-2-quote",
-   "default": "\"The site survey confirmed the boundary and road frontage exactly as listed. No surprises when our own engineer inspected the plot in Noida.\"",
+   "default": "The site survey confirmed the boundary and road frontage exactly as listed. No surprises when our own engineer inspected the plot in Noida.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.testimonial-2-role",
    "default": "Buyer, Noida",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.testimonial-2-tag",
-   "default": "Noida",
    "file": "screens/HomeScreen.tsx"
   },
   {
@@ -832,17 +897,12 @@
   },
   {
    "key": "home.testimonial-3-quote",
-   "default": "\"Listing our family plot in New Delhi was simple — the AI helped write a clear description, and we started getting genuine buyer enquiries within days.\"",
+   "default": "Listing our family plot in New Delhi was simple — the AI helped write a clear description, and we started getting genuine buyer enquiries within days.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.testimonial-3-role",
    "default": "Owner, New Delhi",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.testimonial-3-tag",
-   "default": "New Delhi",
    "file": "screens/HomeScreen.tsx"
   },
   {
@@ -868,11 +928,6 @@
   {
    "key": "home.unlock-details",
    "default": "Unlock Details",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.verification-of-collector-non-agriculture-na",
-   "default": "We verify the land-use conversion order, master plan zoning with the local development authority, pollution board clearance (where applicable), and road-access permissions.",
    "file": "screens/HomeScreen.tsx"
   },
   {
@@ -939,6 +994,16 @@
    "key": "listing.callback.title",
    "default": "Get a callback",
    "file": "components/ListingExtras.tsx"
+  },
+  {
+   "key": "listing.close-error",
+   "default": "Could not close this listing. Check its current availability.",
+   "file": "dashboards/CloseListingButton.tsx"
+  },
+  {
+   "key": "listing.close-pending",
+   "default": "Saving…",
+   "file": "dashboards/CloseListingButton.tsx"
   },
   {
    "key": "listing.map.directions",
@@ -1069,6 +1134,46 @@
    "key": "privacy.title",
    "default": "Privacy Policy",
    "file": "pages/privacy"
+  },
+  {
+   "key": "requirements.billing",
+   "default": "Budget billing period",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "requirements.clear",
+   "default": "Clear",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "requirements.max-area",
+   "default": "Maximum area (sq ft)",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "requirements.min-area",
+   "default": "Minimum area (sq ft)",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "requirements.previous",
+   "default": "Review previous preferences",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "requirements.rent-budget",
+   "default": "Highest budget (₹ per period)",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "requirements.sale-budget",
+   "default": "Highest budget (₹ crore)",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "requirements.transaction",
+   "default": "Transaction",
+   "file": "dashboards/BuyerDashboard.tsx"
   },
   {
    "key": "rera.crumb",
@@ -1264,6 +1369,161 @@
    "key": "terms.title",
    "default": "Terms of Service",
    "file": "pages/terms"
+  },
+  {
+   "key": "visit.callback",
+   "default": "Request a callback",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.callback-success",
+   "default": "Callback requested.",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.cancel",
+   "default": "Cancel visit",
+   "file": "dashboards/VisitControls.tsx"
+  },
+  {
+   "key": "visit.change-date",
+   "default": "New date",
+   "file": "dashboards/VisitControls.tsx"
+  },
+  {
+   "key": "visit.change-end",
+   "default": "New end (IST)",
+   "file": "dashboards/VisitControls.tsx"
+  },
+  {
+   "key": "visit.change-start",
+   "default": "New start (IST)",
+   "file": "dashboards/VisitControls.tsx"
+  },
+  {
+   "key": "visit.confirm-exact",
+   "default": "Confirm requested time",
+   "file": "dashboards/VisitControls.tsx"
+  },
+  {
+   "key": "visit.current-terms",
+   "default": "Current asking terms",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "visit.date",
+   "default": "Visit date",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.decline",
+   "default": "Decline request",
+   "file": "dashboards/VisitControls.tsx"
+  },
+  {
+   "key": "visit.demo",
+   "default": "Demo request. No appointment was saved.",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.empty-history",
+   "default": "You have no enquiries or visits yet.",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "visit.end",
+   "default": "End time (IST)",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.last-change",
+   "default": "Last change",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "visit.my-enquiries",
+   "default": "My enquiries and visits",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "visit.note",
+   "default": "Notes or questions",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.original-terms",
+   "default": "Original asking terms",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "visit.reason",
+   "default": "Reason for decline or cancellation",
+   "file": "dashboards/VisitControls.tsx"
+  },
+  {
+   "key": "visit.release",
+   "default": "Requesting a new time releases the previous confirmation.",
+   "file": "dashboards/VisitControls.tsx"
+  },
+  {
+   "key": "visit.request-title",
+   "default": "Site visit or callback",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.retry",
+   "default": "Retry same request",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.revise",
+   "default": "Request a new time",
+   "file": "dashboards/VisitControls.tsx"
+  },
+  {
+   "key": "visit.saving",
+   "default": "Saving appointment…",
+   "file": "dashboards/VisitControls.tsx"
+  },
+  {
+   "key": "visit.sending",
+   "default": "Sending request…",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.share-contact",
+   "default": "Share my account phone with the listing owner or the agency teammate handling this request.",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.start",
+   "default": "Start time (IST)",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.submit",
+   "default": "Request a visit",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.track",
+   "default": "Track the request",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.type",
+   "default": "Request type",
+   "file": "components/VisitRequestForm.tsx"
+  },
+  {
+   "key": "visit.unlocked",
+   "default": "Contacts you unlocked",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "visit.waiting",
+   "default": "Visit requested. Waiting for confirmation.",
+   "file": "components/VisitRequestForm.tsx"
   }
  ],
  "sections": [

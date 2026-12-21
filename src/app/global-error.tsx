@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 
 // Renders when the root layout itself throws (e.g. getTheme() or getSeoGlobal() fails).
 // Must include <html> and <body> — it replaces the root layout entirely.
@@ -52,9 +53,9 @@ export default function GlobalError({
             <button className="btn-primary" onClick={retry}>
               Try again
             </button>
-            <a className="btn-secondary" href="/">
+            <Link className="btn-secondary" href="/" prefetch={false}>
               Back to homepage
-            </a>
+            </Link>
           </div>
         </div>
       </body>

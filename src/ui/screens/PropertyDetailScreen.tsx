@@ -1,38 +1,32 @@
 'use client';
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
 import { Listing, ScreenId } from '../types';
 import { useData } from '../data/DataProvider';
+import { VisitRequestForm } from '../components/VisitRequestForm';
+import { listingTransactionLabel, type EnquiryInput, type EnquiryResult } from '@/lib/marketplace';
+import { useHydrated } from '@/lib/use-hydrated';
 import { AbstractPlotVisual } from '../components/AbstractPlotVisual';
-import { CallbackCard, type CallbackDetails, ListingHighlights, ListingLocationMap, ListingSpecs, MobileActionBar } from '../components/ListingExtras';
-import { 
-  ShieldCheck, 
-  Lock, 
-  Unlock, 
-  MapPin, 
-  Share2, 
-  Bookmark, 
-  Calendar, 
-  ArrowRight, 
-  Sparkles, 
-  CheckCircle2, 
-  FileText, 
-  ChevronDown, 
-  ChevronUp, 
-  Phone, 
-  Mail, 
-  Check, 
-  TrendingUp, 
-  Compass, 
-  Car, 
-  Clock,
+import { ListingHighlights, ListingLocationMap, ListingSpecs, MobileActionBar } from '../components/ListingExtras';
+import {
+  ShieldCheck,
+  Lock,
+  Unlock,
+  MapPin,
+  Share2,
+  Bookmark,
+  ArrowRight,
+  Sparkles,
+  ChevronDown,
+  ChevronUp,
+  Phone,
+  Check,
+  TrendingUp,
   Layers,
   ArrowLeft,
   Camera,
   ChevronLeft,
   ChevronRight,
-  Maximize2
 } from 'lucide-react';
 
 interface PropertyDetailScreenProps {
@@ -46,8 +40,7 @@ interface PropertyDetailScreenProps {
   /** Real owner contact, only present after a successful server-side unlock. */
   contact?: { name: string; phone: string } | null;
   unlocking?: boolean;
-  /** Returns an error message, or null on success. */
-  onSubmitEnquiry?: (listing: Listing, message: string, visitDate: string) => Promise<string | null>;
+  onSubmitEnquiry?: (listing: Listing, input: EnquiryInput) => Promise<EnquiryResult>;
   savedIds: string[];
   onToggleSave: (id: string) => void;
 }
@@ -55,7 +48,6 @@ interface PropertyDetailScreenProps {
 export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
   slug,
   onNavigate,
-  onOpenAuth,
   isContactUnlocked,
   onUnlockContact,
   contact,
@@ -66,6 +58,7 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
   onToggleSave,
 }) => {
   const { listings: ALL_LISTINGS, features } = useData();
+  const hydrated = useHydrated();
   // Find current listing or fallback
   const listing = listingData ?? ALL_LISTINGS.find((p) => p.slug === slug) ?? ALL_LISTINGS[0];
 
@@ -84,35 +77,10 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
   // Expandable Trust items
   const [expandedDocId, setExpandedDocId] = useState<string | null>(listing.documents[0]?.id || null);
 
-  // Enquiry form state
-  const [enquiryName, setEnquiryName] = useState('');
-  const [enquiryCompany, setEnquiryCompany] = useState('');
-  const [enquiryPhone, setEnquiryPhone] = useState('');
-  const [enquiryMessage, setEnquiryMessage] = useState('Interested in scheduling a site visit and reviewing the ownership and land documents.');
-  const [siteVisitDate, setSiteVisitDate] = useState(() => new Date(Date.now() + 7 * 24 * 3600_000).toISOString().slice(0, 10));
-  const [siteVisitSlot, setSiteVisitSlot] = useState<'Morning (10 AM - 1 PM)' | 'Afternoon (2 PM - 5 PM)'>('Morning (10 AM - 1 PM)');
-  const [enquirySubmitted, setEnquirySubmitted] = useState(false);
-
+  const [requestType, setRequestType] = useState<EnquiryInput['type']>('visit');
   const isSaved = savedIds.includes(listing.id);
-
-  const [enquiryError, setEnquiryError] = useState('');
-  const [enquirySending, setEnquirySending] = useState(false);
-  const handleEnquirySubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setEnquiryError('');
-    if (!onSubmitEnquiry) return;
-    setEnquirySending(true);
-    const body = `${enquiryMessage}
-Slot: ${siteVisitSlot}${enquiryName ? `
-Name: ${enquiryName}` : ''}${enquiryCompany ? ` (${enquiryCompany})` : ''}${enquiryPhone ? `
-Phone: ${enquiryPhone}` : ''}`;
-    const err = await onSubmitEnquiry(listing, body, siteVisitDate);
-    setEnquirySending(false);
-    if (err) setEnquiryError(err); else setEnquirySubmitted(true);
-  };
-
   const goEnquire = (callback = false) => {
-    if (callback) setEnquiryMessage('Please call me back to discuss this listing.');
+    setRequestType(callback ? 'callback' : 'visit');
     document.getElementById('enquiry-schedule-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -120,20 +88,6 @@ Phone: ${enquiryPhone}` : ''}`;
   const similarListings = [...others.filter((p) => p.city === listing.city), ...others.filter((p) => p.city !== listing.city)].slice(0, 3);
   const [descOpen, setDescOpen] = useState(false);
   const citySlug = listing.city.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const sendCallback = async (d: CallbackDetails) => {
-    if (!onSubmitEnquiry) return 'Callback is not available right now.';
-    const lines = [
-      'Callback request',
-      `Name: ${d.name}`,
-      `Phone: ${d.phone}`,
-      d.email && `Email: ${d.email}`,
-      d.area && `Area required: ${d.area} ${d.areaUnit}`,
-      d.timeline && `Move-in timeline: ${d.timeline}`,
-      d.requirements && `Requirements: ${d.requirements}`,
-    ].filter(Boolean);
-    return onSubmitEnquiry(listing, lines.join('\n'), new Date().toISOString().slice(0, 10));
-  };
-
   return (
     <div id="property-detail-page" className="min-h-screen bg-ivory text-graphite pb-24">
       
@@ -157,7 +111,8 @@ Phone: ${enquiryPhone}` : ''}`;
           <div className="flex items-center gap-2">
             <button
               onClick={() => onToggleSave(listing.id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-sm border text-xs font-semibold cursor-pointer transition-colors ${
+              disabled={!hydrated}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-sm border text-xs font-semibold cursor-pointer transition-colors disabled:opacity-60 ${
                 isSaved 
                   ? 'paint-graphite text-ivory border-graphite' 
                   : 'bg-white text-graphite border-line hover:border-graphite'
@@ -445,7 +400,7 @@ Phone: ${enquiryPhone}` : ''}`;
             {/* Price */}
             <div className="pt-2 sm:pt-0 sm:px-4 first:pl-0">
               <span className="text-[11px] uppercase font-bold text-stone font-tabular tracking-wider block">
-                {listing.listingType === 'Lease' ? 'Lease Rental' : 'Total Price'}
+                {listingTransactionLabel(listing.listingType)} asking terms
               </span>
               <div className="text-2xl font-black text-graphite font-tabular mt-0.5">
                 {listing.priceDisplay}
@@ -716,7 +671,7 @@ Phone: ${enquiryPhone}` : ''}`;
 
           {/* RIGHT COLUMN: Contact Section & Enquiry Form */}
           <div className="space-y-6">
-            <CallbackCard onSubmit={sendCallback} />
+            <button type="button" onClick={() => goEnquire(true)} className="w-full rounded-sm border border-line px-4 py-3 text-sm font-semibold text-clay">Request a callback</button>
 
             {/* 5. CONTACT SECTION (Masked vs Unlocked) */}
             <div 
@@ -801,103 +756,7 @@ Phone: ${enquiryPhone}` : ''}`;
               )}
             </div>
 
-            {/* 6. ENQUIRY & SCHEDULE SITE VISIT FORM */}
-            <div 
-              id="enquiry-schedule-form"
-              className="bg-white rounded-md border border-line p-6 shadow-xs"
-            >
-              <div className="pb-3 border-b border-line">
-                <h3 className="font-serif-headline text-lg font-bold text-graphite">
-                  Schedule a Site Visit
-                </h3>
-                <p className="text-xs text-stone">
-                  Walk the plot with the owner before you decide
-                </p>
-              </div>
-
-              <AnimatePresence mode="wait">
-              {enquirySubmitted ? (
-                <motion.div
-                  key="success"
-                  initial={{ opacity: 0, y: 16, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  transition={{ type: 'spring', duration: 0.45, bounce: 0.15 }}
-                  className="py-6 text-center space-y-3"
-                >
-                  <div className="w-10 h-10 rounded-full paint-moss text-ivory flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-6 h-6" />
-                  </div>
-                  <h4 className="font-serif-headline text-base font-bold text-graphite">
-                    Site Inspection Request Confirmed
-                  </h4>
-                  <p className="text-xs text-stone leading-relaxed">
-                    Our surveyor has reserved <strong>{siteVisitDate}</strong> ({siteVisitSlot}). You will receive confirmation on your registered phone.
-                  </p>
-                  <button
-                    onClick={() => setEnquirySubmitted(false)}
-                    className="text-xs text-clay underline font-semibold cursor-pointer"
-                  >
-                    Modify Request
-                  </button>
-                </motion.div>
-              ) : (
-                <form onSubmit={handleEnquirySubmit} className="mt-4 space-y-3 text-xs">
-                  <button type="button" onClick={() => setEnquiryMessage('Please call me back to discuss this listing.')} className="w-full rounded-sm border border-line py-2 text-xs font-semibold text-clay hover:border-clay">
-                    Request a callback instead
-                  </button>
-                  <div>
-                    <label className="block font-semibold text-graphite mb-1">
-                      Preferred Inspection Date
-                    </label>
-                    <input
-                      type="date"
-                      value={siteVisitDate}
-                      onChange={(e) => setSiteVisitDate(e.target.value)}
-                      className="w-full bg-ivory text-xs font-tabular text-graphite p-2 rounded-sm border border-line focus:outline-none focus:border-graphite"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold text-graphite mb-1">
-                      Inspection Time Slot
-                    </label>
-                    <select
-                      value={siteVisitSlot}
-                      onChange={(e) => setSiteVisitSlot(e.target.value as any)}
-                      className="w-full bg-ivory text-xs font-tabular text-graphite p-2 rounded-sm border border-line focus:outline-none focus:border-graphite"
-                    >
-                      <option value="Morning (10 AM - 1 PM)">Morning (10:00 AM - 1:00 PM)</option>
-                      <option value="Afternoon (2 PM - 5 PM)">Afternoon (2:00 PM - 5:00 PM)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold text-graphite mb-1">
-                      Notes or questions
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={enquiryMessage}
-                      onChange={(e) => setEnquiryMessage(e.target.value)}
-                      className="w-full bg-ivory text-xs text-graphite p-2 rounded-sm border border-line focus:outline-none focus:border-graphite"
-                    />
-                  </div>
-
-                  <button
-                    id="submit-enquiry-btn"
-                    type="submit"
-                    className="w-full paint-clay hover:bg-clay-dark text-ivory py-2.5 rounded-sm font-semibold uppercase tracking-wider text-xs transition-colors cursor-pointer shadow-xs"
-                  >
-                    {enquirySending ? 'Sending…' : 'Confirm Inspection Schedule'}
-                  </button>
-                  {enquiryError && <p className="text-clay text-xs font-semibold" role="alert">{enquiryError}</p>}
-                </form>
-              )}
-              </AnimatePresence>
-            </div>
-
+            <VisitRequestForm listing={listing} type={requestType} setType={setRequestType} submit={onSubmitEnquiry} />
           </div>
 
         </div>

@@ -13,20 +13,10 @@ export const LAUNCH_CITIES: CityRow[] = [
 /** Cities the site offers (search, post form, city pages, sitemap). Pass includeInactive for the admin screen. */
 export async function getCities(includeInactive = false): Promise<CityRow[]> {
   if (!isSupabaseConfigured) return LAUNCH_CITIES;
-  try {
-    const sb = createPublicClient();
-    const { data, error } = await sb.from("cities").select("slug,name,state,active,sort_order").order("sort_order").order("name");
-    if (!error && data) {
-      const rows = data as CityRow[];
-      return includeInactive ? rows : rows.filter((c) => c.active);
-    }
-    // 0003 not applied yet (no "active" column): offer only the launch cities that exist
-    const { data: plain } = await sb.from("cities").select("slug,name,state");
-    const known = (plain ?? []).filter((c) => LAUNCH_CITIES.some((l) => l.slug === c.slug));
-    return known.length ? LAUNCH_CITIES.filter((l) => known.some((k) => k.slug === l.slug)) : LAUNCH_CITIES;
-  } catch {
-    return LAUNCH_CITIES;
-  }
+  const { data, error } = await createPublicClient().from("cities")
+    .select("slug,name,state,active,sort_order").order("sort_order").order("name");
+  if (error) throw new Error("Could not load marketplace cities.");
+  return includeInactive ? data : data.filter((c) => c.active);
 }
 
 export const cityMatches = (listingCity: string, cityName: string) =>

@@ -1,7 +1,7 @@
 'use client';
-import React, { useState, useTransition } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { markListingSold } from '@/app/(app)/actions';
+import { CloseListingButton, closureLabel } from './CloseListingButton';
 import type { SellerListing } from '@/lib/db/dashboards';
 import type { Lead } from '@/lib/db/contacts';
 import { slaStatus } from '@/lib/sla';
@@ -66,13 +66,7 @@ function Quality({ l }: { l: SellerListing }) {
 }
 
 function ListingCard({ l }: { l: SellerListing }) {
-  const [pending, start] = useTransition();
-  const [sold, setSold] = useState(false);
-  const status = sold ? 'sold' : l.statusRaw;
-  const markSold = () => {
-    if (!window.confirm('Mark this listing as sold? It will be hidden from buyers.')) return;
-    start(async () => { const r = await markListingSold(l.id); if (r.ok) setSold(true); });
-  };
+  const status = l.statusRaw;
   return (
     <article className={card}>
       <div className="flex flex-col gap-4 sm:flex-row">
@@ -82,12 +76,12 @@ function ListingCard({ l }: { l: SellerListing }) {
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`${chip} ${STATUS_CHIP[status] ?? 'bg-sand'}`}>{STATUS_LABEL[status] ?? status}</span>
+            <span className={`${chip} ${STATUS_CHIP[status] ?? 'bg-sand'}`}>{status === 'sold' ? closureLabel(l) : STATUS_LABEL[status] ?? status}</span>
             <span className="text-xs text-stone">{l.city} · {l.priceDisplay}</span>
           </div>
           <h4 className="font-serif-headline mt-1 text-lg font-bold leading-snug">{l.title}</h4>
           <p className="mt-1 text-sm text-stone">
-            {STATUS_HELP[status] ?? ''}
+            {status === 'sold' ? 'This listing is closed and hidden from buyers.' : STATUS_HELP[status] ?? ''}
             {status === 'pending' && (() => {
               const sla = slaStatus(l.createdAt);
               return sla.overdue
@@ -101,7 +95,7 @@ function ListingCard({ l }: { l: SellerListing }) {
           <div className="mt-3 flex flex-wrap gap-2">
             {status === 'live' && <Link href={`/listing/${l.slug}`} target="_blank" className="paint-graphite rounded-sm px-3 py-2 text-xs font-bold text-ivory">View live ↗</Link>}
             {status !== 'sold' && <Link href={`/dashboard/edit/${l.id}`} className="rounded-sm border border-line px-3 py-2 text-xs font-bold text-graphite hover:border-graphite">Edit</Link>}
-            {status === 'live' && <button onClick={markSold} disabled={pending} className="rounded-sm border border-line px-3 py-2 text-xs font-bold text-graphite hover:border-graphite disabled:opacity-50">{pending ? 'Saving…' : 'Mark as sold'}</button>}
+            {status === 'live' && <CloseListingButton listing={l} />}
             {status === 'rejected' && <Link href={`/dashboard/edit/${l.id}`} className="paint-clay rounded-sm px-3 py-2 text-xs font-bold text-ivory">Fix and resubmit</Link>}
           </div>
         </div>

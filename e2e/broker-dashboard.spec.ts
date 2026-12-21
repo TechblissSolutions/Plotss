@@ -53,7 +53,8 @@ test.describe('broker dashboard — cross-tenant isolation (live tier)', () => {
     await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
 
     await page.goto(`/dashboard/edit/${clientBListing.id}`);
-    await expect(page.getByText(/this page could not be found/i).or(page.getByRole('heading', { name: /404/ }))).toBeVisible();
+    await expect(page.getByRole('heading', { name: '404', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
 
     await ctx.close();
   });
@@ -85,12 +86,11 @@ test.describe('broker dashboard — cross-tenant isolation (live tier)', () => {
     // check` clause requires is_broker_staff_for(broker_id) to be true for the row being modified.
     const { data: updated, error: updateErr } = await client
       .from('properties')
-      .update({ tagline: 'hijacked by broker-a' })
+      .update({ tagline: 'Phase 0A synthetic write check' })
       .eq('id', clientBListing.id)
       .select('id');
-    // RLS silently filters rows the policy doesn't allow rather than raising an error, so a successful
-    // no-op update (0 rows affected) is the expected, correct outcome — not an update error.
-    expect(updateErr).toBeNull();
+    // Listing edits go through the authorized app action. Direct updates lack API privileges.
+    expect(updateErr?.code).toBe('42501');
     expect(updated ?? []).toHaveLength(0);
 
     await client.auth.signOut();

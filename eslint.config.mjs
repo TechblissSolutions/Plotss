@@ -11,9 +11,16 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    "scripts/clerk-check/.next/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    ".claude/worktrees/**",
+    "test-results/**",
+    "playwright-report/**",
+    "blob-report/**",
+    "e2e/.auth/**",
+    ".supabase-local/**",
   ]),
 ]);
 

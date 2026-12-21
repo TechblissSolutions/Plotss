@@ -8,7 +8,7 @@ export const metadata = { title: "System Health — Admin" };
 
 async function checkSupabase(): Promise<{ ok: boolean; latencyMs: number }> {
   const t0 = Date.now();
-  const ok = await isDbReady();
+  const ok = await isDbReady().catch(() => false);
   return { ok, latencyMs: Date.now() - t0 };
 }
 
@@ -22,7 +22,7 @@ export default async function SystemHealthPage() {
       name: "Database",
       desc: "Supabase Postgres connection via service client",
       ok: db.ok,
-      detail: db.ok ? `Responded in ${db.latencyMs}ms` : "Could not reach database — check SUPABASE_SERVICE_KEY",
+      detail: db.ok ? `Responded in ${db.latencyMs}ms` : "Check Supabase connectivity and the Phase 0A migration.",
     },
     {
       name: "AI provider",

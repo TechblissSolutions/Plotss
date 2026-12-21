@@ -19,6 +19,9 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE() {
+  if (isSupabaseConfigured || process.env.NODE_ENV === "production") {
+    return NextResponse.json({ error: "disabled" }, { status: 404 });
+  }
   const res = NextResponse.json({ ok: true });
   res.cookies.delete(DEV_COOKIE);
   return res;

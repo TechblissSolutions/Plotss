@@ -16,12 +16,13 @@
 import { NextRequest } from "next/server";
 import { createSessionClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
+import { clerkRuntime } from "@/lib/identity/runtime";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   // Hard gate: never expose in production
-  if (process.env.NODE_ENV !== "development") {
+  if (process.env.NODE_ENV !== "development" || clerkRuntime()) {
     return new Response("Not found", { status: 404 });
   }
 

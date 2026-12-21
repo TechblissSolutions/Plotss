@@ -1,3 +1,5 @@
+import type { AskingTerms } from "@/lib/marketplace";
+
 export type ListingCategory = 'Industrial' | 'Commercial' | 'Residential' | 'Warehousing';
 export type ListingType = 'Buy' | 'Lease' | 'Rent';
 export type ZoneType = 
@@ -30,10 +32,12 @@ export interface Listing {
   price: number; // In Rupees
   priceDisplay: string; // e.g. "₹ 4.80 Cr"
   pricePerUnit: string; // e.g. "₹ 1.60 Cr / Acre"
+  askingTerms?: AskingTerms;
   area: number; // numeric value
   areaUnit: 'Acres' | 'Sq.Ft' | 'Guntas';
   areaDisplay: string; // e.g. "3.00 Acres (1,30,680 sq.ft)"
   city: string;
+  cityName?: string;
   microMarket: string;
   state: string;
   roadWidth: string; // e.g. "30m 4-Lane Industrial Corridor"

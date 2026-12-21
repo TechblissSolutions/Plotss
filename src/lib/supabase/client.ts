@@ -1,11 +1,15 @@
 import { createBrowserClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+import { publicSupabaseConfig } from "./public-config";
 
-// Accept both the new "publishable" key name and the legacy "anon" name.
-const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+export function supabaseBrowser() {
+  if (!publicSupabaseConfig) throw new Error("Supabase is not configured.");
+  return createBrowserClient(publicSupabaseConfig.url, publicSupabaseConfig.key);
+}
 
-export const supabaseBrowser = () =>
-  createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, KEY!);
+export const isSupabaseBrowserConfigured = Boolean(publicSupabaseConfig);
 
-export const isSupabaseBrowserConfigured = Boolean(
-  process.env.NEXT_PUBLIC_SUPABASE_URL && KEY,
-);
+export function supabaseBrowserForToken(accessToken: () => Promise<string | null>) {
+  if (!publicSupabaseConfig) throw new Error("Supabase is not configured.");
+  return createClient(publicSupabaseConfig.url, publicSupabaseConfig.key, { accessToken });
+}

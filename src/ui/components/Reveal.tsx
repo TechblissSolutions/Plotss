@@ -1,5 +1,6 @@
 'use client';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
 import React from 'react';
 
 /** Scroll-triggered fade/slide-up wrapper — fires once, respects prefers-reduced-motion explicitly. */

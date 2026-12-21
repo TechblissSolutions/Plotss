@@ -1,26 +1,28 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { LIVE_ENABLED, type LiveSeed } from './support/live-db';
+import { LIVE_ENABLED, liveServiceClient, type LiveSeed } from './support/live-db';
 
 test.describe('admin panel — structure (demo mode)', () => {
+  test.skip(LIVE_ENABLED, 'Demo account fixture.');
   test.use({ storageState: path.join(__dirname, '.auth', 'admin.json') });
 
-  test('approval queue, clients and users pages load with their empty states', async ({ page }) => {
-    // adminListings()/adminClients()/adminUsers() all return [] when isDbReady() is false (see
-    // lib/db/admin.ts), so an empty list here is the correct demo-mode behaviour, not a broken page.
-    await page.goto('/admin/listings');
-    await expect(page.getByRole('heading', { name: 'Approval queue' })).toBeVisible();
-    await expect(page.getByText('You are all caught up.')).toBeVisible();
-
-    await page.goto('/admin/clients');
-    // "Clients" (page h1) and "Clients (0)" (card h2) both match a loose name filter — be exact.
-    await expect(page.getByRole('heading', { name: 'Clients', exact: true })).toBeVisible();
-    await expect(page.getByText('No clients yet')).toBeVisible();
-
-    await page.goto('/admin/users');
-    await expect(page.getByRole('heading', { name: 'Users & brokers' })).toBeVisible();
+  test.beforeEach(async ({ context, baseURL }) => {
+    if (!baseURL) throw new Error('The demo fixture requires a local app.');
+    const origin = new URL(baseURL).origin;
+    await context.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   });
+  for (const [path, heading, empty] of [
+    ['/admin/listings', 'Approval queue', 'You are all caught up.'],
+    ['/admin/clients', 'Clients', 'No clients yet'],
+    ['/admin/users', 'People & Accounts', 'No people found'],
+  ]) {
+    test(`${heading} loads its empty state`, async ({ page }) => {
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+      await expect(page.getByText(empty)).toBeVisible();
+    });
+  }
 
   // NOTE: there is deliberately no "non-admin is redirected away from /admin" test in this demo-mode
   // block. lib/auth.ts's requireAdmin() reads: `if (!isSupabaseConfigured) { if (NODE_ENV === "production")
@@ -55,28 +57,19 @@ test.describe('admin panel — real actions (live tier)', () => {
   });
 
   test('approve the seeded pending listing, then reject a fresh one', async ({ page }) => {
-    const pending = seed.properties.find((p) => p.status === 'pending')!;
+    const pending = seed.properties.find((p) => p.status === 'pending' && !p.slug.includes('-seller-') && !p.slug.includes('-reject-'))!;
+    const rejected = seed.properties.find((p) => p.slug.includes('-reject-'))!;
+    const card = (id: string) => page.locator('section:visible').filter({ has: page.locator(`input[name="id"][value="${id}"]`) });
     await page.goto('/admin/listings?status=pending');
-    const row = page.locator('section').filter({ hasText: pending.slug.split('-').slice(0, -1).join('-') }).first();
-    // The card shows the listing's title, not its slug — fall back to matching by our test prefix if the
-    // exact title text isn't found (title includes a timestamp-free slug segment we control).
-    const targetRow = (await row.count()) ? row : page.locator('section').filter({ hasText: 'e2e-plotss-test pending plot' }).first();
-    await expect(targetRow).toBeVisible();
-    await targetRow.getByRole('button', { name: 'Publish' }).click();
-
+    await card(pending.id).getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(card(pending.id)).toHaveCount(0);
+    await card(rejected.id).getByRole('button', { name: 'Reject', exact: true }).click();
+    await expect(card(rejected.id)).toHaveCount(0);
+    const store = liveServiceClient();
+    const { data } = await store.from('properties').select('id,status').in('id', [pending.id, rejected.id]);
+    expect(data).toEqual(expect.arrayContaining([{ id: pending.id, status: 'live' }, { id: rejected.id, status: 'rejected' }]));
     await page.goto(`/listing/${pending.slug}`);
-    await expect(page).toHaveURL(new RegExp(pending.slug)); // now live and publicly reachable
-
-    // Reject path: put it back to pending first is not exposed in the UI once live, so this half of the
-    // scenario ("reject a pending property") is exercised by not-yet-approving one of the two client
-    // listings instead — but both client listings were seeded 'live' to keep the broker-isolation test
-    // simple. This is a coverage gap worth calling out: there is no fixture listing left in 'pending' to
-    // demonstrate the Reject button once Publish above has been exercised. Flagging rather than reusing a
-    // row in a way that would misrepresent what was actually tested.
-    test.info().annotations.push({
-      type: 'coverage-gap',
-      description: 'Reject was not exercised end-to-end — only one pending fixture existed and it was used for the Publish assertion. Seed a second pending listing to cover Reject independently.',
-    });
+    await expect(page.locator('#property-detail-page:visible')).toHaveCount(1);
   });
 
   test('suspending a client hides its listing from public search, reactivating restores it', async ({ page }) => {
@@ -84,7 +77,7 @@ test.describe('admin panel — real actions (live tier)', () => {
     const clientAListing = seed.properties.find((p) => p.brokerId === clientA.id)!;
 
     await page.goto(`/listing/${clientAListing.slug}`);
-    await expect(page.locator('#property-detail-page')).toBeVisible();
+    await expect(page.locator('#property-detail-page:visible')).toHaveCount(1);
 
     await page.goto('/admin/clients');
     const row = page.locator('tr').filter({ hasText: 'E2E Client A' });
@@ -103,21 +96,20 @@ test.describe('admin panel — real actions (live tier)', () => {
     await expect(row.getByText('Active')).toBeVisible();
   });
 
-  test('assigning a user to a client shows up on the Users page', async ({ page }) => {
+  test('granting and revoking agency staff uses the canonical account capability', async ({ page }) => {
     const buyer = seed.users.find((u) => u.key === 'buyer')!;
     const clientB = seed.clients.find((c) => c.key === 'client-b')!;
 
-    await page.goto('/admin/users');
-    const row = page.locator('tr').filter({ hasText: buyer.email });
-    await row.locator('select[name="role"]').selectOption('broker');
-    await row.locator('select[name="brokerId"]').selectOption(clientB.id);
-    await row.getByRole('button', { name: 'Save' }).click();
-
-    await page.reload();
-    const updatedRow = page.locator('tr').filter({ hasText: buyer.email });
-    await expect(updatedRow.getByText('broker')).toBeVisible();
-    // Users page shows the client's `name` field (its contact-name column), not `firm_name` — see
-    // admin/users/page.tsx: `clients.find((c) => c.id === u.brokerId)?.name`.
-    await expect(updatedRow.getByText(clientB.name)).toBeVisible();
+    await page.goto(`/admin/users/${buyer.id}`);
+    const agency = page.locator('form').filter({ has: page.locator('input[name="capability"][value="is_broker_staff"]') });
+    await agency.locator('select[name="brokerId"]').selectOption(clientB.id);
+    await agency.getByRole('button', { name: 'Grant', exact: true }).click();
+    await expect(page.getByText(clientB.name, { exact: true })).toBeVisible();
+    const store = liveServiceClient();
+    const membership = () => store.from('account_capabilities').select('is_broker_staff,broker_id,can_buy').eq('user_id', buyer.id).single();
+    expect((await membership()).data).toEqual({ is_broker_staff: true, broker_id: clientB.id, can_buy: true });
+    await agency.getByRole('button', { name: 'Revoke', exact: true }).click();
+    await expect(agency.getByRole('button', { name: 'Grant', exact: true })).toBeVisible();
+    expect((await membership()).data).toEqual({ is_broker_staff: false, broker_id: null, can_buy: true });
   });
 });

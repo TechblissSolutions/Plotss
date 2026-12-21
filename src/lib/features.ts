@@ -6,7 +6,6 @@ import type { Features } from "./features-shared";
 import { DEFAULT_FEATURES, cleanFeatures } from "./features-shared";
 
 async function read(): Promise<Features> {
-  if (!isSupabaseConfigured) return DEFAULT_FEATURES;
   try {
     const { data } = await createPublicClient().from("site_settings").select("value").eq("key", "features").maybeSingle();
     return cleanFeatures(data?.value);
@@ -15,8 +14,13 @@ async function read(): Promise<Features> {
   }
 }
 
-/** Launch switches controlled by the super admin (Admin > Settings). Cached; refreshed when saved. */
-export const getFeatures = unstable_cache(read, ["site-features"], { tags: ["features"], revalidate: 300 });
+const readCached = unstable_cache(read, ["site-features"], { tags: ["features"], revalidate: 300 });
+
+/** Launch switches controlled by the super admin (Admin > Settings). */
+export async function getFeatures(): Promise<Features> {
+  if (!isSupabaseConfigured) return DEFAULT_FEATURES;
+  return (await readCached()) ?? DEFAULT_FEATURES;
+}
 
 export async function writeFeatures(input: unknown): Promise<Features> {
   const f = cleanFeatures(input);

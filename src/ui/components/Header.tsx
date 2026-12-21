@@ -6,19 +6,11 @@ import Link from 'next/link';
 import Image from 'next/image';
 import React from 'react';
 import { ScreenId, UserRole } from '../types';
-import { 
-  Building2, 
-  MapPin, 
-  PlusCircle, 
-  User, 
-  ShieldCheck, 
-  Smartphone, 
-  Monitor, 
-  Menu, 
+import {
+  PlusCircle,
+  User,
+  Menu,
   X,
-  ChevronDown,
-  Sparkles,
-  Layers
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -38,29 +30,12 @@ export const Header: React.FC<HeaderProps> = ({
   currentScreen,
   onNavigate,
   userRole,
-  onChangeRole,
   isLoggedIn,
-  onOpenAuth,
   onLogout,
-  isMobileView,
-  onToggleMobileView,
   savedCount,
 }) => {
   const { features } = useData();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
-  const [screensDropdownOpen, setScreensDropdownOpen] = React.useState(false);
-
-  const screens: { id: ScreenId; label: string; number: number }[] = [
-    { id: 'home', label: '1. Homepage', number: 1 },
-    { id: 'search', label: '2. Search Results', number: 2 },
-    { id: 'property_detail', label: '3. Property Detail', number: 3 },
-    { id: 'post_property', label: '5. Post Listing Flow', number: 5 },
-    { id: 'buyer_dashboard', label: '6a. Buyer Dashboard', number: 6 },
-    { id: 'seller_dashboard', label: '6b. Seller Dashboard', number: 6 },
-    { id: 'broker_dashboard', label: '6c. Broker Dashboard', number: 6 },
-    { id: 'admin_panel', label: '7. Admin Panel', number: 7 },
-    { id: 'broker_profile', label: '8. Broker Profile', number: 8 },
-  ];
 
   return (
     <>

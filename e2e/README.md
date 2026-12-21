@@ -1,7 +1,6 @@
 # PLOTSS E2E tests
 
-Two tiers, because PLOTSS only has one Supabase project today (production — see `.env`), and RLS/multi-tenant
-behaviour can only be proven against a real Postgres database.
+Demo browser tests exercise the app with synthetic fixtures. Use the guarded Phase 0A stack for database checks.
 
 ## Default tier — no secrets, runs everywhere
 
@@ -19,48 +18,11 @@ Supabase env vars blanked out, which puts the app in **demo mode**:
 This tier is what runs in CI on every push/PR (`.github/workflows/playwright.yml`, the `test` job) and
 never touches any real database.
 
-## Live tier — opt-in, needs a real (non-production) Supabase project
+## Database checks
 
-Some things are impossible to test without a real database:
+Run `npm run supabase:local -- test` after the two fresh replays in the [local setup guide](../supabase/README.md). It checks database role assertions using transactional fixtures in the owned local container. The desktop/mobile demo command is `npm run test:e2e -- phase0a-smoke.spec.ts --project=chromium`.
 
-- **Cross-tenant RLS isolation** (`broker-dashboard.spec.ts`) — RLS is a Postgres feature.
-- **Real listing lifecycle** (`seller-dashboard.spec.ts`'s live block, `admin-panel.spec.ts`'s live block) —
-  `submitListingAction`/`adminListings`/etc. are all `isDbReady()`-gated.
-- **Real email/password auth** (`auth.spec.ts`'s live block) — the email/password and Google buttons only
-  render once Supabase is actually configured.
-
-Run with:
-
-```
-E2E_RUN_LIVE=true E2E_CONFIRM_NOT_PRODUCTION=true npx playwright test
-```
-
-Both env vars are required — `E2E_CONFIRM_NOT_PRODUCTION` is a deliberate speed bump (see
-`e2e/support/live-db.ts`) against accidentally pointing this at production. **Set it to `true` only once
-you've confirmed** `E2E_SUPABASE_URL`/`E2E_SUPABASE_SERVICE_ROLE_KEY` (or their fallbacks,
-`NEXT_PUBLIC_SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`) point at a **separate, disposable** Supabase
-project — ideally its own free-tier project with the same migrations applied, not the one PLOTSS actually
-launches on.
-
-What it does:
-
-1. `e2e/global-setup.ts` seeds, via the service role: two client businesses (`broker_profiles`), one
-   buyer/seller/admin test user and two broker staff users (one per client), and a handful of listings —
-   all prefixed `e2e-plotss-test` so they're identifiable and disposable. It then signs each user in
-   through the *real* login form and saves `e2e/.auth/live-{key}.json`.
-2. Specs run against that seeded data.
-3. `e2e/global-teardown.ts` deletes every seeded row and every seeded auth user (which cascades their
-   `profiles` row) regardless of pass/fail.
-
-If you interrupt a live run before teardown, look for `broker_profiles`/`auth.users` rows named
-`e2e-plotss-test-*` and remove them by hand.
-
-### CI
-
-`.github/workflows/playwright.yml` has a `test-live` job, commented out, that runs this tier against repo
-secrets (`E2E_SUPABASE_URL`, `E2E_SUPABASE_SERVICE_ROLE_KEY`, `E2E_SUPABASE_ANON_KEY`). Uncomment it only
-after creating a dedicated staging Supabase project and adding those secrets — do not point it at
-PLOTSS's production project/URL.
+Run `npm run supabase:local -- browser` for the Phase 0A database browser suite. It needs the owned project marker, local Docker endpoint, verified Postgres and API ports, and the matching app and fixture configuration passed by the wrapper. It runs `phase0a-database.spec.ts` with real local Auth, Storage and API requests. The older live scenarios remain outside this command. CI runs the demo suite.
 
 ## Known gaps, found while writing these specs (not test bugs — product gaps)
 

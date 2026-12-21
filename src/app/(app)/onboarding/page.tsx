@@ -56,8 +56,9 @@ export default async function OnboardingPage() {
             <form
               action={async () => {
                 "use server";
+                const result = await selfAddCapabilityAction("can_sell");
+                if (!result.ok) throw new Error("Could not enable seller access. Please try again.");
                 await markOnboardedAction();
-                await selfAddCapabilityAction("can_sell");
                 redirect("/post-listing");
               }}
             >

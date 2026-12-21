@@ -1,0 +1,4 @@
+# Appended by the guarded Phase 0B.2 local launcher.
+[auth.third_party.clerk]
+enabled = true
+domain = "__PLOTSS_CLERK_DOMAIN__"

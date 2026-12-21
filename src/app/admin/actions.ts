@@ -72,7 +72,8 @@ export async function adminGrantCapabilityAction(f: FormData): Promise<void> {
   const brokerId = s(f, "brokerId", 64) || undefined;
   if (!["can_sell", "is_broker_staff"].includes(capability)) return;
   const { addCapabilityAction } = await import("@/app/(app)/actions");
-  await addCapabilityAction(userId, capability, brokerId);
+  const result = await addCapabilityAction(userId, capability, brokerId);
+  if (!result.ok) throw new Error(result.error);
   const session = await getSession();
   if (session) await logAdminAction(session.id, "grant_capability", "capability", undefined, { userId, capability, brokerId });
   bust(); revalidatePath("/admin/users");
@@ -83,7 +84,8 @@ export async function adminRevokeCapabilityAction(f: FormData): Promise<void> {
   const capability = s(f, "capability", 32) as "can_sell" | "is_broker_staff";
   if (!["can_sell", "is_broker_staff"].includes(capability)) return;
   const { removeCapabilityAction } = await import("@/app/(app)/actions");
-  await removeCapabilityAction(userId, capability);
+  const result = await removeCapabilityAction(userId, capability);
+  if (!result.ok) throw new Error(result.error);
   const session = await getSession();
   if (session) await logAdminAction(session.id, "revoke_capability", "capability", undefined, { userId, capability });
   bust(); revalidatePath("/admin/users");

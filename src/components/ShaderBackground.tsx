@@ -29,8 +29,8 @@ export function ShaderBackground({
       src={src}
       aria-hidden="true"
       tabIndex={-1}
-      className={`pointer-events-none select-none ${className}`}
-      style={{ opacity, border: 'none', display: 'block' }}
+      className={`pointer-events-none select-none block motion-reduce:hidden ${className}`}
+      style={{ opacity, border: 'none' }}
       sandbox="allow-scripts"
       loading="lazy"
       title=""

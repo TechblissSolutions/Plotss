@@ -1,7 +1,9 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { getSession } from "@/lib/session";
+import { normalizeUuid } from "@/lib/identity/contract";
+import { createSessionClient } from "@/lib/supabase/server";
 import { suspendUser, reactivateUser, updateUserCapability, type CapabilityKey } from "@/lib/db/admin";
 
 function s(f: FormData, k: string, max = 256): string {
@@ -16,6 +18,7 @@ export async function suspendUserAction(f: FormData): Promise<void> {
   const session = await getSession();
   if (!session || userId === session.id) return;
   await suspendUser(session.id, userId, reason);
+  updateTag("site-data");
   revalidatePath("/admin/users");
   revalidatePath(`/admin/users/${userId}`);
 }
@@ -27,6 +30,7 @@ export async function reactivateUserAction(f: FormData): Promise<void> {
   const session = await getSession();
   if (!session) return;
   await reactivateUser(session.id, userId);
+  updateTag("site-data");
   revalidatePath("/admin/users");
   revalidatePath(`/admin/users/${userId}`);
 }
@@ -63,4 +67,17 @@ export async function reassignBrokerAction(f: FormData): Promise<void> {
   }
   revalidatePath("/admin/users");
   revalidatePath(`/admin/users/${userId}`);
+}
+
+export async function setAgencyOwnerAction(form: FormData) {
+  await requireAdmin();
+  const agency = normalizeUuid(form.get("agency"));
+  const successor = normalizeUuid(form.get("successor"));
+  if (!agency || !successor) return;
+  const client = await createSessionClient();
+  const { error } = await client.rpc("agency_set_owner", { agency, successor });
+  if (error) throw new Error("The new owner must have an active membership in this agency.");
+  revalidatePath("/admin/users");
+  revalidatePath(`/admin/users/${successor}`);
+  revalidatePath("/dashboard/broker");
 }

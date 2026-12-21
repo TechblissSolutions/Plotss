@@ -47,6 +47,9 @@ export type Session = {
   phone?: string;
   /** Source of truth is account_capabilities.broker_id during transition. */
   brokerId?: string;
+  agencyOwner?: boolean;
+  agencyInventory?: boolean;
+  agencyPermissions?: boolean;
   // Capability flags — derived from account_capabilities table
   canBuy: boolean;
   canSell: boolean;

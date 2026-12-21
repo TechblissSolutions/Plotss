@@ -1,0 +1,25 @@
+import { defineConfig, devices } from '@playwright/test';
+import { agencyPhase, appPort, assertSafeToRunLive } from './e2e/support/live-db';
+
+const origin = `http://localhost:${appPort}`;
+if (process.env.PLOTSS_AUTH_PROVIDER !== 'clerk' || process.env.PLOTSS_LOCAL_CLERK_ORIGIN !== origin ||
+    !['phase0b2', 'phase0c', 'phase0d'].includes(process.env.PLOTSS_LOCAL_DB_PHASE ?? '') || process.env.E2E_RUN_LIVE !== 'true') {
+  throw new Error('Start the real Clerk suite through supabase:local -- clerk-browser.');
+}
+assertSafeToRunLive();
+
+export default defineConfig({
+  testDir: './scripts/clerk-check/tests',
+  testMatch: agencyPhase ? 'phase0c-clerk.spec.ts' : 'plotss-local.spec.ts',
+  workers: 1,
+  retries: 0,
+  timeout: 100_000,
+  reporter: 'line',
+  use: { ...devices['Desktop Chrome'], baseURL: origin, trace: 'off' },
+  webServer: {
+    command: `node node_modules/next/dist/bin/next dev --webpack --hostname localhost --port ${appPort}`,
+    url: origin,
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});

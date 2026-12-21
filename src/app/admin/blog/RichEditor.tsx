@@ -22,6 +22,34 @@ interface Props {
   placeholder?: string;
 }
 
+const ToolBtn = ({
+  onClick,
+  active,
+  disabled,
+  title,
+  children,
+}: {
+  onClick: () => void;
+  active?: boolean;
+  disabled?: boolean;
+  title: string;
+  children: React.ReactNode;
+}) => (
+  <button
+    type="button"
+    title={title}
+    disabled={disabled}
+    onClick={onClick}
+    className={`grid h-7 w-7 place-items-center rounded-md text-slate-600 transition hover:bg-slate-100 disabled:opacity-40 ${
+      active ? "bg-slate-200 text-slate-900" : ""
+    }`}
+  >
+    {children}
+  </button>
+);
+
+const Sep = () => <div className="mx-1 h-4 w-px bg-slate-200" aria-hidden />;
+
 export function RichEditor({ name, defaultValue = "", placeholder }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = React.useState(false);
@@ -78,34 +106,6 @@ export function RichEditor({ name, defaultValue = "", placeholder }: Props) {
   };
 
   if (!editor) return null;
-
-  const ToolBtn = ({
-    onClick,
-    active,
-    disabled,
-    title,
-    children,
-  }: {
-    onClick: () => void;
-    active?: boolean;
-    disabled?: boolean;
-    title: string;
-    children: React.ReactNode;
-  }) => (
-    <button
-      type="button"
-      title={title}
-      disabled={disabled}
-      onClick={onClick}
-      className={`grid h-7 w-7 place-items-center rounded-md text-slate-600 transition hover:bg-slate-100 disabled:opacity-40 ${
-        active ? "bg-slate-200 text-slate-900" : ""
-      }`}
-    >
-      {children}
-    </button>
-  );
-
-  const Sep = () => <div className="mx-1 h-4 w-px bg-slate-200" aria-hidden />;
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

@@ -27,6 +27,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
             <Link href="/post-listing" className="hidden text-sm text-stone hover:text-graphite sm:inline">Post a listing</Link>
           </div>
           <div className="flex items-center gap-3 text-sm">
+            {session?.agencyPermissions && <Link href="/dashboard/invitations" className="text-stone hover:text-graphite">Invitations</Link>}
             {session?.isAdmin && <Link href="/admin" className="text-clay">← Admin panel</Link>}
             {session && <NotificationBell items={notifications} />}
             {session && (
@@ -43,6 +44,13 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
             <span className="rounded-sm border border-line px-3 py-1.5 text-xs font-semibold text-graphite hover:border-graphite [&_button]:text-graphite"><SignOutButton /></span>
           </div>
         </div>
+        {session?.agencyPermissions && (
+          <nav aria-label="Workspace views" className="relative z-10 mx-auto flex max-w-7xl flex-wrap gap-x-5 gap-y-2 px-4 pb-3 text-sm sm:px-6 lg:px-8">
+            {session.canBuy && <Link href="/dashboard/buyer" className="text-stone hover:text-graphite">Buyer dashboard</Link>}
+            {session.canSell && <Link href="/dashboard/seller" className="text-stone hover:text-graphite">Seller dashboard</Link>}
+            {session.isBrokerStaff && <Link href="/dashboard/broker" className="text-stone hover:text-graphite">Agency dashboard</Link>}
+          </nav>
+        )}
       </header>
       <div className="flex-1">{children}</div>
     </ContentProvider>

@@ -1,5 +1,21 @@
 # 25. Agent Architecture Context
 
+## Phase 0D marketplace boundary
+
+The marketplace availability predicate drives public listings, contact reveal, enquiry submission and visit confirmation. Public inventory is read for each server request. Site reference data has its own cache. Ordinary buyer and recipient operations use session-scoped RPCs. Postgres serializes visit updates, inventory closure and agency reassignment under the existing agency transaction lock. Buyer-visible visit events and in-app notices commit with the state change. Asking terms are captured from the authoritative listing row. Listing create and edit commit inventory, contact and private document references in one transaction after the application verifies the session.
+
+## Phase 0C agency boundary
+
+`account_capabilities` keeps one agency seat per account and stores team role, lifecycle and explicit inventory permission separately from personal seller and buyer permissions. Invitations and immutable team history live in a private schema. Owners manage their active agency through user-scoped RPCs. Enquiry RLS and inbox projection enforce assigned-only access for staff. Ownership recovery for ambiguous legacy data requires an explicit platform admin action.
+
+## Local Phase 0B.2 identity boundary
+
+The Supabase provider is the default. The guarded Phase 0B.2 launcher enables Clerk explicitly in development, verifies the development instance and configures the local Supabase native trust entry. Clerk sessions are passed through the SDK `accessToken` callback. PostgreSQL resolves the verified issuer and subject to a private Plotss account UUID. Flat product permissions and agency membership continue to come from the Plotss profile and capabilities tables. A new Clerk account starts as a buyer, and a legacy link requires proof of both live identities. The separate Phase 0A disposable stack retains its original schema.
+
+## Phase 0A database boundary
+
+Supabase Auth continues to issue sessions. `profiles.id` is the stable internal UUID. Active agency access comes from `account_capabilities` and an active broker business. Protected profile columns and capability writes are managed on the server. The public listing read model, unlock and enquiry paths require live inventory and an active agency when attributed. A configured database failure surfaces as an error. See the fresh-install instructions under `supabase/` for the separate local migration history.
+
 **Audience: AI coding agents.** Read before any architectural decision. Expands on [06 System architecture](06-system-architecture.md) with the parts that matter most for correct, safe changes.
 
 ## Stack
@@ -41,10 +57,7 @@ No Prisma, no Clerk, no Liveblocks, no Trigger.dev — those belong to a differe
 
 ### Authorization rule (non-negotiable)
 
-Every server action that uses `createServiceClient()` to mutate a `properties` row **must** check both:
-```ts
-const allowed = row.owner_id === session.id || (session.brokerId && row.broker_id === session.brokerId) || session.role === "admin";
-```
+Every server action that uses `createServiceClient()` to mutate an existing `properties` row must apply `canManageListing` or verify admin access. For an agency listing, current membership in that active agency is required even when the user originally posted the listing. For an independent listing, the owner can manage it. Admins retain platform-wide access.
 This exact bug (checking only `owner_id`, never `broker_id`) was found and fixed three times in one pass (`dashboard/edit/[id]/page.tsx`, `edit-actions.ts`, `(app)/actions.ts`'s `markListingSold`) — see `e2e/README.md`'s "Known gaps" section. **Treat RLS as the spec for what app-level checks should allow; never let a hand-written check be narrower than the RLS policy, and never let it be wider.**
 
 ## Feature flags
@@ -58,7 +71,7 @@ This exact bug (checking only `owner_id`, never `broker_id`) was found and fixed
    - **New**: `src/app/(app)/dashboard/*` + `src/ui/dashboards/*`, plain server components reading real DB state (`buyerData()`, `sellerData()`, `brokerData()` in `lib/db/dashboards.ts`). No localStorage involved.
    - These two don't talk to each other: saving a listing on `/listing/[slug]` (old system) does not reliably appear in `/dashboard/buyer`'s "Saved listings" (new system) in demo mode, and only syncs in live mode because `setSaved()` happens to write to the same `saved_listings` table the dashboard reads — see the finding in `e2e/buyer-dashboard.spec.ts`.
    - **Decision (recorded here per user instruction 2026-09-xx): unify onto the new (server-rendered, DB-backed) pattern.** This is a planned migration, not yet started — track it in [29 Progress tracker](29-agent-progress-tracker.md) before beginning. Until it's unified, do not add new localStorage-dependent features to the old screens.
-2. **Single Supabase project.** Production and (any future) test/staging data share one project — the `e2e/` live tier is deliberately opt-in and double-gated (`E2E_RUN_LIVE` + `E2E_CONFIRM_NOT_PRODUCTION`) because of this. Get a dedicated staging project before relying on the live E2E tier in CI.
+2. **Single hosted Supabase project.** Phase 0A database tests target the separately generated disposable Docker project. The wrapper verifies both API and database container identity before starting browser tests. Hosted upgrade rehearsal still needs a separate staging environment.
 3. **No notification system yet.** Nothing in the codebase sends email/SMS/WhatsApp or writes in-app notification rows. This is required for the listing-approval flow (see [24 Project overview](24-agent-project-overview.md)) and is planned, not built — see [29 Progress tracker](29-agent-progress-tracker.md).
 
 ## Invariants

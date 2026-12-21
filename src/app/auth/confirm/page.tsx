@@ -41,7 +41,7 @@ export default function AuthConfirmPage() {
         // email confirmation or signup — go to onboarding/dashboard
         router.replace("/auth/callback?code=already-set");
       });
-  }, []);
+  }, [router]);
 
   return (
     <main className="flex min-h-[100svh] items-center justify-center px-4">

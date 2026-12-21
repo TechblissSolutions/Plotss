@@ -1,8 +1,9 @@
 'use client';
 import React, { useState } from 'react';
 import { Listing } from '../types';
-import { X, Check, ArrowRight, ShieldCheck, Zap, Scale, Layers } from 'lucide-react';
+import { X, ArrowRight, ShieldCheck } from 'lucide-react';
 import { AbstractPlotVisual } from './AbstractPlotVisual';
+import { listingTransactionLabel } from '@/lib/marketplace';
 
 interface CompareTrayProps {
   selectedPlots: Listing[];
@@ -54,7 +55,7 @@ export const CompareTray: React.FC<CompareTrayProps> = ({
                     {plot.priceDisplay}
                   </span>
                   <span className="text-[11px] text-mist truncate max-w-[110px]">
-                    {plot.city} • {plot.area} Ac
+                    {plot.city} • {plot.areaDisplay}
                   </span>
                 </div>
                 <button
@@ -145,7 +146,7 @@ export const CompareTray: React.FC<CompareTrayProps> = ({
                           {plot.title}
                         </h3>
                         <div className="text-sm font-bold text-clay font-tabular mt-1">
-                          {plot.priceDisplay}
+                          {listingTransactionLabel(plot.listingType)} · {plot.priceDisplay}
                         </div>
                         <div className="text-xs text-stone font-tabular">
                           {plot.pricePerUnit}

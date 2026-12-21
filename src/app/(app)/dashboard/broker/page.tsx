@@ -1,4 +1,5 @@
 import { brokerData } from "@/lib/db/dashboards";
+import { getAgencyWorkspace } from "@/lib/db/agency";
 import { redirect } from "next/navigation";
 import { getFeatures } from "@/lib/features";
 import { requireCapability } from "@/lib/session";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const s = await requireCapability("is_broker_staff");
-  if (!(await getFeatures()).brokers) redirect("/dashboard/seller");
-  const d = await brokerData(s);
-  return <Shell title="Broker console" sub="Listings, lead pipeline and your public profile." session={s}><BrokerDashboard name={s.name} listings={d.listings} leads={d.leads} profile={d.profile} canInviteStaff={Boolean(s.brokerId)} /></Shell>;
+  if (!s.agencyPermissions && !(await getFeatures()).brokers) redirect(s.canSell ? "/dashboard/seller" : "/dashboard/buyer");
+  const [d, workspace] = await Promise.all([brokerData(s), s.agencyPermissions ? getAgencyWorkspace() : undefined]);
+  return <Shell title="Broker console" sub="Listings, enquiries and agency team." session={s}><BrokerDashboard name={s.name} listings={d.listings} leads={d.leads} profile={d.profile} workspace={workspace} /></Shell>;
 }

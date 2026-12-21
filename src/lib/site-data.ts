@@ -11,9 +11,14 @@ const fmtDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
 const readTime = (body: string) => `${Math.max(1, Math.round(body.split(/\s+/).length / 200))} min read`;
 
-async function load(): Promise<SiteData> {
-  const [listings, brokers, posts, content, cityRows, features] = await Promise.all([
-    getLiveListings(), getBrokers(), getPublishedPosts(3), getContent(), getCities(), getFeatures(),
+const getSiteReferenceData = unstable_cache(async () => {
+  const [posts, content, cityRows, features] = await Promise.all([getPublishedPosts(3), getContent(), getCities(), getFeatures()]);
+  return { posts, content, cityRows, features };
+}, ["site-reference-data"], { tags: ["site-data", "content", "features"], revalidate: 120 });
+
+export async function getSiteData(): Promise<SiteData> {
+  const [listings, brokers, { posts, content, cityRows, features }] = await Promise.all([
+    getLiveListings(), getBrokers(), getSiteReferenceData(),
   ]);
   const cities = cityCards(listings, cityRows);
   const categoryCounts: Record<string, number> = {};
@@ -36,5 +41,3 @@ async function load(): Promise<SiteData> {
     cityList: cityRows.map((c) => ({ slug: c.slug, name: c.name })),
   };
 }
-
-export const getSiteData = unstable_cache(load, ["site-data"], { tags: ["site-data", "content", "features"], revalidate: 120 });

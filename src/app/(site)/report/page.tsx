@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState } from "react";
 import { useSearchParams } from "next/navigation";
 import { submitReportAction } from "./actions";
 import { REPORT_CATEGORIES, CATEGORY_LABELS, type ReportCategory } from "@/lib/reports-machine";

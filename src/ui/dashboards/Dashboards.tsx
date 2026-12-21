@@ -1,11 +1,14 @@
 'use client';
-import React, { useState, useTransition } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { inviteStaffAction, saveBrokerProfile } from '@/app/(app)/actions';
+import { saveBrokerProfile } from '@/app/(app)/actions';
 import { slaStatus } from '@/lib/sla';
 import { LEAD_LABEL, LeadsInbox } from './LeadsInbox';
 import type { Lead } from '@/lib/db/contacts';
 import type { Listing } from '../types';
+import { AgencyTeam } from './AgencyWorkspace';
+import { CloseListingButton, closureLabel } from './CloseListingButton';
+import type { AgencyWorkspace } from '@/lib/db/agency';
 
 const card = 'bg-white rounded-md border border-line p-5';
 const chip = 'text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm font-tabular';
@@ -33,7 +36,7 @@ function ListingRow({ l }: { l: Listing }) {
         )}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`${chip} ${STATUS[l.status] ?? 'bg-sand'}`}>{l.status === 'pending' ? 'Under review' : l.status}</span>
+            <span className={`${chip} ${STATUS[l.status] ?? 'bg-sand'}`}>{l.status === 'sold' ? closureLabel(l) : l.status === 'pending' ? 'Under review' : l.status}</span>
             <h4 className="font-serif-headline text-base font-bold truncate">{l.title}</h4>
           </div>
           <div className="text-xs text-stone font-tabular mt-1">{l.priceDisplay} • {l.city}</div>
@@ -51,6 +54,7 @@ function ListingRow({ l }: { l: Listing }) {
         <div><span className="text-stone block text-[11px] uppercase">Views</span><b className="text-base">{l.viewsCount}</b></div>
         <div><span className="text-stone block text-[11px] uppercase">Leads</span><b className="text-base text-clay">{l.enquiriesCount}</b></div>
         {l.status === 'live' && <Link href={`/listing/${l.slug}`} target="_blank" className="paint-graphite text-ivory px-3 py-1.5 rounded-sm">View live ↗</Link>}
+        {l.status === 'live' && <CloseListingButton listing={l} />}
       </div>
     </div>
   );
@@ -59,36 +63,12 @@ function ListingRow({ l }: { l: Listing }) {
 /* ------------------------------ BROKER ------------------------------ */
 type BrokerProfile = { id: string; name: string; firm_name: string | null; rera_number: string | null; verified: boolean } | null;
 
-function InviteTeammate() {
-  const [email, setEmail] = useState('');
-  const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
-  const [pending, start] = useTransition();
-  const submit = () => start(async () => {
-    const r = await inviteStaffAction((() => { const f = new FormData(); f.set('email', email); return f; })());
-    setMsg(r.ok ? { kind: 'ok', text: `Invited ${email}. They can sign in to manage your listings.` } : { kind: 'err', text: r.error });
-    if (r.ok) setEmail('');
-  });
-  return (
-    <section className={card}>
-      <h3 className="font-serif-headline text-lg font-bold">Invite a teammate</h3>
-      <p className="mt-1 text-sm text-stone">They'll be able to manage every listing and lead for this business, same as you.</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="teammate@email.com" className="min-w-[220px] flex-1 border border-line rounded-sm px-3 py-2 text-sm" />
-        <button disabled={pending || !email} onClick={submit} className="paint-graphite text-ivory rounded-sm px-4 py-2 text-sm font-semibold disabled:opacity-50">
-          {pending ? 'Sending…' : 'Send invite'}
-        </button>
-      </div>
-      {msg && <p className={`mt-2 text-sm ${msg.kind === 'ok' ? 'text-moss' : 'text-clay'}`} role={msg.kind === 'err' ? 'alert' : 'status'}>{msg.text}</p>}
-    </section>
-  );
-}
-
-export function BrokerDashboard({ listings, leads, profile, name, canInviteStaff }: { listings: Listing[]; leads: Lead[]; profile: BrokerProfile; name: string; canInviteStaff?: boolean }) {
+export function BrokerDashboard({ listings, leads, profile, name, workspace }: { listings: Listing[]; leads: Lead[]; profile: BrokerProfile; name: string; workspace?: AgencyWorkspace }) {
   const views = listings.reduce((a, l) => a + l.viewsCount, 0);
   const stages = ['open', 'contacted', 'visit', 'closed'] as const;
   return (
     <div className="space-y-8">
-      {!profile?.verified && (
+      {!profile?.verified && (!workspace?.membership || workspace.membership.owner) && (
         <section className="border border-clay rounded-md p-5 bg-white">
           <h3 className="font-serif-headline text-lg font-bold">{profile ? 'Verification pending' : 'Complete your broker profile'}</h3>
           <p className="text-sm text-stone mt-1">Your public profile and Verified badge go live after our team checks your RERA / agency proof.</p>
@@ -109,7 +89,7 @@ export function BrokerDashboard({ listings, leads, profile, name, canInviteStaff
         <Stat label="Leads" value={leads.length} />
         <Stat label="Conversion" value={views ? `${((leads.length / views) * 100).toFixed(1)}%` : '—'} note="Leads ÷ views" />
       </div>
-      {canInviteStaff && <InviteTeammate />}
+      {workspace && <AgencyTeam workspace={workspace} />}
       <section className={card}>
         <div className="flex items-center justify-between pb-3 border-b border-line">
           <h3 className="font-serif-headline text-xl font-bold">Listings</h3>
@@ -133,7 +113,7 @@ export function BrokerDashboard({ listings, leads, profile, name, canInviteStaff
             </div>
           ))}
         </div>
-        <LeadsInbox leads={leads} />
+        <LeadsInbox leads={leads} team={workspace?.membership?.owner ? workspace.team : undefined} />
       </section>
     </div>
   );

@@ -2,15 +2,15 @@
 import { T, Show } from '../content';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
 import React, { useState } from 'react';
-import { Listing, CityInfo, ScreenId } from '../types';
+import { Listing, ScreenId } from '../types';
 import { useData } from '../data/DataProvider';
 import { AbstractPlotVisual } from '../components/AbstractPlotVisual';
 import { Reveal } from '../components/Reveal';
 import { IndiaMap, type MapCity } from '../components/IndiaMap';
 import { mapsHref } from '@/lib/geo';
-import { formatINR } from '@/lib/format';
 
 /** Pin position on the India map image, as left%/top% (not real lat/lng — see IndiaMap.tsx). Ghaziabad,
  * Noida and New Delhi sit a few km apart in reality, which renders as one tight NCR cluster at this scale. */
@@ -46,14 +46,10 @@ import {
   Warehouse,
   CheckCircle2,
   TrendingUp,
-  Compass,
   ArrowUpRight,
-  SlidersHorizontal,
-  ChevronRight,
-  FileCheck2,
   Lock,
   Heart,
-  Map as MapIcon
+  Map as MapIcon,
 } from 'lucide-react';
 
 interface HomeScreenProps {
@@ -78,7 +74,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const { listings, cities, blog, stats, categoryCounts, features } = useData();
   const [activeTab, setActiveTab] = useState<'Buy' | 'Lease' | 'Rent'>('Buy');
   const [naturalQuery, setNaturalQuery] = useState('');
-  const [hoveredContactId, setHoveredContactId] = useState<string | null>(null);
 
   // Prime micro-markets: computed from live listings, not hard-coded, so they always match real inventory.
   const primeDistricts = React.useMemo(() => {
@@ -109,11 +104,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   }));
 
   const verifiedCount = React.useMemo(() => listings.filter((l) => l.verified || l.aiScreened).length, [listings]);
-  const avgPrice = React.useMemo(() => {
-    const priced = listings.filter((l) => l.price > 0);
-    if (!priced.length) return '—';
-    return formatINR(Math.round(priced.reduce((sum, l) => sum + l.price, 0) / priced.length));
-  }, [listings]);
 
   // Emil Kowalski animation variants — ease-out for entering, stagger children
   const reduceMotion = useReducedMotion();
@@ -614,8 +604,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   {/* Masked Contact preview on card hover */}
                   <div 
                     className="pt-2 border-t border-dashed border-line flex items-center justify-between text-[11px] text-stone"
-                    onMouseEnter={() => setHoveredContactId(plot.id)}
-                    onMouseLeave={() => setHoveredContactId(null)}
                   >
                     <div className="flex items-center gap-1.5">
                       <Lock className="w-3 h-3 text-clay" />

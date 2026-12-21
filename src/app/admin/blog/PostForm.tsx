@@ -4,8 +4,15 @@ import React, { useState, useRef } from "react";
 import type { Post } from "@/lib/db/blog";
 import { saveBlog, uploadBlogImage } from "../actions";
 import {
-  FileText, Search, Globe, AlertCircle, Eye, EyeOff,
-  Upload, X, CheckCircle2, Image as ImageIcon,
+  FileText,
+  Search,
+  Globe,
+  AlertCircle,
+  Eye,
+  Upload,
+  X,
+  CheckCircle2,
+  Image as ImageIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { RichEditor } from "./RichEditor";
@@ -17,6 +24,13 @@ const lab = "block text-[11px] font-semibold uppercase tracking-[0.07em] text-sl
 const section = "rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)]";
 
 type Tab = "content" | "seo" | "publishing";
+
+/* Character-count helper */
+const CharCount = ({ count, max }: { count: number; max: number }) => (
+  <span className={`text-[11px] ${count > max ? "text-red-500 font-semibold" : "text-slate-400"}`}>
+    {count}/{max}
+  </span>
+);
 
 export function PostForm({ post }: { post?: Post }) {
   const [tab, setTab] = useState<Tab>("content");
@@ -59,13 +73,6 @@ export function PostForm({ post }: { post?: Post }) {
     { id: "seo", label: "SEO", icon: <Search className="h-4 w-4" /> },
     { id: "publishing", label: "Publishing", icon: <Globe className="h-4 w-4" /> },
   ];
-
-  /* Character-count helper */
-  const CharCount = ({ count, max }: { count: number; max: number }) => (
-    <span className={`text-[11px] ${count > max ? "text-red-500 font-semibold" : "text-slate-400"}`}>
-      {count}/{max}
-    </span>
-  );
 
   return (
     <div className="mx-auto max-w-4xl">

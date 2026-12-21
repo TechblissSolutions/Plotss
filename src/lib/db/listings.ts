@@ -6,6 +6,7 @@ import { MOCK_BROKERS } from "@/ui/data/mockData";
 import { NCR_DEMO_LISTINGS } from "@/ui/data/demoNcr";
 import { cityMatches } from "./cities";
 import { getFeatures } from "@/lib/features";
+import { askingLabel, type AskingTerms } from "@/lib/marketplace";
 import type { Features } from "@/lib/features-shared";
 import type { BrokerProfile, CityInfo, Listing, ListingCategory, VerificationDocument, ZoneType } from "@/ui/types";
 
@@ -30,9 +31,17 @@ function rowToListing(r: Row): Listing {
   const d = r.details ?? {};
   const contact = Array.isArray(r.listing_contacts) ? r.listing_contacts[0] : r.listing_contacts;
   const price = Number(r.price ?? 0);
-  const area = Number(r.area_value ?? 0);
+  const area = Number(r.area_value ?? 0) * (r.area_unit === "sqm" ? 10.7639 : 1);
   const unit = AREA_UNIT[r.area_unit as keyof typeof AREA_UNIT] ?? "Acres";
   const perAcre = r.area_unit === "acre" && area > 0 ? formatINR(Math.round(price / area)) + " / Acre" : "";
+  const terms: AskingTerms = {
+    type: r.listing_type,
+    amount: r.price == null ? null : price,
+    basis: r.asking_basis ?? (r.listing_type === "sale" ? "total" : "unknown"),
+    period: r.billing_period ?? null,
+    chargeable_sqft: r.chargeable_area_sqft == null ? null : Number(r.chargeable_area_sqft),
+    version: Number(r.terms_version ?? -1),
+  };
   const docs: VerificationDocument[] = (r.verification_documents ?? []).map((v: Row) => ({
     id: v.id,
     name: v.doc_type ?? "Document",
@@ -51,12 +60,15 @@ function rowToListing(r: Row): Listing {
     listingType: LISTING_TYPE[r.listing_type as keyof typeof LISTING_TYPE] ?? "Buy",
     zoneType: (r.zone_type ?? "Industrial (Light/Engineering)") as ZoneType,
     price,
-    priceDisplay: d.priceDisplay ?? formatINR(price),
-    pricePerUnit: d.pricePerUnit ?? perAcre,
+    priceDisplay: r.listing_type === "sale" && terms.basis === "total" && terms.amount !== null
+      ? formatINR(price) : askingLabel(terms),
+    pricePerUnit: r.listing_type === "sale" && terms.basis === "total" ? perAcre : "",
+    askingTerms: terms,
     area,
     areaUnit: unit,
     areaDisplay: d.areaDisplay ?? `${area.toLocaleString("en-IN")} ${unit}`,
     city: d.cityLabel ?? r.city?.name ?? "",
+    cityName: r.city?.name,
     microMarket: r.micro_market ?? "",
     state: r.city?.state ?? "",
     roadWidth: d.roadWidth ?? (r.road_width_ft ? `${r.road_width_ft} ft road` : ""),
@@ -118,11 +130,12 @@ async function fetchListings(build: (q: ReturnType<ReturnType<typeof db>["from"]
   return (data ?? []).map(rowToListing);
 }
 
-/** True when the v2 schema (0002 migration) is present; otherwise the site runs on demo data. */
+/** A configured project's errors must reach the caller. */
 async function probeDb(): Promise<boolean> {
   if (!isSupabaseConfigured) return false;
-  const { error } = await db().from("properties").select("tagline,details,hero_image").limit(1);
-  return !error;
+  const { error } = await createServiceClient().rpc("marketplace_listings", {}, { get: true }).select("id").limit(1);
+  if (error) throw new Error("Supabase is unavailable or the Phase 0A migration is missing.");
+  return true;
 }
 let readyCache: { at: number; ok: boolean } | null = null;
 export async function isDbReady(): Promise<boolean> {
@@ -135,17 +148,36 @@ export async function isDbReady(): Promise<boolean> {
 export async function getLiveListings(): Promise<Listing[]> {
   const f = await getFeatures();
   if (!(await isDbReady())) return NCR_DEMO_LISTINGS.map(maskedDemo).map((l) => publicView(l, f));
-  const rows = await fetchListings((q) => q.select(SELECT).eq("status", "live").order("created_at", { ascending: false }) as never);
-  return rows.map((l) => publicView(l, f));
+  const { data, error } = await createServiceClient().rpc("marketplace_listings", {}, { get: true }).select(SELECT)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error("Could not load marketplace listings.");
+  return (data ?? []).map((row: Row) => publicView(rowToListing(row), f));
 }
 
 export async function getListingBySlug(slug: string): Promise<Listing | null> {
-  return (await getLiveListings()).find((l) => l.slug === slug) ?? null;
+  const f = await getFeatures();
+  if (!(await isDbReady())) {
+    const listing = NCR_DEMO_LISTINGS.find((l) => l.slug === slug);
+    return listing ? publicView(maskedDemo(listing), f) : null;
+  }
+  const { data, error } = await createServiceClient().rpc("marketplace_listings", {}, { get: true }).select(SELECT)
+    .eq("slug", slug).maybeSingle();
+  if (error) throw new Error("Could not load the listing.");
+  return data ? publicView(rowToListing(data), f) : null;
+}
+
+export async function getAvailableListingOwner(propertyId: string) {
+  const { data, error } = await createServiceClient().rpc("marketplace_listings", {}, { get: true })
+    .select("title,owner_id,broker_id").eq("id", propertyId).maybeSingle();
+  if (error) throw new Error("Could not check listing availability.");
+  if (!data) return null;
+  const owner: { title: string; owner_id: string | null; broker_id: string | null } = data;
+  return owner;
 }
 
 export async function getListingsByOwner(userId: string): Promise<Listing[]> {
   if (!(await isDbReady())) return [];
-  return fetchListings((q) => q.select(SELECT).eq("owner_id", userId).order("created_at", { ascending: false }) as never);
+  return fetchListings((q) => q.select(SELECT).eq("owner_id", userId).is("broker_id", null).order("created_at", { ascending: false }) as never);
 }
 
 /** Listings that belong to a client business (multi-staff agency account), regardless of which staff member added them. */
@@ -157,11 +189,9 @@ export async function getListingsByBroker(brokerId: string): Promise<Listing[]> 
 export async function getBrokers(): Promise<BrokerProfile[]> {
   const demo = MOCK_BROKERS.map((b) => ({ ...b, phone: "", email: "" }));
   if (!(await isDbReady())) return demo;
-  const { data } = await db().from("broker_profiles").select("*, listings:properties(count)").eq("verified", true);
-  // Falls back to the sample profiles only when there isn't a single real verified business yet, so the
-  // public directory never renders empty — the moment one real client is verified, this stops being used.
-  if (!data || data.length === 0) return demo;
-  return data.map((b: Row) => ({
+  const { data, error } = await db().from("broker_profiles").select("*, listings:properties(count)").eq("verified", true).eq("status", "active");
+  if (error) throw new Error("Could not load broker profiles.");
+  return (data ?? []).map((b: Row) => ({
     id: b.id,
     name: b.name,
     firmName: b.firm_name ?? "",
@@ -185,7 +215,7 @@ export async function getBrokers(): Promise<BrokerProfile[]> {
 export function cityCards(listings: Listing[], cities: { name: string; state: string }[]): CityInfo[] {
   return cities.map((c) => {
     const inCity = listings.filter((l) => cityMatches(l.city, c.name));
-    const acre = inCity.filter((l) => l.areaUnit === "Acres" && l.area > 0);
+    const acre = inCity.filter((l) => l.listingType === "Buy" && l.areaUnit === "Acres" && l.area > 0);
     const avg = acre.length ? acre.reduce((sum, l) => sum + l.price / l.area, 0) / acre.length : 0;
     const hubs = [...new Set(inCity.map((l) => l.microMarket).filter(Boolean))].slice(0, 4);
     return { name: c.name, state: c.state, plotCount: inCity.length, avgPricePerAcre: avg ? formatINR(Math.round(avg)) : "—", popularHubs: hubs };

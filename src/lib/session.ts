@@ -2,12 +2,17 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createSessionClient, isSupabaseConfigured } from "./supabase/server";
 import type { Role, Session } from "./types";
+import { normalizeUuid } from "./identity/contract";
+import { clerkRuntime } from "./identity/runtime";
+import { currentClerkSession } from "./identity/clerk-session";
 
 export const DEV_COOKIE = "plotss_dev_session";
 
 /** Current signed-in user, or null. Without Supabase, a dev cookie stands in for a real session. */
 export async function getSession(): Promise<Session | null> {
+  const clerkMode = Boolean(clerkRuntime());
   if (!isSupabaseConfigured) {
+    if (process.env.NODE_ENV !== "development") return null;
     const raw = (await cookies()).get(DEV_COOKIE)?.value;
     if (!raw) return null;
     try {
@@ -31,46 +36,77 @@ export async function getSession(): Promise<Session | null> {
     }
   }
   const supabase = await createSessionClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-  const { data: p } = await supabase
+  let accountId: string | null;
+  let email: string | undefined;
+  if (clerkMode) {
+    if (!(await currentClerkSession())) return null;
+    const { data, error } = await supabase.rpc("current_plotss_account");
+    if (error) throw new Error("Could not verify your Plotss account.");
+    accountId = normalizeUuid(data);
+  } else {
+    const { data: { user } } = await supabase.auth.getUser();
+    accountId = user?.id ?? null;
+    email = user?.email;
+  }
+  if (!accountId) return null;
+  const { data: p, error: profileError } = await supabase
     .from("profiles")
-    .select("full_name, phone, role, broker_id, deleted_at, suspended_at, onboarded_at")
-    .eq("id", user.id)
+    .select("full_name, phone, role, deleted_at, suspended_at, onboarded_at")
+    .eq("id", accountId)
     .single();
+  if (profileError || !p) throw new Error("Could not load your account profile.");
 
   // DPDP soft-delete: sign out deleted accounts and redirect to login
   if (p?.deleted_at) {
+    if (clerkMode) return null;
     await supabase.auth.signOut();
     redirect("/login?error=account_deleted");
   }
 
   // Suspension: sign out suspended accounts
   if (p?.suspended_at) {
+    if (clerkMode) return null;
     await supabase.auth.signOut();
     redirect("/login?error=account_suspended");
   }
 
-  const { data: cap } = await supabase
+  const { data: cap, error: capabilityError } = await supabase
     .from("account_capabilities")
-    .select("can_buy, can_sell, is_broker_staff, broker_id")
-    .eq("user_id", user.id)
+    .select("*")
+    .eq("user_id", accountId)
     .maybeSingle();
+  if (capabilityError || !cap) throw new Error("Could not load your account access.");
 
-  const role = (p?.role as Role) ?? "buyer";
-  const isAdmin = role === "admin";
+  const isAdmin = p.role === "admin";
+  const agencyPermissions = typeof cap.agency_status === "string";
+  let brokerId: string | undefined;
+  if (!isAdmin && cap.is_broker_staff && cap.broker_id && (!cap.agency_status || cap.agency_status === "active")) {
+    if (agencyPermissions && !cap.agency_inventory) {
+      // An assigned-only teammate can enter the agency workspace without inventory access.
+      const { data, error } = await supabase.rpc("agency_workspace");
+      if (error) throw new Error("Could not load your agency access.");
+      if (data?.membership?.id === cap.broker_id && data.membership.status === "active") brokerId = cap.broker_id;
+    } else {
+      const { data: agency, error } = await supabase.from("broker_profiles")
+        .select("id").eq("id", cap.broker_id).eq("status", "active").maybeSingle();
+      if (error) throw new Error("Could not load your agency access.");
+      brokerId = agency?.id;
+    }
+  }
+  const role: Role = isAdmin ? "admin" : brokerId ? "broker" : cap.can_sell ? "seller" : "buyer";
 
   return {
-    id: user.id,
-    name: p?.full_name ?? user.email ?? "Member",
+    id: accountId,
+    name: p?.full_name ?? email ?? "Member",
     phone: p?.phone ?? undefined,
     role,
-    // broker_id: prefer account_capabilities, fall back to profiles.broker_id
-    brokerId: cap?.broker_id ?? p?.broker_id ?? undefined,
-    // Capability flags: use capabilities row if present; fall back to role-based defaults
-    canBuy: isAdmin ? true : (cap?.can_buy ?? true),
-    canSell: isAdmin ? true : (cap?.can_sell ?? (role === "seller" || role === "broker")),
-    isBrokerStaff: isAdmin ? false : (cap?.is_broker_staff ?? (role === "broker")),
+    brokerId,
+    agencyPermissions,
+    agencyOwner: Boolean(brokerId && cap.agency_role === "owner"),
+    agencyInventory: Boolean(brokerId && (cap.agency_inventory ?? true)),
+    canBuy: isAdmin || cap.can_buy,
+    canSell: isAdmin || cap.can_sell,
+    isBrokerStaff: Boolean(brokerId),
     isAdmin,
     isOnboarded: p?.onboarded_at !== null && p?.onboarded_at !== undefined,
   };
@@ -89,7 +125,7 @@ export async function requireCapability(capability: Capability): Promise<Session
   if (capability === "can_buy") has = s.canBuy;
   else if (capability === "can_sell") has = s.canSell;
   else if (capability === "is_broker_staff") has = s.isBrokerStaff;
-  if (!has) redirect(dashboardPath(s.role));
+  if (!has) redirect(s.canBuy || s.canSell || s.isBrokerStaff ? dashboardPath(s.role) : "/search");
   return s;
 }
 
@@ -109,6 +145,6 @@ export async function requireRole(...roles: Role[]): Promise<Session> {
     if (r === "broker") return s.isBrokerStaff;
     return false;
   });
-  if (!hasAny) redirect(dashboardPath(s.role));
+  if (!hasAny) redirect(s.canBuy || s.canSell || s.isBrokerStaff ? dashboardPath(s.role) : "/search");
   return s;
 }

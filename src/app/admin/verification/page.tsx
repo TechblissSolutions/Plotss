@@ -167,21 +167,15 @@ export default async function VerificationCenter({
 
   /* Signed URLs and audit history for selected listing */
   const signedLinks = new Map<string, string>();
-  let auditHistory: {
+  type AuditRow = {
     id: string;
     action: string;
     created_at: string;
     admin_id: string | null;
     details: Record<string, unknown> | null;
-  }[] = [];
-  const adminNames = new Map<string, string>();
-
-  if (selected) {
-    await Promise.all([
-      ...selected.docs.filter((d) => d.file).map(async (d) => {
-        const url = await signedDocUrl(d.file!);
-        if (url) signedLinks.set(d.id, url);
-      }),
+  };
+  const auditHistory = selected
+    ? (await Promise.all([
       (async () => {
         const svc = createServiceClient();
         const { data: rows } = await svc
@@ -190,14 +184,21 @@ export default async function VerificationCenter({
           .eq("target_id", selected.id)
           .order("created_at", { ascending: false })
           .limit(12);
-        auditHistory = (rows ?? []) as typeof auditHistory;
-        const adminIds = [...new Set(auditHistory.map((r) => r.admin_id).filter((id): id is string => Boolean(id)))];
-        if (adminIds.length > 0) {
-          const { data: profiles } = await svc.from("profiles").select("id,full_name").in("id", adminIds);
-          for (const p of profiles ?? []) adminNames.set(p.id, p.full_name ?? "Admin");
-        }
+        const history: AuditRow[] = rows ?? [];
+        return history;
       })(),
-    ]);
+      ...selected.docs.map(async (d) => {
+        if (!d.file) return;
+        const url = await signedDocUrl(d.file);
+        if (url) signedLinks.set(d.id, url);
+      }),
+    ]))[0]
+    : [];
+  const adminNames = new Map<string, string>();
+  const adminIds = [...new Set(auditHistory.map((r) => r.admin_id).filter((id): id is string => Boolean(id)))];
+  if (adminIds.length > 0) {
+    const { data: profiles } = await createServiceClient().from("profiles").select("id,full_name").in("id", adminIds);
+    for (const p of profiles ?? []) adminNames.set(p.id, p.full_name ?? "Admin");
   }
 
   const unverifiedDocs = selected ? selected.docs.filter((d) => d.status !== "verified") : [];

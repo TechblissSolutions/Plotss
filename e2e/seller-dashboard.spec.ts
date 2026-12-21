@@ -5,6 +5,7 @@ import { LIVE_ENABLED } from './support/live-db';
 test.use({ storageState: path.join(__dirname, '.auth', 'seller.json') });
 
 test.describe('seller dashboard — structure (demo mode)', () => {
+  test.skip(LIVE_ENABLED, 'Demo account fixture.');
   test('shows the empty state when there are no listings yet', async ({ page }) => {
     // getListingsByOwner() returns [] whenever isDbReady() is false (see lib/db/dashboards.ts), which is
     // always true in demo mode, so this is the real, correct empty state — not a placeholder we chose.
@@ -15,28 +16,33 @@ test.describe('seller dashboard — structure (demo mode)', () => {
     await expect(page.getByRole('main').getByRole('link', { name: 'Post a listing' })).toHaveAttribute('href', '/post-listing');
   });
 
-  test('the post-listing wizard can be filled in and reaches the submitted screen', async ({ page }) => {
-    await page.goto('/post-listing');
+  test('the post-listing wizard can be filled in and reaches the submitted screen', async ({ page, baseURL }) => {
+    if (!baseURL) throw new Error('The demo fixture requires a local app.');
+    const origin = new URL(baseURL).origin;
+    await page.context().route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await page.goto('/post-listing', { waitUntil: 'domcontentloaded' });
+    const next = page.getByRole('button', { name: 'Next step', exact: true });
+    await expect(next).toBeEnabled();
 
     // Step 1: Property details
     await page.getByPlaceholder('e.g. 3.5').fill('3.5');
     await page.getByPlaceholder('e.g. 4.8').fill('4.8');
-    await page.getByRole('button', { name: 'Next step' }).click();
+    await next.click();
 
     // Step 2: Location — pick whatever city is first in the (launch-cities) list.
     const citySelect = page.locator('select').filter({ has: page.locator('option', { hasText: 'Select city' }) });
     await citySelect.selectOption({ index: 1 });
-    await page.getByRole('button', { name: 'Next step' }).click();
+    await next.click();
 
     // Step 3 (Photos step — Documents is skipped by default since features.collectDocuments is off):
     // no photo is required, so Next proceeds straight through.
-    await page.getByRole('button', { name: 'Next step' }).click();
+    await next.click();
 
     // Step 4: Description — must be at least 30 characters (see stepValid in PostPropertyScreen.tsx).
     // The "Listing description" and "Your notes" textareas are label siblings, not label-wrapped, so
     // getByLabel doesn't resolve them — the description box is the second (right-hand column) textarea.
     await page.locator('textarea').nth(1).fill('A well-located plot, road-facing, ready for immediate possession.');
-    await page.getByRole('button', { name: 'Next step' }).click();
+    await next.click();
 
     // Step 5: Preview & contact
     await page.getByPlaceholder('10-digit mobile number').fill('9988776655');
@@ -56,23 +62,21 @@ test.describe('seller dashboard — real listing lifecycle (live tier)', () => {
 
   test('a submitted listing appears in "My listings" as pending, and can be edited', async ({ page }) => {
     await page.goto('/dashboard/seller');
-    const card = page.getByRole('article').filter({ hasText: 'e2e-plotss-test' }).first();
+    const card = page.getByRole('article').filter({ hasText: 'e2e-plotss-test seller-pending plot' });
     await expect(card).toBeVisible();
     await expect(card.getByText('Under review')).toBeVisible();
 
     await card.getByRole('link', { name: 'Edit' }).click();
     await page.waitForURL(/\/dashboard\/edit\//);
-    await page.getByLabel(/^Description/).fill('Updated description for the E2E test listing.');
+    const editUrl = page.url();
+    const description = 'Updated description for the E2E test listing.';
+    await page.getByLabel(/^Description/).fill(description);
+    await page.getByLabel(/^Contact number/).fill('9988776655');
     await page.getByRole('button', { name: 'Save changes' }).click();
     await page.waitForURL(/\/dashboard\/seller/);
+    await page.goto(editUrl);
+    await expect(page.getByLabel(/^Description/)).toHaveValue(description);
   });
 
-  // PLOTSS currently has no delete capability for a seller's own listing anywhere in the codebase —
-  // SellerDashboard.tsx only offers View live / Edit / Mark as sold / Fix and resubmit. "Mark as sold"
-  // is the closest equivalent (hides it from search) but the row is never removed. This is a real
-  // product gap, not a missing test: flagging it rather than writing a test against a feature that
-  // does not exist.
-  test.fixme('delete a listing', async () => {
-    throw new Error('Not implemented anywhere in the app; only "Mark as sold" (soft-hide) exists.');
-  });
+  // The live Phase 0A listing journey covers seller closure and Phase 0D visit cancellation.
 });

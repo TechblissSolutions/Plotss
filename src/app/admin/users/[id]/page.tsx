@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { getUserDetail, adminBrokers, getSuspendImpact } from "@/lib/db/admin";
 import { Badge, btn, Card, PageHeader, Notice } from "../../ui";
-import { suspendUserAction, reactivateUserAction, updateCapabilityAction, reassignBrokerAction } from "../actions";
+import { suspendUserAction, reactivateUserAction, updateCapabilityAction, reassignBrokerAction, setAgencyOwnerAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -102,7 +102,9 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
 
         {/* Capabilities */}
         {!isDeleted && (
-          <Card title="Capabilities" note="Each capability is independent. Revoking can_buy while broker staff is active is blocked.">
+          <Card title="Capabilities" note={user.capabilities.agency_status
+            ? "Personal buyer and seller access is independent of agency membership."
+            : "Revoking can_buy while broker staff is active is blocked."}>
             <CapabilityRow userId={id} label="Can browse and enquire on listings" capKey="can_buy" value={user.capabilities.can_buy} />
             <CapabilityRow userId={id} label="Can post and manage listings" capKey="can_sell" value={user.capabilities.can_sell} />
             <CapabilityRow
@@ -119,7 +121,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
             <p className="mb-4 text-sm text-slate-600">
               Currently associated with: <strong>{user.brokerName ?? "Unknown"}</strong>
             </p>
-            <form action={reassignBrokerAction} className="flex flex-wrap items-end gap-3">
+            {!user.capabilities.agency_status && <form action={reassignBrokerAction} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="userId" value={id} />
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-slate-600">Reassign to</label>
@@ -135,7 +137,12 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" />
               </div>
               <button type="submit" className={btn.primary}>Save</button>
-            </form>
+            </form>}
+            {user.capabilities.agency_status === "active" && user.capabilities.broker_id && user.capabilities.agency_role !== "owner" && <form action={setAgencyOwnerAction} className="mt-4">
+              <input type="hidden" name="successor" value={id} />
+              <input type="hidden" name="agency" value={user.capabilities.broker_id} />
+              <button className={btn.secondary}>Set as agency owner</button>
+            </form>}
           </Card>
         )}
 
