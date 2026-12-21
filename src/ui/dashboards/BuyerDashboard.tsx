@@ -133,30 +133,45 @@ function RequirementCard({ d }: { d: Data }) {
   );
 }
 
-function SavedList({ items }: { items: Listing[] }) {
-  const [rows, setRows] = useState(items);
-  const remove = (id: string) => { setRows((r) => r.filter((x) => x.id !== id)); void setSaved(id, false); };
-  if (!rows.length) return <p className="text-sm text-stone">Nothing saved yet. Tap Save on any listing to keep it here, on every device you sign in from.</p>;
+function SavedList({ items, onRemoved }: { items: Listing[]; onRemoved: (id: string) => void }) {
+  const hydrated = useHydrated();
+  const [pending, startTransition] = useTransition();
+  const [failed, setFailed] = useState(false);
+  const remove = (id: string) => startTransition(async () => {
+    setFailed(false);
+    try {
+      if (!(await setSaved(id, false)).ok) { setFailed(true); return; }
+      onRemoved(id);
+    } catch {
+      setFailed(true);
+    }
+  });
+  if (!items.length) return <p className="text-sm text-stone">Nothing saved yet. Tap Save on any listing to keep it here, on every device you sign in from.</p>;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {rows.map((l) => (
-        <ListingCardMini key={l.id} l={l}>
-          <button onClick={() => remove(l.id)} className="text-xs font-semibold text-clay hover:underline">Remove<span className="sr-only"> {l.title} from saved</span></button>
-        </ListingCardMini>
-      ))}
-    </div>
+    <>
+      {failed && <p role="alert" className="mb-3 text-sm text-clay">Could not remove the saved listing. Try again.</p>}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((l) => (
+          <ListingCardMini key={l.id} l={l}>
+            <button type="button" disabled={!hydrated || pending} onClick={() => remove(l.id)}
+              className="text-xs font-semibold text-clay hover:underline disabled:opacity-60">Remove<span className="sr-only"> {l.title} from saved</span></button>
+          </ListingCardMini>
+        ))}
+      </div>
+    </>
   );
 }
 
 export function BuyerDashboard({ d }: { d: Data }) {
   const router = useRouter();
   const [q, setQ] = useState('');
+  const [saved, setSavedListings] = useState(d.saved);
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="Unlocks left today" value={<>{d.unlocksLeft}<span className="text-sm font-medium text-stone"> / {d.unlockLimit}</span></>} note="Resets every 24 hours" />
         <Stat label="Unlocked contacts" value={d.contacted.length} />
-        <Stat label="Saved" value={d.saved.length} />
+        <Stat label="Saved" value={saved.length} />
         <Stat label="Matches for you" value={d.matches.length} note={d.hasRequirement ? 'Based on what you told us' : 'Set what you need below'} />
       </div>
 
@@ -229,7 +244,7 @@ export function BuyerDashboard({ d }: { d: Data }) {
 
       <section aria-labelledby="saved-h" className={card}>
         <h3 id="saved-h" className="font-serif-headline mb-4 text-xl font-bold">Saved listings</h3>
-        <SavedList items={d.saved} />
+        <SavedList items={saved} onRemoved={(id) => setSavedListings((current) => current.filter((item) => item.id !== id))} />
         {d.unavailableSaved.map((item) => <p key={item.id} className="mt-2 text-sm text-stone">{item.title} · Unavailable</p>)}
       </section>
     </div>

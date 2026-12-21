@@ -1,5 +1,14 @@
 # 29. Agent Progress Tracker
 
+## Phase 0E verification and release preparation
+
+- Recorded the verified Phase 0A–0D application in local commit `7fdda6a`. Reproduced the 26-migration Phase 0D fingerprint, then added two forward migrations for private complaint evidence and the dedicated local project ports. The populated upgrade and two clean replays produced the same 28-version contract.
+- Wired optional complaint evidence, resumable upload and current-reviewer downloads. Verified real Chromium upload, denial and revocation. Exported a synthetic complaint with its review note and verified 57 identical private object bytes on a separate guarded database.
+- Local email verification found an origin change at the Next.js callback. The callback now uses a same-origin relative redirect. Real email confirmation, account recovery and logout passed in production-mode Chromium and Firefox. Saved listings are account-scoped, and account-switch tests use independent fixtures. Product inventory is requested by the routes that consume it, with bounded related listings on detail.
+- The real Clerk harness passed both desktop and mobile. The main-app staff, Supabase rollback and Clerk restoration also passed after switching only the Phase 0E Clerk development test server to Turbopack. Production Webpack builds and the guarded Supabase browser verification remain independent. See the [Phase 0E report](../PLOTSS_PHASE_0E_REPORT.md) and [release checklist](PLOTSS-RELEASE-CHECKLIST.md).
+- Public broker profiles now use real profile fields and current agency listings. The listing selected by the visitor handles contact access and enquiries. Saved-list removal and listing contact controls now wait for hydration, and saved-list counts change after a successful database write.
+- Final database suites passed 21 applicable cases each in Chromium and Firefox. The credential-free demo passed 30 cases, and four keyboard and viewport checks passed. The final production build, both TypeScript checks, ESLint and 161 unit tests passed. The final 28-migration fingerprint matched after browser verification. Phase 1 development is ready locally, staging is ready to plan, and public launch is on hold for hosted verification and approval.
+
 ## Phase 0D marketplace workflows
 
 - Verified the 21-migration Phase 0C fingerprint before implementation. Phase 0D uses a separately owned Docker project on API 55531 and PostgreSQL 55532. The original local identity installer was pinned to the Phase 0C port. A forward migration retains the exact issuer guard and also allows the guarded Phase 0D endpoint.

@@ -216,7 +216,9 @@ export async function getListingsByBroker(brokerId: string): Promise<Listing[]> 
 export const getBrokers = cache(async (): Promise<BrokerProfile[]> => {
   const demo = MOCK_BROKERS.map((b) => ({ ...b, phone: "", email: "" }));
   if (!(await isDbReady())) return demo;
-  const { data, error } = await db().from("broker_profiles").select("*, listings:properties(count)").eq("verified", true).eq("status", "active");
+  const { data, error } = await db().from("broker_profiles")
+    .select("id,name,firm_name,rera_number,photo_url,years_active,verified,cities,bio,specializations")
+    .eq("verified", true).eq("status", "active");
   if (error) throw new Error("Could not load broker profiles.");
   return (data ?? []).map((b: Row) => ({
     id: b.id,
@@ -225,7 +227,7 @@ export const getBrokers = cache(async (): Promise<BrokerProfile[]> => {
     reraNumber: b.rera_number ?? "",
     photoUrl: b.photo_url ?? undefined,
     yearsActive: b.years_active ?? 0,
-    propertiesListed: b.listings?.[0]?.count ?? 0,
+    propertiesListed: 0,
     propertiesClosed: 0,
     verified: b.verified,
     rating: 0,

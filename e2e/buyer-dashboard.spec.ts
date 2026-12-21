@@ -108,8 +108,10 @@ test.describe('buyer dashboard', () => {
       await expect(savedRegion.locator(`a[href="${href}"]`)).toBeVisible();
       await savedRegion.getByRole('button', { name: /^Remove/ }).click();
       await expect.poll(saved).toBe(0);
-      await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(savedRegion.getByText('Nothing saved yet.')).toBeVisible();
+      const reopened = await context.newPage();
+      await reopened.goto('/dashboard/buyer', { waitUntil: 'domcontentloaded' });
+      await expect(reopened.getByRole('region', { name: 'Saved listings' }).getByText('Nothing saved yet.')).toBeVisible();
     });
   });
 

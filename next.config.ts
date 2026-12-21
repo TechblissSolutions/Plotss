@@ -12,7 +12,7 @@ const localBuildPhase = process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0e' ? 'phase
   : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0c' ? 'phase0c'
   : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0b2' ? 'phase0b2' : 'phase0a';
 const localWebOutput = process.env.PLOTSS_LOCAL_BROWSER_BUILD === '1' ? 'web-build'
-  : process.env.PLOTSS_LOCAL_WEB_DEV === '1' ? 'web-dev' : null;
+  : process.env.PLOTSS_LOCAL_WEB_DEV === '1' ? process.env.PLOTSS_CLERK_LOCAL_TURBOPACK === '1' ? 'web-clerk-dev' : 'web-dev' : null;
 
 const nextConfig: NextConfig = {
   ...(localWebOutput && {

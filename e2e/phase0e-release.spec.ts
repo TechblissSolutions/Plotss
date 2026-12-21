@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { agencyService, localAgencyAccount, userApi } from './support/agency';
-import { LIVE_ENABLED, liveEndpoint, localPublicClient, phase, restrictLiveBrowser, signInLiveBrowser, TEST_PASSWORD } from './support/live-db';
+import { assertSafeToRunLive, LIVE_ENABLED, liveEndpoint, localPublicClient, phase, restrictLiveBrowser, signInLiveBrowser, TEST_PASSWORD } from './support/live-db';
 
 test.skip(!LIVE_ENABLED || phase !== 'phase0e', 'Requires the owned Phase 0E project.');
 test.setTimeout(120_000);
@@ -209,5 +211,84 @@ test('complaint evidence retries and is downloadable only by a current reviewer'
     expect(Boolean((await reviewerApi.storage.from(bucket).createSignedUrl(file.file_path, 20)).error)).toBe(true);
   } finally {
     await Promise.all([creator.ctx.close(), admin.ctx.close(), anonymous.ctx.close()]);
+  }
+});
+
+test('public broker profile shows only live agency inventory and uses listing enquiry', async ({ page, browser, context, baseURL }) => {
+  if (!baseURL) throw new Error('Expected a guarded application origin.');
+  await restrictLiveBrowser(context);
+  const service = agencyService();
+  const [reviewer, owner] = await Promise.all([localAgencyAccount('Broker settings admin'), localAgencyAccount('Broker profile fixture owner')]);
+  expect((await service.from('profiles').update({ role: 'admin' }).eq('id', reviewer.id)).error).toBeNull();
+  const agency = await service.from('broker_profiles').insert({ user_id: owner.id, name: 'Local verified broker profile', verified: true, status: 'active' }).select('id,name').single();
+  if (agency.error || !agency.data) throw new Error('The guarded broker fixture could not be created.');
+  const fixtureId = randomUUID();
+  const liveTitle = `Live agency listing ${fixtureId}`;
+  const pendingTitle = `Pending agency listing ${fixtureId}`;
+  const slug = `phase0e-public-broker-${fixtureId}`;
+  const shared = { owner_id: owner.id, broker_id: agency.data.id, listing_type: 'sale', price: 48_000_000, area_value: 2, area_unit: 'acre' };
+  expect((await service.from('properties').insert([
+    { ...shared, title: liveTitle, slug, status: 'live' },
+    { ...shared, title: pendingTitle, slug: `${slug}-pending`, status: 'pending' },
+  ])).error).toBeNull();
+  await signInLiveBrowser(page, reviewer.email);
+  await page.goto('/admin/settings', { waitUntil: 'domcontentloaded' });
+  const switcher = page.getByRole('checkbox', { name: /^Enable broker features/ });
+  const original = await service.from('site_settings').select('key,value,updated_at').eq('key', 'features').maybeSingle();
+  expect(original.error).toBeNull();
+  const alreadyOn = await switcher.isChecked();
+  async function setPublicBrokers(enabled: boolean) {
+    await switcher.setChecked(enabled);
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect.poll(async () => {
+      const settings = await service.from('site_settings').select('value').eq('key', 'features').single();
+      return settings.data?.value?.brokers;
+    }).toBe(enabled);
+  }
+
+  const guest = await browser.newContext({ baseURL });
+  try {
+    if (!alreadyOn) await setPublicBrokers(true);
+    await restrictLiveBrowser(guest);
+    const visitor = await guest.newPage();
+    const profile = await visitor.goto(`/broker/${agency.data.id}`, { waitUntil: 'domcontentloaded' });
+    expect(profile?.status()).toBe(200);
+    await expect(visitor.getByRole('heading', { name: agency.data.name })).toBeVisible();
+    await expect(visitor.getByRole('link', { name: /Choose a listing to enquire/ })).toHaveAttribute('href', '#broker-listings');
+    await expect(visitor.getByRole('link', { name: new RegExp(liveTitle) })).toHaveAttribute('href', `/listing/${slug}`);
+    await expect(visitor.getByText(pendingTitle, { exact: true })).toHaveCount(0);
+    await expect(visitor.getByText('Institutional Buyer & Landowner Endorsements')).toHaveCount(0);
+    await expect(visitor.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/broker/${agency.data.id}$`));
+
+    await visitor.getByRole('link', { name: new RegExp(liveTitle) }).focus();
+    await visitor.keyboard.press('Enter');
+    await expect(visitor).toHaveURL(new RegExp(`/listing/${slug}$`));
+    await expect(visitor.getByRole('heading', { name: liveTitle })).toBeVisible();
+    const missing = await visitor.goto(`/broker/${randomUUID()}`, { waitUntil: 'domcontentloaded' });
+    expect([200, 404]).toContain(missing?.status());
+    await expect(visitor.getByText('This page could not be found.')).toBeVisible();
+    await expect(visitor.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+    await expect(visitor.locator('#broker-profile-page')).toHaveCount(0);
+  } finally {
+    await guest.close();
+    if (!alreadyOn) {
+      try {
+        await page.goto('/admin/settings', { waitUntil: 'domcontentloaded' });
+        await setPublicBrokers(false);
+      } finally {
+        if (original.data) {
+          expect((await service.from('site_settings').upsert(original.data)).error).toBeNull();
+        } else {
+          assertSafeToRunLive();
+          const { container } = JSON.parse(readFileSync('.supabase-local/phase0e/plotss-local.json', 'utf8'));
+          execFileSync('docker', ['exec', '-i', container, 'psql', '-XqAt', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
+            input: "delete from public.site_settings where key = 'features';",
+            stdio: ['pipe', 'pipe', 'pipe'],
+          });
+        }
+      }
+    }
+    expect((await service.from('properties').delete().eq('broker_id', agency.data.id).in('slug', [slug, `${slug}-pending`])).error).toBeNull();
+    expect((await service.from('broker_profiles').delete().eq('id', agency.data.id)).error).toBeNull();
   }
 });

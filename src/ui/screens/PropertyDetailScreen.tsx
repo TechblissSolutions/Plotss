@@ -671,7 +671,7 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
 
           {/* RIGHT COLUMN: Contact Section & Enquiry Form */}
           <div className="space-y-6">
-            <button type="button" onClick={() => goEnquire(true)} className="w-full rounded-sm border border-line px-4 py-3 text-sm font-semibold text-clay">Request a callback</button>
+            <button type="button" disabled={!hydrated} onClick={() => goEnquire(true)} className="w-full rounded-sm border border-line px-4 py-3 text-sm font-semibold text-clay disabled:opacity-60">Request a callback</button>
 
             {/* 5. CONTACT SECTION (Masked vs Unlocked) */}
             <div 
@@ -742,8 +742,9 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
                   <button
                     id="unlock-contact-btn"
                     type="button"
+                    disabled={!hydrated || unlocking}
                     onClick={() => onUnlockContact(listing)}
-                    className="w-full paint-graphite hover:paint-clay text-ivory text-xs font-bold uppercase tracking-wider py-3 px-4 rounded-sm transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-sm font-tabular"
+                    className="w-full paint-graphite hover:paint-clay text-ivory text-xs font-bold uppercase tracking-wider py-3 px-4 rounded-sm transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-sm font-tabular disabled:opacity-60"
                   >
                     <Lock className="w-3.5 h-3.5 text-signal" />
                     <span>{unlocking ? 'Unlocking…' : 'Unlock Contact Details'}</span>

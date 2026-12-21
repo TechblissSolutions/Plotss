@@ -417,8 +417,9 @@ try {
       env.PLOTSS_LOCAL_VERIFIED_APP_ROOT = appRoot;
       env.PLOTSS_LOCAL_BROWSER_BUILD = buildForBrowser ? "1" : "0";
       env.PLOTSS_LOCAL_WEB_DEV = buildForBrowser ? "0" : "1";
+      env.PLOTSS_CLERK_LOCAL_TURBOPACK = clerkBrowser && phase === "phase0e" ? "1" : "0";
       await checkPorts([appPort]);
-      const webDir = buildForBrowser ? "web-build" : "web-dev";
+      const webDir = buildForBrowser ? "web-build" : env.PLOTSS_CLERK_LOCAL_TURBOPACK === "1" ? "web-clerk-dev" : "web-dev";
       const appState = join(appRoot, ".supabase-local");
       const webWork = join(appState, phase);
       const tsconfig = join(webWork, `${webDir}-tsconfig.json`);

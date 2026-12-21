@@ -73,9 +73,15 @@ export function DetailRoute({ slug, listing: fresh }: { slug: string; listing?: 
   const unlock = async (l: Listing) => {
     if (!a.isLoggedIn) return a.openAuth();
     setUnlocking(true); setError('');
-    const r = await revealContactAction(l.id);
-    setUnlocking(false);
-    if (r.ok) setContact({ name: r.name, phone: r.phone }); else setError(r.error);
+    try {
+      const r = await revealContactAction(l.id);
+      if (r.ok) setContact({ name: r.name, phone: r.phone });
+      else setError(r.error);
+    } catch {
+      setError('Could not unlock the contact. Try again.');
+    } finally {
+      setUnlocking(false);
+    }
   };
 
   return (
@@ -162,10 +168,6 @@ export function BrokerRoute({ id }: { id: string }) {
     <BrokerProfileScreen
       brokerId={id}
       onNavigate={a.navigate}
-      onOpenAuth={a.openAuth}
-      isAuthenticated={a.isLoggedIn}
-      onSelectListing={(slug) => a.navigate('property_detail', slug)}
-      onUnlockContact={(l) => (a.isLoggedIn ? a.navigate('property_detail', l.slug) : a.openAuth())}
     />
   );
 }
