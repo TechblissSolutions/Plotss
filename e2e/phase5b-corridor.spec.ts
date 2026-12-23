@@ -556,10 +556,12 @@ test.describe('Phase 5C recovery and inspection', () => {
       await page.goBack();
       await expect(model.getByRole('button', { name: 'Parcel B', exact: true })).toBeFocused();
       await expect(model.getByRole('button', { name: 'Parcel B', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await expect(model.getByRole('button', { name: 'Parcel B', exact: true })).toBeInViewport();
       await expect(model.getByLabel('Time of day')).toHaveValue('evening');
       await expect(camera).toHaveAttribute('data-camera-offsets', pose!);
       await expect(model.getByLabel('Choose a property to ask about')).toHaveCount(0);
       expect((await f.service.from('enquiries').select('id').eq('property_id', f.land.id)).data).toEqual([]);
+      await page.screenshot({ path: `${dir}/inspection-back-restored.jpg`, type: 'jpeg', quality: 86 });
     } finally {
       await context.close();
       try { await clip.saveAs(`${dir}/inspection-back.webm`); await clip.delete(); }

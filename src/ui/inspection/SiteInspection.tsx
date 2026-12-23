@@ -51,8 +51,14 @@ export function SiteInspection({ kind = 'warehouse', onAsk, offers = [] }: { kin
     const section = inspection.current;
     if (!section || !restoration) return;
     const part = restoration.view.state.selected;
-    (part ? section.querySelector<HTMLElement>(`[data-inspection-part="${part}"]`) : section.querySelector<HTMLElement>('h3'))?.focus({ preventScroll: true });
-    window.scrollTo(0, section.getBoundingClientRect().top + window.scrollY + restoration.scroll);
+    const target = (part && section.querySelector<HTMLElement>(`[data-inspection-part="${part}"]`)) || section.querySelector<HTMLElement>('h3');
+    const position = section.getBoundingClientRect().top + window.scrollY + restoration.scroll;
+    if (!target) { window.scrollTo({ top: position, behavior: 'instant' }); return; }
+    const bounds = target.getBoundingClientRect();
+    const belowHeader = bounds.top + window.scrollY - 96;
+    const aboveFold = bounds.bottom + window.scrollY - window.innerHeight + 24;
+    target.focus({ preventScroll: true });
+    window.scrollTo({ top: Math.min(belowHeader, Math.max(aboveFold, position)), behavior: 'instant' });
   }
 
   function close() { setOpen(false); setQuestion(undefined); setOffer(''); setRestoration(undefined); requestAnimationFrame(() => opener.current?.focus({ preventScroll: true })); }
