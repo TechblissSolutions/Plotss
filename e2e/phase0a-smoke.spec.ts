@@ -18,7 +18,7 @@ for (const width of [1440, 390]) {
     const listing = page.locator('[id^="search-card-"]:visible h3 a').first();
     await listing.click();
     await expect(page).toHaveURL(/\/listing\//);
-    await expect(page.locator("#property-detail-page")).toBeVisible();
+    await expect(page.locator("#property-detail-page:visible")).toBeVisible();
 
     const login = await page.request.post("/api/dev-login", { data: { role: "seller", name: "Phase 0A Demo" } });
     expect(login.ok()).toBeTruthy();
@@ -48,18 +48,20 @@ for (const width of [1440, 390]) {
     }).toPass({ timeout: 15_000 });
     await city.selectOption({ index: 1 });
     await next.click();
-    const documents = seller.getByRole("heading", { name: /: Documents$/ });
-    const photos = seller.getByRole("heading", { name: /: Photos$/ });
+    const documents = seller.getByRole("heading", { name: /\bDocuments$/ });
+    const photos = seller.getByRole("heading", { name: /\bPhotos$/ });
     await expect(documents.or(photos).first()).toBeVisible();
     if (await documents.isVisible()) await next.click();
     await expect(photos).toBeVisible();
     await next.click();
-    await expect(seller.getByRole("heading", { name: /: Description$/ })).toBeVisible();
+    await expect(seller.getByRole("heading", { name: /\bDescription$/ })).toBeVisible();
     await seller.locator("textarea:visible").nth(1).fill("Synthetic test land listing for the isolated demo only.");
     await next.click();
     await seller.getByPlaceholder("10-digit mobile number").fill("9988776655");
     await seller.getByRole("button", { name: "Submit for review", exact: true }).click();
-    await expect(seller.getByRole("heading", { name: "Submitted for review" })).toBeVisible();
+    await expect(seller.getByRole("alert").filter({ hasText: "Listing storage is unavailable" })).toBeVisible();
+    await expect(seller.getByRole("heading", { name: "Submitted for review" })).toHaveCount(0);
+    await expect(seller.getByPlaceholder("10-digit mobile number")).toHaveValue("9988776655");
     expect(hydrationWarnings).toEqual([]);
     const dashboard = await context.newPage();
     await dashboard.setViewportSize({ width, height: 900 });

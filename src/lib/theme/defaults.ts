@@ -4,18 +4,14 @@ const solid = (color: string): Paint => ({ mode: "solid", color, to: color, angl
 
 export const DEFAULT_THEME: ThemeSettings = {
   colors: {
-    // "Cinematic Navy + Signal Orange" — midnight navy for dark surfaces, signal orange for CTAs,
-    // warm soft ivory for content pages. Deep ocean blue replaces the old royal blue for trust signals.
-    graphite: solid("#071D33"),   // Midnight Navy — text, dark sections, footer
-    // CTA gradient: Signal Orange (vibrant, high contrast on white or dark) — white text clears WCAG AA.
-    clay: { mode: "gradient", color: "#FF850B", to: "#E66D00", angle: 135 },
-    // Deep Ocean Blue for trust/info — eyebrow tags, auth panel, secondary dark sections.
-    trust: solid("#103D63"),
-    ivory: solid("#F6F4EF"),      // Soft warm ivory — warmer than neutral white, premium feel
+    graphite: solid("#182923"),
+    clay: solid("#A83C17"),
+    trust: solid("#154A40"),
+    ivory: solid("#F7F6F1"),
     signal: solid("#C8FF4D"),     // AI brand accent — keeps its role as "AI-generated" marker
-    stone: solid("#697B8C"),      // Muted text on light bg
-    moss: solid("#3D5A40"),
-    line: solid("#D9E5ED"),       // Blue-tinted border/divider — matches the navy system
+    stone: solid("#485B53"),
+    moss: solid("#245E4D"),
+    line: solid("#D5DDD6"),
   },
   typography: {
     headingFont: "Manrope",       // Premium geometric sans — confident, modern, pairs with Inter
@@ -30,10 +26,10 @@ export const DEFAULT_THEME: ThemeSettings = {
     scaleRatio: 1.25,
   },
   ui: {
-    radius: 14,
+    radius: 11,
     borderWidth: 1,
-    containerWidth: 1240,
-    sectionSpacing: 96,
+    containerWidth: 1320,
+    sectionSpacing: 72,
     shadow: "soft",
   },
 };

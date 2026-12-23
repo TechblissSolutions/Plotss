@@ -6,7 +6,7 @@ import type { AgencyWorkspace } from "@/lib/db/agency";
 import { T } from "@/ui/content";
 
 const initial = { ok: false, message: "" };
-const button = "rounded-sm border border-line px-3 py-2 text-sm font-semibold disabled:opacity-60";
+const button = "market-secondary";
 const panel = "space-y-4 rounded-md border border-line bg-white p-5";
 
 function AgencyFeedback({ result, pending }: { result: typeof initial; pending: boolean }) {
@@ -68,7 +68,7 @@ export function AgencyInvitations({ workspace, accountId }: { workspace: AgencyW
 export function AgencyTeam({ workspace }: { workspace: AgencyWorkspace }) {
   const [result, updateMembership, pending] = useActionState(changeAgencyMembership, initial);
   if (!workspace.membership?.owner) return null;
-  return <section className={panel} aria-label="Agency team">
+  return <section id="agency-team" className={`${panel} scroll-mt-4`} aria-label="Agency team">
     <h2 className="font-serif-headline text-xl"><T k="agency.team">Agency team</T></h2>
     <AgencyForm action={sendAgencyInvite}>
       <label className="block text-sm font-semibold">

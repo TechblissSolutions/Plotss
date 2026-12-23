@@ -8,6 +8,14 @@ const BACKSLASH = new RegExp(String.fromCharCode(92, 92), "g");
 
 const texts = new Map();
 const sections = new Set();
+// Only editor-supplied testimonial content is displayed. Keep all original fields editable.
+for (const index of [1, 2, 3]) {
+  for (const field of ['quote', 'name', 'role']) {
+    const key = `home.testimonial-${index}-${field}`;
+    texts.set(key, { key, default: '', file: 'screens/HomeScreen.tsx' });
+  }
+}
+for (const key of ['home.how-step3-tag', 'home.deal-closure-support']) texts.set(key, { key, default: '', file: 'screens/HomeScreen.tsx' });
 for (const f of [...walk("src/ui"), ...walk("src/app")].filter((f) => /\.tsx$/.test(f))) {
   const src = readFileSync(f, "utf8");
   for (const m of src.matchAll(/<T k="([^"]+)">([\s\S]*?)<\/T>/g)) {

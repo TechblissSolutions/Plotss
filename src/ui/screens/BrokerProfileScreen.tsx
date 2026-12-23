@@ -45,7 +45,7 @@ export const BrokerProfileScreen: React.FC<BrokerProfileScreenProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         
         {/* 1. HEADER (Photo, name, license/RERA number, verified badge (moss green), experience years, deals closed count) */}
-        <section className="bg-white rounded-md border border-line p-6 sm:p-8 shadow-xs">
+        <section className="rounded-md border border-line bg-white p-4 sm:p-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             
             {/* Broker Avatar & Bio */}
@@ -88,7 +88,7 @@ export const BrokerProfileScreen: React.FC<BrokerProfileScreenProps> = ({
             <div className="flex flex-col sm:flex-row md:flex-col items-start md:items-end justify-between gap-4 pt-4 md:pt-0 border-t md:border-t-0 border-line">
               {broker.yearsActive > 0 && <p className="text-sm font-semibold">{broker.yearsActive} years of experience</p>}
               {brokerListings.length > 0 && <a href="#broker-listings"
-                className="w-full sm:w-auto paint-graphite hover:paint-clay text-ivory text-xs font-bold uppercase tracking-wider px-6 py-2.5 rounded-sm">
+                className="market-primary w-full sm:w-auto">
                 Choose a listing to enquire
               </a>}
             </div>
@@ -141,7 +141,7 @@ export const BrokerProfileScreen: React.FC<BrokerProfileScreenProps> = ({
                   {plot.verified && (
                     <div className="absolute top-2.5 left-2.5 paint-moss text-ivory text-[11px] font-semibold px-2 py-0.5 rounded-[3px] border border-moss flex items-center gap-1 font-tabular">
                       <ShieldCheck className="w-3 h-3 text-signal" />
-                      <span>TITLE VERIFIED</span>
+                      <span>DOCUMENTS REVIEWED</span>
                     </div>
                   )}
                 </div>

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { LIVE_ENABLED, liveServiceClient, type LiveSeed } from './support/live-db';
+import { listingDraftsEnabled } from './support/listing-review';
 
 test.describe('admin panel — structure (demo mode)', () => {
   test.skip(LIVE_ENABLED, 'Demo account fixture.');
@@ -60,12 +61,27 @@ test.describe('admin panel — real actions (live tier)', () => {
     const pending = seed.properties.find((p) => p.status === 'pending' && !p.slug.includes('-seller-') && !p.slug.includes('-reject-'))!;
     const rejected = seed.properties.find((p) => p.slug.includes('-reject-'))!;
     const card = (id: string) => page.locator('section:visible').filter({ has: page.locator(`input[name="id"][value="${id}"]`) });
+    const store = liveServiceClient();
+    if (listingDraftsEnabled) {
+      const admin = seed.users.find((user) => user.key === 'admin')!;
+      const seller = seed.users.find((user) => user.key === 'seller')!;
+      expect((await store.from('properties').update({ owner_id: admin.id }).eq('id', pending.id)).error).toBeNull();
+      try {
+        await page.goto('/admin/listings?status=pending');
+        const submitted = page.waitForResponse((response) => new URL(response.url()).pathname === '/admin/listings' &&
+          response.request().method() === 'POST');
+        await card(pending.id).getByRole('button', { name: 'Publish', exact: true }).click();
+        expect((await submitted).ok()).toBe(true);
+        expect((await store.from('properties').select('status').eq('id', pending.id).single()).data?.status).toBe('pending');
+      } finally {
+        expect((await store.from('properties').update({ owner_id: seller.id }).eq('id', pending.id)).error).toBeNull();
+      }
+    }
     await page.goto('/admin/listings?status=pending');
     await card(pending.id).getByRole('button', { name: 'Publish', exact: true }).click();
     await expect(card(pending.id)).toHaveCount(0);
     await card(rejected.id).getByRole('button', { name: 'Reject', exact: true }).click();
     await expect(card(rejected.id)).toHaveCount(0);
-    const store = liveServiceClient();
     const { data } = await store.from('properties').select('id,status').in('id', [pending.id, rejected.id]);
     expect(data).toEqual(expect.arrayContaining([{ id: pending.id, status: 'live' }, { id: rejected.id, status: 'rejected' }]));
     await page.goto(`/listing/${pending.slug}`);
@@ -88,12 +104,18 @@ test.describe('admin panel — real actions (live tier)', () => {
     // suspending it should make the listing 404 for a signed-out visitor immediately.
     const anonCtx = await page.context().browser()!.newContext();
     const anonPage = await anonCtx.newPage();
-    await anonPage.goto(`/listing/${clientAListing.slug}`);
-    await expect(anonPage.getByText(/this page could not be found/i)).toBeVisible();
-    await anonCtx.close();
-
-    await row.getByRole('button', { name: /Reactivate/ }).click();
-    await expect(row.getByText('Active')).toBeVisible();
+    const listingPath = `/listing/${clientAListing.slug}`;
+    try {
+      await anonPage.goto(listingPath);
+      await expect(anonPage.getByRole('heading', { name: 'Page unavailable', exact: true })).toBeVisible();
+      await expect(anonPage.locator('#property-detail-page')).toHaveCount(0);
+    } finally {
+      await row.getByRole('button', { name: /Reactivate/ }).click();
+      await expect(row.getByText('Active')).toBeVisible();
+      await anonCtx.close();
+    }
+    await page.goto(listingPath);
+    await expect(page.locator('#property-detail-page:visible')).toHaveCount(1);
   });
 
   test('granting and revoking agency staff uses the canonical account capability', async ({ page }) => {

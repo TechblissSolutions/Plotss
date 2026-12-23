@@ -1,9 +1,9 @@
 'use client';
 import { T } from '../content';
 import { useData } from '../data/DataProvider';
-import { ShaderBackground } from '@/components/ShaderBackground';
 import Link from 'next/link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import React from 'react';
 import { ScreenId, UserRole } from '../types';
 import {
@@ -35,60 +35,54 @@ export const Header: React.FC<HeaderProps> = ({
   savedCount,
 }) => {
   const { features } = useData();
+  const path = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
   return (
     <>
 
       {/* Main Brand Header */}
-      <header className="sticky top-0 z-40 bg-ivory border-b border-line relative overflow-hidden">
-        <ShaderBackground opacity={0.04} className="absolute inset-0 w-full h-full" />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <header className="corridor-header sticky top-0 z-40 border-b border-line" onKeyDown={(event) => {
+        if (event.key === 'Escape' && mobileMenuOpen) { setMobileMenuOpen(false); document.getElementById('mobile-menu-trigger-btn')?.focus(); }
+      }}>
+        <div className="container-site flex min-h-16 items-center justify-between gap-2 sm:gap-4">
           
           {/* Logo & Brand System */}
           <div className="flex items-center gap-3">
-            <button
+            <Link
               id="brand-home-link"
-              onClick={() => onNavigate('home')}
-              className="flex items-center gap-2.5 text-left group cursor-pointer focus:outline-none"
+              href="/"
+              className="flex h-11 w-[92px] items-center text-left sm:w-[112px]"
             >
               {/* PLOTSS wordmark logo — transparent PNG, works on ivory header */}
               <Image
-                src="/logo.png"
-                alt="PLOTSS — India's AI Land Marketplace"
-                width={140}
-                height={47}
-                priority
-                className="h-10 w-auto object-contain"
+                src="/corridor/plotss.webp"
+                alt="PLOTSS home"
+                width={250}
+                height={97}
+                fetchPriority="high"
+                className="h-auto w-full object-contain"
               />
-            </button>
+            </Link>
           </div>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-graphite">
-            <button
+          <nav aria-label="Marketplace" className="hidden min-[1000px]:flex items-center gap-5 text-sm font-semibold text-graphite">
+            <Link
               id="nav-search-link"
-              onClick={() => onNavigate('search')}
-              className={`hover:text-clay transition-colors cursor-pointer ${
+              href="/search"
+              aria-current={path === '/search' ? 'page' : undefined}
+              className={`inline-flex min-h-16 items-center border-b-2 border-transparent hover:text-clay ${
                 currentScreen === 'search' ? 'text-clay font-semibold' : ''
               }`}
             >
-              <T k="header.explore-plots">Explore Plots</T>
-            </button>
-            <button
-              id="nav-industrial-link"
-              onClick={() => onNavigate('search')}
-              className="hover:text-clay transition-colors cursor-pointer"
-            >
-              <T k="header.industrial-land">Industrial Land</T>
-            </button>
-            <button
-              id="nav-warehousing-link"
-              onClick={() => onNavigate('search')}
-              className="hover:text-clay transition-colors cursor-pointer"
-            >
-              <T k="header.warehouses-logistics">Warehouses & Logistics</T>
-            </button>
+              <T k="header.explore-plots">Find property</T>
+            </Link>
+            <Link href="/match" aria-current={path === '/match' ? 'page' : undefined}
+              className="inline-flex min-h-16 items-center border-b-2 border-transparent hover:text-clay aria-[current=page]:border-clay aria-[current=page]:text-clay">
+              <T k="header.match-requirements">Match requirements</T>
+            </Link>
+            <Link href={isLoggedIn ? '/dashboard/buyer#saved-h' : '/login'} className="inline-flex min-h-11 items-center hover:text-clay"><T k="header.saved-listings">Saved listings</T></Link>
             {features.brokers && (
             <button
               id="nav-brokers-link"
@@ -111,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               id="header-post-property-btn"
               onClick={() => onNavigate('post_property')}
-              className="hidden sm:inline-flex items-center gap-1.5 paint-clay hover:bg-clay-dark text-ivory text-xs font-semibold px-3.5 py-2 rounded-sm border border-clay transition-colors cursor-pointer shadow-sm"
+              className="market-secondary hidden min-[540px]:inline-flex"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               <span>Post a Listing</span>
@@ -139,7 +133,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="flex items-center gap-2 paint-graphite text-ivory hover:bg-ink-3 text-xs font-medium px-3 py-2 rounded-sm border border-graphite transition-colors cursor-pointer"
                   >
                     <User className="w-3.5 h-3.5 text-signal" />
-                    <span>My dashboard</span>
+                    <span><span className="hidden min-[540px]:inline">My </span>Dashboard</span>
                     {userRole === 'buyer' && savedCount > 0 && (
                       <span className="paint-clay text-[11px] font-bold px-1.5 py-0.5 rounded-full font-tabular">{savedCount}</span>
                     )}
@@ -148,7 +142,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   id="header-logout-btn"
                   onClick={onLogout}
-                  className="text-xs font-semibold text-graphite border border-line hover:border-graphite rounded-sm px-3 py-2 cursor-pointer"
+                  className="market-secondary whitespace-nowrap px-1.5 text-xs min-[540px]:px-3"
                   title="Sign out"
                 >
                   Sign out
@@ -158,7 +152,7 @@ export const Header: React.FC<HeaderProps> = ({
               <a
                 id="header-login-btn"
                 href="/login"
-                className="inline-flex items-center gap-1.5 bg-transparent hover:paint-graphite text-graphite hover:text-ivory text-xs font-semibold px-3 py-2 rounded-sm border border-graphite transition-colors cursor-pointer"
+                className="market-secondary whitespace-nowrap px-3"
               >
                 <span>Login / Register</span>
               </a>
@@ -168,7 +162,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               id="mobile-menu-trigger-btn"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 text-graphite hover:bg-line rounded-sm cursor-pointer"
+              className="market-icon min-[1000px]:hidden"
               aria-label="Toggle Navigation Menu"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-menu"
@@ -180,7 +174,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div id="mobile-menu" className="md:hidden bg-ivory border-b border-line px-4 pt-3 pb-5 space-y-3">
+          <div id="mobile-menu" className="container-site border-t border-line bg-ivory py-3 min-[1000px]:hidden">
             <div className="grid grid-cols-2 gap-2 text-xs font-medium">
               <button
                 onClick={() => { onNavigate('search'); setMobileMenuOpen(false); }}
@@ -188,18 +182,22 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <T k="header.explore-all-plots">Explore All Plots</T>
               </button>
+              <Link href="/match" onClick={() => setMobileMenuOpen(false)} className="market-secondary"><T k="header.match-requirements">Match requirements</T></Link>
+              <Link href="/search?category=Industrial&filtered=1" onClick={() => setMobileMenuOpen(false)} className="market-secondary"><T k="header.industrial-land">Industrial Land</T></Link>
+              <Link href="/search?category=Warehousing&filtered=1" onClick={() => setMobileMenuOpen(false)} className="market-secondary"><T k="header.warehouses-logistics">Warehouses & Logistics</T></Link>
+              <Link href={isLoggedIn ? '/dashboard/buyer#saved-h' : '/login'} onClick={() => setMobileMenuOpen(false)} className="market-secondary"><T k="header.saved-listings">Saved listings</T></Link>
               <button
                 onClick={() => { onNavigate('post_property'); setMobileMenuOpen(false); }}
                 className="text-left py-2 px-2.5 rounded-sm paint-clay text-ivory font-semibold"
               >
                 + Post Property
               </button>
-              <button
+              {features.brokers && <button
                 onClick={() => { onNavigate('broker_profile'); setMobileMenuOpen(false); }}
                 className="text-left py-2 px-2.5 rounded-sm border border-line text-graphite"
               >
                 <T k="header.broker-profile">Broker Profile</T>
-              </button>
+              </button>}
               <Link
                 href="/blog"
                 onClick={() => setMobileMenuOpen(false)}

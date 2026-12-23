@@ -122,9 +122,35 @@ test('real Clerk staff invitation accepts, reads assigned enquiries, and loses a
   const assigned = await clerkApi(page);
   expect((await assigned.rpc('current_plotss_account')).data).toBe(local.id);
   expect((await assigned.from('enquiries').select('message').eq('id', warehouse.id).single()).data).toEqual({ message });
-  expect((await assigned.storage.from('listing-docs').download(path)).error?.message ?? null).toBeNull();
+  await page.waitForFunction(() => Boolean(window.Clerk?.user?.id));
   const subject = await page.evaluate(() => window.Clerk?.user?.id);
   if (!subject) throw new Error('The approved authenticated identity is unavailable.');
+  if (['phase1c', 'phase2', 'phase3'].includes(process.env.PLOTSS_LOCAL_DB_PHASE ?? '')) {
+    const buyerApi = await userApi(buyer.email);
+    expect((await buyerApi.rpc('marketplace_request_availability', { lead: warehouse.id })).data).toBe('pending');
+    await page.reload();
+    const offer = page.getByRole('region', { name: 'Listing availability' }).getByRole('listitem').filter({ hasText: 'Warehouse lease fixture' });
+    await expect(offer.getByText('1 buyer update requests waiting')).toBeVisible();
+    await offer.getByRole('button', { name: 'Still available' }).click();
+    await expect(offer.getByText('Recently confirmed by lister')).toBeVisible();
+    const items = (await buyerApi.rpc('marketplace_buyer_enquiries')).data;
+    expect(items.find((item: { id: string }) => item.id === warehouse.id)?.availabilityRequest.state).toBe('answered');
+  }
+  if (['phase2', 'phase3'].includes(process.env.PLOTSS_LOCAL_DB_PHASE ?? '')) {
+    const spec = { kind: 'warehouse', deal: 'lease', cities: ['ghaziabad'], localities: ['Provider matching district'],
+      criteria: { recent: { value: 'yes', unit: 'yes', priority: 'required' } } };
+    const { data: requirement, error } = await assigned.rpc('marketplace_change_match_requirement', {
+      target: null, expected: null, operation: 'save', title: 'Provider private matching', criteria: spec,
+    });
+    expect(error?.code ?? null).toBeNull();
+    const buyerApi = await userApi(buyer.email);
+    expect((await buyerApi.rpc('marketplace_property_matches', { requirement })).error?.code).toBe('42501');
+    await page.goto('/match');
+    await page.getByRole('button', { name: 'Provider private matching', exact: true }).click();
+    await expect(page.getByRole('link', { name: 'Warehouse lease fixture', exact: true })).toBeVisible();
+    await page.goto('/dashboard/broker');
+  }
+  expect((await assigned.storage.from('listing-docs').download(path)).error?.message ?? null).toBeNull();
   const relink = await assigned.rpc('link_clerk_account', {
     p_issuer: config.issuer, p_subject: subject, p_legacy_id: buyer.id, p_verified_email: null, p_display_name: null,
   });
@@ -134,6 +160,12 @@ test('real Clerk staff invitation accepts, reads assigned enquiries, and loses a
   expect(revoke.error?.code ?? null).toBeNull();
   expect((await assigned.from('enquiries').select('id,message').eq('id', warehouse.id)).data).toEqual([]);
   expect(Boolean((await assigned.storage.from('listing-docs').download(path)).error)).toBe(true);
+  if (['phase1c', 'phase2', 'phase3'].includes(process.env.PLOTSS_LOCAL_DB_PHASE ?? '')) {
+    const denied = await assigned.rpc('marketplace_record_availability', {
+      listing: warehouse.listing, expected_revision: 0, previous_event: null, request_key: randomUUID(), operation: 'confirm',
+    });
+    expect(denied.error?.code).toBe('42501');
+  }
   expect((await assigned.rpc('current_plotss_account')).data).toBe(local.id);
   await page.reload({ waitUntil: 'commit' });
   await expect(page).toHaveURL(/\/dashboard\/seller$/);
@@ -156,5 +188,9 @@ test('real Clerk agency continuity keeps the same revoked membership after provi
   expect(caps.data).toEqual({ can_sell: true, can_buy: true, agency_status: 'revoked' });
   const lead = await expectProviderLeadReturned(local.id);
   expect((await api.from('enquiries').select('id').eq('id', lead)).data).toEqual([]);
+  if (['phase2', 'phase3'].includes(process.env.PLOTSS_LOCAL_DB_PHASE ?? '')) {
+    const personal = await api.from('buyer_match_requirements').select('name,active').eq('name', 'Provider private matching').single();
+    expect(personal.data).toEqual({ name: 'Provider private matching', active: true });
+  }
   await expect(page.getByRole('heading', { name: 'Provider continuity personal inventory' })).toBeVisible();
 });

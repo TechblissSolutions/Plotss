@@ -1,11 +1,23 @@
 'use client';
-import React, { useState } from 'react';
-import Image from 'next/image';
+import React, { useRef, useState } from 'react';
+import Link from 'next/link';
 import { Listing, ScreenId } from '../types';
 import { useData } from '../data/DataProvider';
 import { VisitRequestForm } from '../components/VisitRequestForm';
+import { AvailabilityLabel, CheckAvailability, FactReviewLabel } from '../components/PropertyVerification';
+import type { AvailabilityRequest } from '@/lib/verification';
+import { ListingMatch } from '@/ui/matching/ListingMatch';
+import { T } from '@/ui/content';
+import { WarehouseDecision } from '../components/WarehouseDecision';
+import { IndustrialLandDecision } from '../components/IndustrialLandDecision';
+import type { LandDetail } from '@/lib/industrial-land';
+import type { WarehouseDetails } from '@/lib/warehouse';
 import { listingTransactionLabel, type EnquiryInput, type EnquiryResult } from '@/lib/marketplace';
 import { useHydrated } from '@/lib/use-hydrated';
+import { ListingPhoto } from '../components/ListingPhoto';
+import { MarketDialog } from '../components/MarketDialog';
+import { SiteInspection } from '../inspection/SiteInspection';
+import type { QuestionId } from '@/lib/enquiry-questions';
 import { AbstractPlotVisual } from '../components/AbstractPlotVisual';
 import { ListingHighlights, ListingLocationMap, ListingSpecs, MobileActionBar } from '../components/ListingExtras';
 import {
@@ -21,10 +33,7 @@ import {
   ChevronUp,
   Phone,
   Check,
-  TrendingUp,
-  Layers,
   ArrowLeft,
-  Camera,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -37,6 +46,12 @@ interface PropertyDetailScreenProps {
   onUnlockContact: (listing: Listing) => void;
   /** Fresh listing from the server (preferred over the shared, cached list). */
   listingData?: Listing;
+  warehouse?: WarehouseDetails;
+  land?: LandDetail;
+  buyerRequest?: AvailabilityRequest | null;
+  canMatch?: boolean;
+  ask?: QuestionId | 'details';
+  accountId?: string;
   /** Real owner contact, only present after a successful server-side unlock. */
   contact?: { name: string; phone: string } | null;
   unlocking?: boolean;
@@ -52,6 +67,12 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
   onUnlockContact,
   contact,
   listingData,
+  warehouse,
+  land,
+  buyerRequest,
+  canMatch,
+  ask,
+  accountId,
   unlocking,
   onSubmitEnquiry,
   savedIds,
@@ -63,37 +84,77 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
   const listing = listingData ?? ALL_LISTINGS.find((p) => p.slug === slug) ?? ALL_LISTINGS[0];
 
   // Gallery view tabs
-  const [activeGalleryTab, setActiveGalleryTab] = useState<'photos' | 'cadastral' | 'topo' | 'setbacks' | 'highway'>(
-    listing.realImageUrl ? 'photos' : 'cadastral'
+  const [activeGalleryTab, setActiveGalleryTab] = useState<'photos' | 'cadastral'>(
+    listing.realImageUrl || listing.galleryImages?.length ? 'photos' : 'cadastral'
   );
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const swipeStart = useRef<number>(null);
 
   const galleryList = listing.galleryImages && listing.galleryImages.length > 0
     ? listing.galleryImages
     : listing.realImageUrl
       ? [listing.realImageUrl]
       : [];
+  const changePhoto = (direction: number) => {
+    if (galleryList.length > 1) setActivePhotoIndex(index => (index + direction + galleryList.length) % galleryList.length);
+  };
+  function galleryKeys(event: React.KeyboardEvent) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    changePhoto(event.key === 'ArrowLeft' ? -1 : 1);
+  }
+  const gallerySwipe = {
+    onTouchStart: (event: React.TouchEvent) => { swipeStart.current = event.changedTouches[0]?.clientX ?? null; },
+    onTouchEnd: (event: React.TouchEvent) => {
+      if (swipeStart.current === null) return;
+      const difference = (event.changedTouches[0]?.clientX ?? swipeStart.current) - swipeStart.current;
+      if (Math.abs(difference) > 42) changePhoto(difference > 0 ? -1 : 1);
+      swipeStart.current = null;
+    },
+  };
   
   // Expandable Trust items
   const [expandedDocId, setExpandedDocId] = useState<string | null>(listing.documents[0]?.id || null);
 
-  const [requestType, setRequestType] = useState<EnquiryInput['type']>('visit');
+  const [requestType, setRequestType] = useState<EnquiryInput['type']>(ask ? 'callback' : 'visit');
+  const [draft, setDraft] = useState<{ note: string; key: string; suggested?: QuestionId; guided?: boolean; request?: string } | undefined>(() =>
+    ask ? { note: '', key: 'request', suggested: ask === 'details' ? undefined : ask, guided: true } : undefined);
+  const questionOpener = useRef<HTMLElement>(null);
   const isSaved = savedIds.includes(listing.id);
   const goEnquire = (callback = false) => {
     setRequestType(callback ? 'callback' : 'visit');
-    document.getElementById('enquiry-schedule-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('enquiry-schedule-form')?.scrollIntoView({ block: 'start' });
+  };
+  const draftQuestions = (note: string) => {
+    setDraft({ note, key: crypto.randomUUID() });
+    goEnquire(true);
+  };
+  const startQuestions = (suggested?: QuestionId, source?: HTMLElement) => {
+    questionOpener.current = source ?? null;
+    const request = crypto.randomUUID();
+    setDraft(previous => ({ note: previous?.note ?? '', key: previous?.key ?? 'request', suggested, guided: true, request }));
+    goEnquire(true);
+    requestAnimationFrame(() => document.getElementById('request-heading')?.focus({ preventScroll: true }));
+  };
+  const discardQuestions = () => {
+    setDraft({ note: '', key: crypto.randomUUID() });
+    const source = questionOpener.current;
+    questionOpener.current = null;
+    requestAnimationFrame(() => source?.focus());
   };
 
   const others = ALL_LISTINGS.filter((p) => p.id !== listing.id);
   const similarListings = others.slice(0, 3);
   const [descOpen, setDescOpen] = useState(false);
   const citySlug = listing.city.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const contactDigits = (contact?.phone ?? listing.ownerPhone).replace(/\D/g, '');
   return (
-    <div id="property-detail-page" className="min-h-screen bg-ivory text-graphite pb-24">
+    <div id="property-detail-page" className="min-h-screen bg-ivory text-graphite pb-24 lg:pb-10">
       
       {/* Top Breadcrumb & Actions Strip */}
       <div className="bg-white border-b border-line py-3">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3 text-xs font-tabular">
+        <div className="container-site flex flex-wrap items-center justify-between gap-3 text-xs font-tabular">
           <div className="flex min-w-0 max-w-full items-center gap-2 text-stone">
             <button 
               onClick={() => onNavigate('search')} 
@@ -136,259 +197,75 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
       </div>
 
       {/* Main Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <div className="container-site pt-8">
         
-        {/* Title & Badge Header */}
-        <div className="pb-6 border-b border-line">
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            {/* AI Match Score Badge (Signal Lime) */}
-            {listing.aiMatchScore > 0 && <span className="inline-flex items-center gap-1.5 paint-signal text-graphite font-bold text-xs px-2.5 py-1 rounded-[3px] border border-graphite font-tabular shadow-2xs">
-              <Sparkles className="w-3 h-3 text-graphite" />
-              <span>{listing.aiMatchScore}% AI Match Score</span>
-            </span>}
-
-            {/* Verified Badge (Moss Green) */}
-            {(listing.verified || listing.aiScreened) && (
-              <span className="inline-flex items-center gap-1 paint-moss text-ivory font-bold text-xs px-2.5 py-1 rounded-[3px] border border-moss font-tabular shadow-2xs">
-                <ShieldCheck className="w-3.5 h-3.5 text-signal" />
-                <span>{listing.verified ? 'DOCUMENTS VERIFIED BY PLOTSS' : 'AI-SCREENED (NOT A LEGAL VERIFICATION)'}</span>
-              </span>
-            )}
-
-            {/* Price Fairness Indicator (only when a real comparison exists) */}
-            {listing.fairnessDelta && <span className="inline-flex items-center gap-1 paint-graphite text-ivory text-xs font-semibold px-2.5 py-1 rounded-[3px] font-tabular">
-              <TrendingUp className="w-3 h-3 text-signal" />
-              <span>{listing.fairnessRating} ({listing.fairnessDelta})</span>
-            </span>}
-
-            <span className="bg-sand text-graphite text-xs font-semibold px-2.5 py-1 rounded-[3px] font-tabular ml-auto">
-              ID: {listing.id.slice(0, 8).toUpperCase()}
-            </span>
+        <div className="grid items-end gap-3 border-b border-line pb-4 lg:grid-cols-[1fr_auto]">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-stone">
+              {listing.industrialPlot ? 'Industrial plot' : listing.category} · {listingTransactionLabel(listing.listingType)}
+            </p>
+            <h1 className="mt-1 break-words font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{listing.title}</h1>
+            <p className="mt-2 flex items-start gap-2 text-sm text-stone">
+              <MapPin size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+              <span>{[listing.microMarket, listing.city, listing.state].filter(Boolean).join(' · ')}</span>
+            </p>
           </div>
-
-          <h1 className="font-serif-headline text-2xl sm:text-4xl font-extrabold text-graphite tracking-tight leading-tight">
-            {listing.title}
-          </h1>
-
-          <div className="mt-2 flex items-center gap-2 text-sm text-stone font-tabular">
-            <MapPin className="w-4 h-4 text-clay shrink-0" />
-            <span className="font-semibold text-graphite">{listing.microMarket}, {listing.city}</span>
-            <span>•</span>
-            <span>{listing.state}</span>
+          <div className="font-tabular lg:max-w-80 lg:text-right">
+            <p className="break-words text-xl font-extrabold md:text-2xl">{listing.priceDisplay || 'Ask the lister for the price'}</p>
+            <p className="text-sm text-stone">{listing.pricePerUnit || 'Current base asking terms'}</p>
           </div>
         </div>
 
-        {/* 1. IMAGE / PARCEL GALLERY (Real Drone Photography & Cadastral Vector Tabs) */}
-        <section className="mt-6 paint-graphite rounded-md border border-ink-4 overflow-hidden shadow-lg">
-          {/* Gallery View Mode Selector Bar */}
-          <div className="bg-ink-3 border-b border-ink-2 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs font-tabular">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-mist mr-1 hidden sm:inline font-semibold">View Mode:</span>
-              
-              {galleryList.length > 0 && (
-                <button
-                  onClick={() => setActiveGalleryTab('photos')}
-                  className={`px-3 py-1 rounded-[3px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    activeGalleryTab === 'photos'
-                      ? 'paint-clay text-ivory'
-                      : 'text-mist hover:text-ivory hover:bg-ink-2'
-                  }`}
-                >
-                  <Camera className="w-3.5 h-3.5 text-signal" />
-                  <span>1. Photos ({galleryList.length})</span>
-                </button>
-              )}
-
-              <button
-                onClick={() => setActiveGalleryTab('cadastral')}
-                className={`px-3 py-1 rounded-[3px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  activeGalleryTab === 'cadastral'
-                    ? 'paint-clay text-ivory'
-                    : 'text-mist hover:text-ivory hover:bg-ink-2'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>2. 3D outline</span>
-              </button>
-
-              <button
-                onClick={() => setActiveGalleryTab('topo')}
-                className={`px-3 py-1 rounded-[3px] font-semibold transition-colors cursor-pointer ${
-                  activeGalleryTab === 'topo'
-                    ? 'paint-clay text-ivory'
-                    : 'text-mist hover:text-ivory hover:bg-ink-2'
-                }`}
-              >
-                3. Land contours
-              </button>
-
-              <button
-                onClick={() => setActiveGalleryTab('setbacks')}
-                className={`px-3 py-1 rounded-[3px] font-semibold transition-colors cursor-pointer ${
-                  activeGalleryTab === 'setbacks'
-                    ? 'paint-clay text-ivory'
-                    : 'text-mist hover:text-ivory hover:bg-ink-2'
-                }`}
-              >
-                4. Buildable area (FAR {listing.farFsi.split(' ')[0]})
-              </button>
-
-              <button
-                onClick={() => setActiveGalleryTab('highway')}
-                className={`px-3 py-1 rounded-[3px] font-semibold transition-colors cursor-pointer ${
-                  activeGalleryTab === 'highway'
-                    ? 'paint-clay text-ivory'
-                    : 'text-mist hover:text-ivory hover:bg-ink-2'
-                }`}
-              >
-                5. Road access
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2 text-[11px] text-signal">
-              <span className="w-2 h-2 rounded-full paint-signal" />
-              <span>Outline is indicative, not a survey</span>
-            </div>
+        <div className="mt-5 grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(330px,1fr)]">
+          <div className="min-w-0 space-y-4">
+            <section aria-label="Property gallery" onKeyDown={galleryKeys} className="overflow-hidden rounded-md border border-line bg-white">
+              {(listing.industrialPlot || activeGalleryTab === 'photos') && galleryList.length > 0 ?
+                <div className="relative" {...gallerySwipe}>
+                  <ListingPhoto src={galleryList[activePhotoIndex]} alt={listing.title + ' site photo ' + (activePhotoIndex + 1)}
+                    sizes="(min-width: 1320px) 810px, (min-width: 1024px) 60vw, 100vw" eager className="aspect-[1.6] sm:aspect-[1.95]" />
+                  {galleryList.length > 1 && <>
+                    <button type="button" className="market-secondary absolute left-2 top-1/2 -translate-y-1/2 px-2.5" aria-label="Previous photo"
+                      onClick={() => changePhoto(-1)}><ChevronLeft size={20} aria-hidden="true" /></button>
+                    <button type="button" className="market-secondary absolute right-2 top-1/2 -translate-y-1/2 px-2.5" aria-label="Next photo"
+                      onClick={() => changePhoto(1)}><ChevronRight size={20} aria-hidden="true" /></button>
+                  </>}
+                </div> : activeGalleryTab === 'cadastral' && !listing.industrialPlot ?
+                  <div className="relative aspect-[1.55] overflow-hidden bg-sand"><AbstractPlotVisual variant="hero" geometryType={listing.plotGeometryType}
+                    areaDisplay={listing.areaDisplay} roadWidth={listing.roadWidth} category={listing.category} /></div>
+                : <ListingPhoto className="aspect-[1.8]" sizes="100vw" />}
+              <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-3 py-1 text-sm text-stone">
+                <span aria-live="polite">{galleryList.length > 0 && activeGalleryTab === 'photos'
+                  ? 'Photo ' + (activePhotoIndex + 1) + ' of ' + galleryList.length : activeGalleryTab === 'cadastral' ? 'Illustration for reference' : 'Photos have not been provided'}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {galleryList.length > 0 && (listing.industrialPlot || activeGalleryTab === 'photos') && <button type="button" className="market-secondary" onClick={() => setPhotoOpen(true)}>Expand photos</button>}
+                  {!listing.industrialPlot && <>
+                    {galleryList.length > 0 && <button type="button" aria-pressed={activeGalleryTab === 'photos'} className="market-secondary" onClick={() => setActiveGalleryTab('photos')}>Photos</button>}
+                    <button type="button" aria-pressed={activeGalleryTab === 'cadastral'} className="market-secondary" onClick={() => setActiveGalleryTab('cadastral')}>Illustrative outline</button>
+                  </>}
+                </div>
+              </div>
+            </section>
+            {land && listing.askingTerms && <IndustrialLandDecision detail={land} type={listing.askingTerms.type} city={listing.city}
+              availability={listing.verification?.availability} onDraft={draftQuestions} />}
+            {warehouse && listing.askingTerms && <WarehouseDecision terms={listing.askingTerms} warehouse={warehouse}
+              availability={listing.verification?.availability} onDraft={draftQuestions} />}
+            {(warehouse || land) && <SiteInspection kind={land ? 'plot' : 'warehouse'} onAsk={startQuestions} />}
           </div>
-
-          {/* Active View Display Area */}
-          {activeGalleryTab === 'photos' && galleryList.length > 0 ? (
-            <div className="relative bg-[var(--c-graphite)]">
-              {/* Main Photo Container */}
-              <div className="relative w-full h-[400px] sm:h-[500px] lg:h-[560px] overflow-hidden flex items-center justify-center">
-                <Image
-                  src={galleryList[activePhotoIndex]}
-                  alt={`${listing.title} - drone view ${activePhotoIndex + 1}`}
-                  fill
-                  priority
-                  sizes="(max-width: 1280px) 100vw, 1280px"
-                  className="object-cover select-none"
-                />
-
-                {/* Scrim Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-graphite/90 via-transparent to-graphite/40 pointer-events-none" />
-
-                {/* Corner Demarcation Wireframe Overlays */}
-                <div className="absolute inset-4 sm:inset-8 border-2 border-dashed border-ivory/50 rounded-sm pointer-events-none flex flex-col justify-between">
-                  <div className="flex justify-between items-start">
-                    <div className="bg-graphite/90 text-ivory px-2 py-1 rounded-[3px] text-[11px] font-tabular border border-ink-2 flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full paint-clay" />
-                      <span>Front (Entry)</span>
-                    </div>
-                    <div className="bg-graphite/90 text-ivory px-2 py-1 rounded-[3px] text-[11px] font-tabular border border-ink-2 flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full paint-clay" />
-                      <span>Boundary Wall</span>
-                    </div>
-                  </div>
-
-                  <div className="flex justify-between items-end">
-                    <div className="bg-graphite/90 text-ivory px-2 py-1 rounded-[3px] text-[11px] font-tabular border border-ink-2 flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full paint-signal" />
-                      <span>Rear Corner</span>
-                    </div>
-                    <div className="bg-graphite/90 text-ivory px-2 py-1 rounded-[3px] text-[11px] font-tabular border border-ink-2 flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full paint-signal" />
-                      <span>Road Side</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Left / Right Carousel Arrows */}
-                {galleryList.length > 1 && (
-                  <>
-                    <button
-                      onClick={() => setActivePhotoIndex((prev) => (prev > 0 ? prev - 1 : galleryList.length - 1))}
-                      className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-graphite/80 hover:paint-graphite text-ivory flex items-center justify-center border border-ink-2 shadow-lg cursor-pointer transition-colors"
-                      title="Previous Photo"
-                    >
-                      <ChevronLeft className="w-5 h-5" />
-                    </button>
-                    <button
-                      onClick={() => setActivePhotoIndex((prev) => (prev < galleryList.length - 1 ? prev + 1 : 0))}
-                      className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-graphite/80 hover:paint-graphite text-ivory flex items-center justify-center border border-ink-2 shadow-lg cursor-pointer transition-colors"
-                      title="Next Photo"
-                    >
-                      <ChevronRight className="w-5 h-5" />
-                    </button>
-                  </>
-                )}
-
-                {/* Floating On-Site Drone Badge */}
-                <div className="absolute top-6 left-6 bg-graphite/90 backdrop-blur-xs border border-ink-2 rounded-sm p-3 text-xs text-ivory space-y-1 font-tabular hidden sm:block">
-                  <div className="font-bold text-signal flex items-center gap-1.5">
-                    <Camera className="w-3.5 h-3.5 text-signal" />
-                    <span>Site photos</span>
-                  </div>
-                  <div className="text-ivory font-semibold">{listing.title}</div>
-                  <div className="text-mist">Captured with high-resolution aerial survey optics</div>
-                  <div className="text-mist text-[11px]">Area: {listing.areaDisplay} • Frontage: {listing.frontage}</div>
-                </div>
-
-                {/* Photo counter */}
-                <div className="absolute bottom-4 right-6 bg-graphite/90 text-ivory px-3 py-1 rounded-sm border border-ink-2 text-xs font-tabular font-semibold">
-                  Photo {activePhotoIndex + 1} of {galleryList.length}
-                </div>
-              </div>
-
-              {/* Thumbnail Strip */}
-              {galleryList.length > 1 && (
-                <div className="bg-[var(--c-graphite)] p-3 border-t border-ink-4 flex items-center gap-3 overflow-x-auto">
-                  {galleryList.map((img, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setActivePhotoIndex(idx)}
-                      className={`relative w-20 sm:w-24 aspect-[16/10] rounded-[3px] overflow-hidden border-2 transition-[border-color,opacity,transform] shrink-0 cursor-pointer ${
-                        activePhotoIndex === idx
-                          ? 'border-clay scale-105 shadow-md'
-                          : 'border-transparent opacity-60 hover:opacity-100'
-                      }`}
-                    >
-                      <Image
-                        src={img}
-                        alt={`Thumbnail ${idx + 1}`}
-                        fill
-                        sizes="96px"
-                        className="object-cover"
-                      />
-                      <span className="absolute bottom-0.5 right-1 text-[11px] text-white font-bold bg-graphite/80 px-1 rounded">
-                        #{idx + 1}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          ) : (
-            /* Vector Cadastral / 3D Canvas Render Area */
-            <div className="p-4 sm:p-6 lg:p-8 flex items-center justify-center min-h-[380px] sm:min-h-[460px] paint-graphite relative">
-              <AbstractPlotVisual
-                variant="hero"
-                geometryType={listing.plotGeometryType}
-                areaDisplay={listing.areaDisplay}
-                roadWidth={listing.roadWidth}
-                aiScore={listing.aiMatchScore}
-                interactive={true}
-              />
-
-              {/* In-view overlay specs */}
-              <div className="absolute top-6 left-6 bg-ink-3/90 backdrop-blur-xs border border-ink-2 rounded-sm p-3 text-xs text-ivory space-y-1 font-tabular hidden sm:block">
-                <div className="font-bold text-signal">Survey Reference: NCR-2026</div>
-                <div className="text-mist">Location: 28.6692°N, 77.4538°E</div>
-                <div className="text-mist">Road Frontage: {listing.frontage}</div>
-                <div className="text-mist">Power Connection: {listing.powerSanction}</div>
-                {activeGalleryTab === 'topo' && (
-                  <div className="text-signal text-[11px] pt-1">Land level: gentle slope, natural drainage</div>
-                )}
-                {activeGalleryTab === 'setbacks' && (
-                  <div className="text-clay text-[11px] pt-1">Front Setback: 9.0m • Side: 4.5m • Ground Coverage: 60%</div>
-                )}
-                {activeGalleryTab === 'highway' && (
-                  <div className="text-ivory text-[11px] pt-1">Ingress Lane: 30m Arterial Road with 12m internal boulevard</div>
-                )}
+          <aside aria-label="Property decision and actions" className="min-w-0 space-y-3 lg:sticky lg:top-20">
+            <div className="space-y-2 rounded-md border border-line bg-white p-4">
+              {listing.verification && <AvailabilityLabel value={listing.verification.availability} />}
+              {listing.verification?.fact && <FactReviewLabel fact={listing.verification.fact} />}
+              {(!listing.verification && listing.verified) && <p className="text-sm text-moss">Documents reviewed</p>}
+              <p className="text-sm font-semibold">{listing.areaDisplay} advertised</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="market-primary" disabled={!hydrated} onClick={() => goEnquire()}>Plan a visit</button>
+                <button type="button" className="market-secondary" disabled={!hydrated} onClick={event => startQuestions(undefined, event.currentTarget)}>Ask for details</button>
+                <a href="#property-contact-box" className="market-link">Contact options</a>
               </div>
             </div>
-          )}
-        </section>
+            {listing.verification && canMatch && <ListingMatch listing={listing.id} />}
+          </aside>
+        </div>
 
         {/* 2. KEY FACTS STRIP (Price, Area, Zone Type, Road Width, Listing Type) */}
         <section 
@@ -413,16 +290,14 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
             {/* Area */}
             <div className="pt-4 sm:pt-0 sm:px-4">
               <span className="text-[11px] uppercase font-bold text-stone font-tabular tracking-wider block">
-                Total Land Area
+                Reported area
               </span>
               <div className="text-2xl font-black text-graphite font-tabular mt-0.5">
-                {listing.areaDisplay.split(' ')[0]} {listing.areaUnit}
-              </div>
-              <div className="text-xs text-stone font-tabular">
-                1,30,680 sq.ft (approx)
+                {listing.areaDisplay}
               </div>
             </div>
 
+            {!listing.industrialPlot && <>
             {/* Zone Type */}
             <div className="pt-4 sm:pt-0 sm:px-4">
               <span className="text-[11px] uppercase font-bold text-stone font-tabular tracking-wider block">
@@ -430,9 +305,6 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
               </span>
               <div className="text-base font-bold text-graphite mt-1 leading-snug">
                 {listing.zoneType}
-              </div>
-              <div className="text-xs text-moss font-semibold font-tabular">
-                Approved land use
               </div>
             </div>
 
@@ -455,12 +327,10 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
                 Floor Area Ratio (FAR)
               </span>
               <div className="text-xl font-extrabold text-graphite font-tabular mt-0.5">
-                {listing.farFsi.split(' ')[0]} FSI
-              </div>
-              <div className="text-xs text-stone font-tabular">
-                Max Coverage: 60%
+                {listing.farFsi || 'Not provided'}
               </div>
             </div>
+            </>}
 
           </div>
         </section>
@@ -469,14 +339,13 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
           
           {/* LEFT 2 COLUMNS: AI Area Insight, Legal Verification Checklist, Description */}
-          <div className="lg:col-span-2 space-y-8">
+          <div className="min-w-0 lg:col-span-2 space-y-5">
             
-            <ListingHighlights listing={listing} />
-            <ListingSpecs listing={listing} />
+            {!listing.industrialPlot && <><ListingHighlights listing={listing} /><ListingSpecs listing={listing} /></>}
             <ListingLocationMap listing={listing} />
 
             {/* 3. AI AREA INSIGHT CARD (Visually distinct with Signal Lime tag) */}
-            <div 
+            {!listing.industrialPlot && <div
               id="ai-area-insight-card"
               className="paint-graphite text-ivory rounded-md border border-ink-2 p-6 shadow-md relative overflow-hidden"
             >
@@ -581,10 +450,10 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
                 </div>
               </div>
               )}
-            </div>
+            </div>}
 
             {/* 4. TRUST & VERIFICATION PANEL (only when documents are collected) */}
-            {features.collectDocuments && listing.documents.length > 0 && (
+            {!listing.industrialPlot && features.collectDocuments && listing.documents.length > 0 && (
             <div 
               id="trust-verification-panel"
               className="bg-white rounded-md border border-line p-6 shadow-xs"
@@ -600,7 +469,7 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
                   </h3>
                 </div>
                 <span className="text-xs text-moss bg-ivory px-3 py-1 rounded-sm border border-line font-tabular font-bold w-fit">
-                  {listing.documents.length} of {listing.documents.length} Cleared
+                  {listing.documents.filter((doc) => doc.status === 'verified').length} of {listing.documents.length} reviewed
                 </span>
               </div>
 
@@ -634,11 +503,11 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
                                 {doc.name}
                               </h4>
                               <span className="paint-moss text-ivory text-[11px] font-bold px-1.5 py-0.2 rounded-[2px] font-tabular">
-                                VERIFIED
+                                {doc.status === 'verified' ? 'Reviewed' : doc.status === 'action_required' ? 'Clarification requested' : 'Awaiting review'}
                               </span>
                             </div>
                             <span className="text-xs text-stone font-tabular">
-                              {doc.category} • Certified on {doc.verifiedDate}
+                              {doc.category}{doc.status === 'verified' && doc.verifiedDate && ` · Reviewed on ${doc.verifiedDate}`}
                             </span>
                           </div>
                         </div>
@@ -655,8 +524,7 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
                             {doc.description}
                           </p>
                           <div className="flex items-center justify-between text-[11px] font-tabular text-stone pt-1">
-                            <span>Document Ref No: <strong className="text-graphite">{doc.documentRef}</strong></span>
-                            <span className="text-moss font-semibold">✓ Authenticated via State Revenue Database</span>
+                            <span><T k="listing.document-scope">Document status applies to the submission.</T></span>
                           </div>
                         </div>
                       )}
@@ -670,8 +538,8 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
           </div>
 
           {/* RIGHT COLUMN: Contact Section & Enquiry Form */}
-          <div className="space-y-6">
-            <button type="button" disabled={!hydrated} onClick={() => goEnquire(true)} className="w-full rounded-sm border border-line px-4 py-3 text-sm font-semibold text-clay disabled:opacity-60">Request a callback</button>
+          <div className="min-w-0 space-y-4">
+            <button type="button" disabled={!hydrated} onClick={() => goEnquire(true)} className="market-secondary w-full">Request a callback</button>
 
             {/* 5. CONTACT SECTION (Masked vs Unlocked) */}
             <div 
@@ -711,6 +579,10 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
                         {contact?.phone ?? listing.ownerPhone}
                       </a>
                     </div>
+                    {contactDigits && <a className="market-link" target="_blank" rel="noreferrer"
+                      href={`https://wa.me/${contactDigits.length === 10 ? '91' + contactDigits : contactDigits}?text=${encodeURIComponent(`Hi, I am interested in the listing: ${listing.title}`)}`}>
+                      <T k="listing.bar.whatsapp">WhatsApp</T>
+                    </a>}
                   </div>
 
                   {listing.brokerId && (
@@ -757,7 +629,19 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
               )}
             </div>
 
-            <VisitRequestForm listing={listing} type={requestType} setType={setRequestType} submit={onSubmitEnquiry} />
+            {listing.verification && <section aria-label="Property verification" className="space-y-3 rounded-md border border-line bg-white p-5">
+              {listing.verification.fact && <FactReviewLabel fact={listing.verification.fact} />}
+              <CheckAvailability listing={listing.id} request={buyerRequest}
+                onDraft={() => draftQuestions('Is the property still available, and are the asking terms or access arrangements different?')} />
+              <a className="text-sm font-semibold text-clay underline" href={`/report?property_id=${listing.id}`}><T k="availability.report">Report an availability, price or detail issue</T></a>
+            </section>}
+            <VisitRequestForm key={draft?.key ?? 'request'} listing={listing} type={requestType} setType={setRequestType}
+              submit={onSubmitEnquiry} warehouse={warehouse} initialNote={draft?.note} discardDraft={draft?.guided || draft?.note ? discardQuestions : undefined}
+              accountId={accountId} suggestionKey={draft?.request} recoverySlug={listing.slug}
+              recipient={listing.brokerId ? 'the agency teammate handling this request' : listing.ownerMaskedName || undefined} startGuided={draft?.guided}
+              questionContext={{ kind: land || listing.industrialPlot ? 'land' : listing.category === 'Warehousing' ? 'warehouse' : 'other',
+                warehouse: warehouse?.facts, land: land?.facts, availability: listing.verification?.availability,
+                review: listing.verification?.fact, suggested: draft?.suggested }} />
           </div>
 
         </div>
@@ -784,19 +668,12 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {similarListings.map((plot) => (
-              <div
+              <Link href={'/listing/' + plot.slug}
                 key={plot.id}
-                onClick={() => onNavigate('property_detail', plot.slug)}
                 className="bg-white rounded-sm border border-line hover:border-graphite p-4 transition-all cursor-pointer group shadow-xs hover:shadow-md"
               >
                 <div className="h-32 rounded-[3px] overflow-hidden mb-3">
-                  <AbstractPlotVisual
-                    variant="card"
-                    geometryType={plot.plotGeometryType}
-                    areaDisplay={plot.areaDisplay}
-                    roadWidth={plot.roadWidth}
-                    aiScore={plot.aiMatchScore}
-                  />
+                  <ListingPhoto src={plot.realImageUrl} sizes="(min-width: 768px) 32vw, 100vw" className="h-full" />
                 </div>
 
                 <div className="text-xs text-stone font-tabular">
@@ -814,13 +691,27 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
                     View Dossier →
                   </span>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </section>
 
       </div>
 
+      {photoOpen && <MarketDialog title="Listing photography" onDismiss={() => setPhotoOpen(false)} className="fixed inset-0 m-auto max-h-[95dvh] w-[calc(100%-1rem)] max-w-6xl overflow-auto p-3 sm:p-5">
+        <div onKeyDown={galleryKeys} className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">{listing.title}</h2>
+            <button autoFocus type="button" className="market-secondary" onClick={() => setPhotoOpen(false)}>Close photos</button></div>
+          <div {...gallerySwipe}>
+            <ListingPhoto src={galleryList[activePhotoIndex]} alt={`${listing.title} site photo ${activePhotoIndex + 1}`} sizes="95vw" eager className="aspect-[1.35] max-h-[68dvh] sm:aspect-[1.9]" />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" className="market-secondary" disabled={galleryList.length < 2} onClick={() => changePhoto(-1)}>Previous photo</button>
+            <span role="status">Photo {activePhotoIndex + 1} of {galleryList.length}</span>
+            <button type="button" className="market-secondary" disabled={galleryList.length < 2} onClick={() => changePhoto(1)}>Next photo</button>
+          </div>
+        </div>
+      </MarketDialog>}
       <MobileActionBar
         listing={listing}
         unlocked={isContactUnlocked}

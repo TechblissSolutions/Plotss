@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ShaderBackground } from "@/components/ShaderBackground";
+import Image from "next/image";
 import { NotificationBell } from "@/components/NotificationBell";
 import { SignOutButton } from "@/components/SignOutButton";
 import { getContent } from "@/lib/content/store";
@@ -18,11 +18,13 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   const notifications = session ? await getNotifications(session.id) : [];
   return (
     <ContentProvider value={content}>
-      <header className="relative border-b border-line bg-white overflow-hidden">
-        <ShaderBackground opacity={0.04} className="absolute inset-0 w-full h-full" />
-        <div className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+      <a href="#workspace-content" className="sr-only focus:not-sr-only focus:fixed focus:z-60 focus:bg-white focus:p-3">Skip to workspace</a>
+      <header className="corridor-header border-b border-line">
+        <div className="container-site flex min-h-16 flex-wrap items-center justify-between gap-2 py-2 sm:gap-4">
           <div className="flex items-center gap-4">
-            <Link href="/" className="font-serif-headline text-xl font-bold text-graphite">PLOTSS</Link>
+            <Link href="/" className="flex h-11 w-24 items-center" aria-label="PLOTSS home">
+              <Image alt="" src="/corridor/plotss.webp" width={250} height={97} className="h-auto w-full object-contain" />
+            </Link>
             <Link href="/search" className="hidden text-sm text-stone hover:text-graphite sm:inline">Browse listings</Link>
             <Link href="/post-listing" className="hidden text-sm text-stone hover:text-graphite sm:inline">Post a listing</Link>
           </div>
@@ -44,15 +46,16 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
             <span className="rounded-sm border border-line px-3 py-1.5 text-xs font-semibold text-graphite hover:border-graphite [&_button]:text-graphite"><SignOutButton /></span>
           </div>
         </div>
-        {session?.agencyPermissions && (
-          <nav aria-label="Workspace views" className="relative z-10 mx-auto flex max-w-7xl flex-wrap gap-x-5 gap-y-2 px-4 pb-3 text-sm sm:px-6 lg:px-8">
-            {session.canBuy && <Link href="/dashboard/buyer" className="text-stone hover:text-graphite">Buyer dashboard</Link>}
-            {session.canSell && <Link href="/dashboard/seller" className="text-stone hover:text-graphite">Seller dashboard</Link>}
-            {session.isBrokerStaff && <Link href="/dashboard/broker" className="text-stone hover:text-graphite">Agency dashboard</Link>}
+        {session && (
+          <nav aria-label="Workspace views" className="container-site flex flex-wrap gap-x-5 border-t border-line text-sm font-semibold">
+            {session.canBuy && <Link href="/dashboard/buyer" className="market-link">Buyer dashboard</Link>}
+            {session.canSell && <Link href="/dashboard/seller" className="market-link">Seller dashboard</Link>}
+            {session.isBrokerStaff && <Link href="/dashboard/broker" className="market-link">Agency dashboard</Link>}
+            <Link href="/settings" className="market-link">Settings</Link>
           </nav>
         )}
       </header>
-      <div className="flex-1">{children}</div>
+      <div id="workspace-content" tabIndex={-1} className="flex-1 bg-ivory">{children}</div>
     </ContentProvider>
   );
 }

@@ -46,7 +46,7 @@ function PaintField(props: { name: ColorKey; paint: Paint; onChange: (p: Paint) 
     ? `linear-gradient(${paint.angle}deg, ${paint.color}, ${paint.to})`
     : paint.color;
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3">
+    <div role="group" aria-label={meta.label} className="rounded-lg border border-slate-200 bg-white p-3">
       <div className="flex items-center gap-3">
         <div className="h-9 w-9 shrink-0 rounded-xl border border-slate-300" style={{ background: preview }} />
         <div className="min-w-0 flex-1">
@@ -56,7 +56,7 @@ function PaintField(props: { name: ColorKey; paint: Paint; onChange: (p: Paint) 
         <div className="flex overflow-hidden rounded-xl border border-slate-300 text-xs">
           {(["solid", "gradient"] as const).map((m) => (
             <button
-              key={m} type="button"
+              key={m} type="button" aria-pressed={paint.mode === m}
               onClick={() => onChange({ ...paint, mode: m })}
               className={`px-2 py-1 capitalize ${paint.mode === m ? "bg-slate-900 text-white" : "bg-white text-slate-700"}`}
             >
@@ -66,13 +66,13 @@ function PaintField(props: { name: ColorKey; paint: Paint; onChange: (p: Paint) 
         </div>
       </div>
       <div className="mt-3 flex items-center gap-2">
-        <input type="color" value={paint.color} onChange={(e) => onChange({ ...paint, color: e.target.value })} className="h-8 w-10" />
-        <input className={input} value={paint.color} onChange={(e) => onChange({ ...paint, color: e.target.value })} spellCheck={false} />
+        <input type="color" aria-label="Start colour picker" value={paint.color} onChange={(e) => onChange({ ...paint, color: e.target.value })} className="h-8 w-10" />
+        <input aria-label="Start colour hex" className={input} value={paint.color} onChange={(e) => onChange({ ...paint, color: e.target.value })} spellCheck={false} />
         {paint.mode === "gradient" && (
           <>
             <span className="text-slate-500">→</span>
-            <input type="color" value={paint.to} onChange={(e) => onChange({ ...paint, to: e.target.value })} className="h-8 w-10" />
-            <input className={input} value={paint.to} onChange={(e) => onChange({ ...paint, to: e.target.value })} spellCheck={false} />
+            <input type="color" aria-label="End colour picker" value={paint.to} onChange={(e) => onChange({ ...paint, to: e.target.value })} className="h-8 w-10" />
+            <input aria-label="End colour hex" className={input} value={paint.to} onChange={(e) => onChange({ ...paint, to: e.target.value })} spellCheck={false} />
           </>
         )}
       </div>
@@ -89,32 +89,28 @@ function Preview() {
   return (
     <div className="space-y-6 p-6">
       <div className="paint-graphite rounded-lg p-8 text-ivory">
-        <span className="ai-tag">AI search</span>
-        <h1 className="mt-4 text-ivory">Find land the way you describe it.</h1>
+        <h2 className="market-heading text-ivory">Warehouses and industrial land</h2>
         <p className="mt-3 max-w-md opacity-80">
-          Search in plain language, verify with confidence, close without leaving the platform.
+          Preview the heading, body text and the selected action colour.
         </p>
         <div className="mt-6 flex gap-3">
-          <button className="paint-clay rounded-md px-4 py-2 text-sm font-medium text-ivory">Search land</button>
-          <button className="rounded-md border border-ivory/40 px-4 py-2 text-sm">For brokers</button>
+          <button className="market-primary">Search listings</button>
+          <button className="rounded-md border border-ivory/40 px-4 py-2 text-sm">Match requirements</button>
         </div>
       </div>
 
       <div className="hairline rounded-lg bg-ivory/60 p-4 shadow-card">
         <div className="flex items-start justify-between">
           <div>
-            <h4>3 acre MIDC plot, Chakan</h4>
-            <p className="text-sm text-stone">Pune · Industrial · Zone: MIDC</p>
+            <h4>Example warehouse</h4>
+            <p className="text-sm text-stone">Ghaziabad · Warehouse · Rent</p>
           </div>
-          <span className="ai-tag">92% match</span>
         </div>
         <div className="mt-4 flex items-end justify-between">
-          <div className="num text-2xl font-semibold">₹1.85 Cr</div>
-          <span className="paint-moss rounded-sm px-2 py-0.5 text-xs font-medium text-ivory">✓ Verified</span>
+          <div className="num text-2xl font-semibold">₹5,40,000 / month</div>
         </div>
         <p className="mt-4 text-sm">
-          Level plot with 60 ft road access and 3-phase power. Body copy shows the chosen font, weight and line-height so
-          you can judge readability before publishing.
+          Asking terms are for this example. Check how supporting text reads at the selected size and weight.
         </p>
       </div>
 

@@ -1,3 +1,7 @@
+import type { WarehouseFacts } from "./warehouse";
+import type { IndustrialLand } from "./industrial-land";
+import type { AvailabilityRequest, AvailabilitySummary } from "./verification";
+
 export type TransactionType = "sale" | "rent" | "lease";
 export type BillingPeriod = "month" | "year";
 export type AskingTerms = {
@@ -8,6 +12,8 @@ export type AskingTerms = {
   chargeable_sqft: number | null;
   version: number;
   seen_at?: string;
+  warehouse?: WarehouseFacts;
+  land?: IndustrialLand;
 };
 
 export const transactionLabel = { sale: "Sale", rent: "Rent", lease: "Lease" } as const;
@@ -91,6 +97,10 @@ export type VisitDetails = {
   changedAt: string;
   confirmedAt: string | null;
   elapsed?: boolean;
+  freshness?: AvailabilitySummary;
+  availabilityRequest?: AvailabilityRequest | null;
+  quoteUpdateRequired?: boolean;
+  canRequestAvailability?: boolean;
 };
 
 export type BuyerEnquiry = VisitDetails & {

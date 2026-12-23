@@ -61,7 +61,7 @@ export function TrackingProvider({ features, signedIn, staff = false }: { featur
 
     const onFocus = (e: FocusEvent) => {
       const el = e.target as HTMLInputElement | null;
-      if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+      if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.closest('[data-no-track]')) return;
       if (['password', 'hidden'].includes(el.type)) return;
       const field = (el.name || el.id || el.getAttribute('aria-label') || el.placeholder || el.type || 'field').slice(0, 30);
       if (field === lastField.current) return;

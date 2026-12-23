@@ -7,7 +7,7 @@ import { REPORT_CATEGORIES, CATEGORY_LABELS, type ReportCategory } from "@/lib/r
 import { COMPLAINT_EVIDENCE_TYPES } from "@/lib/complaint-evidence";
 import { useHydrated } from "@/lib/use-hydrated";
 
-const fieldCls = "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:bg-white focus:outline-none transition-colors";
+const fieldCls = "market-field";
 const labelCls = "block text-xs font-semibold uppercase tracking-[0.06em] text-slate-500 mb-1.5";
 
 export function ReportForm({ canAttach }: { canAttach: boolean }) {
@@ -28,7 +28,7 @@ export function ReportForm({ canAttach }: { canAttach: boolean }) {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-16">
+    <main className="container-site max-w-2xl py-8 sm:py-12">
       <div className="mb-8">
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Report a problem</h1>
         <p className="mt-2 text-sm leading-6 text-slate-500">
@@ -38,7 +38,7 @@ export function ReportForm({ canAttach }: { canAttach: boolean }) {
       </div>
 
       {state?.error && (
-        <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div role="alert" className="market-alert mb-5 text-clay">
           {state.error}
         </div>
       )}
@@ -58,7 +58,7 @@ export function ReportForm({ canAttach }: { canAttach: boolean }) {
           <label className={labelCls} htmlFor="category">Category <span className="text-red-500">*</span></label>
           <select id="category" name="category" required className={fieldCls}>
             <option value="">Select a category…</option>
-            {REPORT_CATEGORIES.map((cat) => (
+            {REPORT_CATEGORIES.filter((cat) => propertyId || !["unavailable", "price_differs", "details_incorrect"].includes(cat)).map((cat) => (
               <option key={cat} value={cat}>
                 {CATEGORY_LABELS[cat as ReportCategory]}
               </option>
@@ -115,7 +115,7 @@ export function ReportForm({ canAttach }: { canAttach: boolean }) {
 
         <button
           type="submit"
-          className="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="market-primary w-full"
         >
           {pending ? "Submitting…" : "Submit report"}
         </button>

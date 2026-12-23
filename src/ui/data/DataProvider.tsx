@@ -12,7 +12,8 @@ export type SiteData = {
   cities: CityInfo[];
   blog: BlogCard[];
   stats: SiteStats;
-  categoryCounts: Record<string, number>;
+  categoryCounts: Partial<Record<string, number>>;
+  homeInventory?: { previewsAvailable: boolean; cityCounts: Partial<Record<string, number>> };
   features: Features;
   cityList: { slug: string; name: string }[];
 };

@@ -79,16 +79,25 @@ export function ListingLocationMap({ listing: l }: { listing: Listing }) {
   );
 }
 
-/** Sticky bar at the bottom of the screen, every breakpoint: price (desktop) + call/WhatsApp/enquire in one tap. */
+/** Quick actions stay within reach on small screens while the enquiry form is off screen. */
 export function MobileActionBar({ listing, unlocked, phone, unlocking, onUnlock, onEnquire }: {
   listing: Listing; unlocked: boolean; phone?: string; unlocking?: boolean; onUnlock: () => void; onEnquire: () => void;
 }) {
   const hydrated = useHydrated();
+  const [formVisible, setFormVisible] = React.useState(false);
+  React.useEffect(() => {
+    const form = document.getElementById('enquiry-schedule-form');
+    if (!form || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setFormVisible(entry.isIntersecting), { rootMargin: '0px 0px 85px 0px' });
+    observer.observe(form);
+    return () => observer.disconnect();
+  });
   const digits = (phone ?? '').replace(/\D/g, '');
   const wa = digits ? `https://wa.me/${digits.length === 10 ? '91' + digits : digits}?text=${encodeURIComponent(`Hi, I am interested in the listing: ${listing.title}`)}` : '';
-  const base = 'flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-sm px-4 py-3 text-xs font-bold uppercase tracking-wider whitespace-nowrap disabled:opacity-60';
+  const base = 'flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-sm px-1.5 py-2 text-center text-xs font-bold disabled:opacity-60';
+  if (formVisible) return null;
   return (
-    <div data-no-track-bar className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white p-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]" style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}>
+    <div data-no-track-bar className="listing-action-bar fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white p-2.5 lg:hidden" style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}>
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-0 sm:px-4">
         <div className="hidden shrink-0 items-center gap-2 sm:flex">
           <span className="text-[11px] font-bold uppercase tracking-wider text-clay">Pricing</span>

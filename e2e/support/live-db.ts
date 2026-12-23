@@ -7,15 +7,24 @@ import { resolve, join } from 'node:path';
 
 /** The database tier may write only to the marked disposable local stack. */
 export const LIVE_ENABLED = process.env.E2E_RUN_LIVE === 'true';
-export const phase = process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0e' ? 'phase0e'
+export const phase = process.env.PLOTSS_LOCAL_DB_PHASE === 'phase3' ? 'phase3'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase2' ? 'phase2'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase1c' ? 'phase1c'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase1b' ? 'phase1b'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase1b-baseline' ? 'phase1b-baseline'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase1a' ? 'phase1a'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0e' ? 'phase0e'
   : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0d' ? 'phase0d'
   : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0c' ? 'phase0c'
   : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0b2' ? 'phase0b2' : 'phase0a';
-export const marketplacePhase = phase === 'phase0d' || phase === 'phase0e';
+export const matchingPhase = phase === 'phase2' || phase === 'phase3';
+export const warehousePhase = phase === 'phase1a' || phase === 'phase1b-baseline' || phase === 'phase1b' || phase === 'phase1c' || matchingPhase;
+export const marketplacePhase = phase === 'phase0d' || phase === 'phase0e' || warehousePhase;
 export const agencyPhase = phase === 'phase0c' || marketplacePhase;
-export const apiPort = phase === 'phase0e' ? 55631 : phase === 'phase0d' ? 55531 : 55431;
+export const apiPort = matchingPhase ? 56131 : phase === 'phase1c' ? 56031 : phase === 'phase1b' ? 55931 : warehousePhase ? 55831 : phase === 'phase0e' ? 55631 : phase === 'phase0d' ? 55531 : 55431;
 export const dbPort = apiPort + 1;
-export const appPort = phase === 'phase0e' ? 43226 : phase === 'phase0d' ? 43223 : 43220;
+export const appPort = phase === 'phase3' ? 43236 : phase === 'phase2' ? 43235 : phase === 'phase1c' ? 43234 : phase === 'phase1b' ? 43233 : phase === 'phase1b-baseline' ? 43232
+  : phase === 'phase1a' ? 43231 : phase === 'phase0e' ? 43226 : phase === 'phase0d' ? 43223 : 43220;
 export const liveEndpoint = `http://127.0.0.1:${apiPort}`;
 
 /** Keep the local browser journeys independent of external assets and providers. */
@@ -49,10 +58,15 @@ export function assertSafeToRunLive() {
     const container = 'supabase_db_' + state.id;
     const gateway = 'supabase_kong_' + state.id;
     const projectLabel = '{{index .Config.Labels "com.supabase.cli.project"}}';
+    const binding = (name: string, port: string, expected: number) => {
+      const bindings = docker('port', name, port).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      return bindings.some((line) => line.endsWith(`:${expected}`)) &&
+        ((!phase.startsWith('phase1b') && phase !== 'phase1c' && !matchingPhase) || bindings.every((line) => line === `127.0.0.1:${expected}`));
+    };
     if (docker('inspect', '--format', `{{.Id}} {{.State.Running}} ${projectLabel}`, container) !== `${state.container} true ${state.id}` ||
-        !docker('port', container, '5432/tcp').split('\n').some((line) => line.trim().endsWith(`:${dbPort}`)) ||
+        !binding(container, '5432/tcp', dbPort) ||
         docker('inspect', '--format', `{{.State.Running}} ${projectLabel}`, gateway) !== `true ${state.id}` ||
-        !docker('port', gateway, '8000/tcp').split('\n').some((line) => line.trim().endsWith(`:${apiPort}`))) {
+        !binding(gateway, '8000/tcp', apiPort)) {
       throw new Error('Container or database port mismatch');
     }
   } catch {

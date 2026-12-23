@@ -62,7 +62,7 @@ export default defineConfig({
     timeout: 120_000,
     // Deliberately no Supabase env vars for the default tier: this forces demo mode so dev-login works
     // and no test ever touches a real database unless E2E_RUN_LIVE=true is set (see notes above).
-    env: LIVE ? {} : {
+    env: LIVE ? (process.env.PLOTSS_LOCAL_BASELINE_APPLICATION === '1' ? { PLOTSS_LOCAL_DB_PHASE: 'phase2' } : {}) : {
       NEXT_PUBLIC_SUPABASE_URL: '',
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '',
       NEXT_PUBLIC_SUPABASE_ANON_KEY: '',

@@ -1,27 +1,27 @@
 'use client';
 import { ListingsMap } from '../components/ListingsMap';
+import Link from 'next/link';
 import { NearMe } from '../components/NearMe';
-import { distanceKm, formatKm, listingPoint, mapsHref, type Origin } from '@/lib/geo';
+import { distanceKm, formatKm, listingPoint, mapsHref, type Origin, type Point } from '@/lib/geo';
 import { track } from '../tracking/tracker';
-import { comparableAskingAmount, transactionLabel, type BillingPeriod } from '@/lib/marketplace';
+import { comparableAskingAmount, listingTransactionLabel, type BillingPeriod } from '@/lib/marketplace';
 import React, { useState, useMemo, useCallback } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { useHydrated } from '@/lib/use-hydrated';
+import { useRefreshAt } from '@/lib/use-refresh-at';
+import { normalizeSearch, type SearchPageResult } from '@/lib/search-query';
 import { Listing, ListingType, ScreenId, ParsedQuery } from '../types';
 import { useData } from '../data/DataProvider';
-import { AbstractPlotVisual } from '../components/AbstractPlotVisual';
+import { ListingPhoto } from '../components/ListingPhoto';
+import { ListingDecisionPreview } from '../components/ListingDecisionPreview';
+import { isWarehouseRental } from '@/lib/warehouse';
+import { MarketDialog } from '../components/MarketDialog';
+import { AvailabilityLabel } from '../components/PropertyVerification';
+import { T } from '@/ui/content';
 import {
   Search,
-  Sparkles,
   X,
-  ShieldCheck,
-  Lock,
   SlidersHorizontal,
-  ArrowUpDown,
   MapPin,
-  Check,
-  RotateCcw,
   LayoutGrid,
   ListFilter,
   Heart,
@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 
 type SortBy = 'match' | 'price_asc' | 'price_desc' | 'area_desc' | 'newest' | 'nearest';
+const EMPTY_LISTINGS: Listing[] = [];
 
 interface SearchScreenProps {
   initialQuery?: string;
@@ -36,6 +37,7 @@ interface SearchScreenProps {
   onParseQuery?: (q: string) => Promise<ParsedQuery | null>;
   initialType?: ListingType;
   initialFilters?: Record<string, string>;
+  initialResult?: SearchPageResult | null;
   onSelectListing: (slug: string) => void;
   onNavigate: (screen: ScreenId) => void;
   onUnlockContact: (listing: Listing) => void;
@@ -50,6 +52,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   onParseQuery,
   initialType,
   initialFilters = {},
+  initialResult,
   onSelectListing,
   onUnlockContact,
   savedIds,
@@ -74,17 +77,23 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   const [rentBudget, setRentBudget] = useState(initialFilters.rentBudget || '');
   const [period, setPeriod] = useState<BillingPeriod | ''>(initialFilters.period === 'month' || initialFilters.period === 'year' ? initialFilters.period : '');
   const [minAreaAcres, setMinAreaAcres] = useState(Number(initialFilters.minAcres) || 0);
+  const [minUsable, setMinUsable] = useState(initialResult ? initialFilters.minUsable ?? '' : '');
+  const [landFilters, setLandFilters] = useState({
+    landOnly: initialFilters.landOnly === '1' ? '1' : '', minPlotSqm: initialFilters.minPlotSqm ?? '',
+    minFrontage: initialFilters.minFrontage ?? '', minApproach: initialFilters.minApproach ?? '', landTenure: initialFilters.landTenure ?? '',
+  });
   const [selectedZone, setSelectedZone] = useState<string>(initialFilters.zone || 'All');
   const [verifiedOnly, setVerifiedOnly] = useState(initialFilters.verified === '1');
+  const [recentOnly, setRecentOnly] = useState(initialFilters.recent === '1');
   const [sortBy, setSortBy] = useState<SortBy>((initialFilters.sort as SortBy) || 'match');
   const [origin, setOrigin] = useState<Origin | null>(null);
   const [radiusKm, setRadiusKm] = useState(0);
   const changeOrigin = (o: Origin | null) => { setOrigin(o); setSortBy(o ? 'nearest' : 'match'); };
-  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const reduceMotion = useReducedMotion();
+  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>(initialFilters.view === 'map' || initialFilters.view === 'list' ? initialFilters.view : 'grid');
+  const mapMemory = React.useRef<{ center: [number, number]; zoom: number }>(null);
+  const [mapFocus, setMapFocus] = useState<(Point & { label: string }) | null>(null);
+  const listViewButton = React.useRef<HTMLButtonElement>(null);
   const hydrated = useHydrated();
-  const EASE_OUT = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
   // Remove a parsed AI chip and undo the filter it set
   const handleRemoveChip = (chip: string) => {
@@ -120,21 +129,104 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
   React.useEffect(() => { if (initialQuery && !initialFilters.filtered) { pendingSearch.current = initialQuery.slice(0, 80); void runParse(initialQuery); } }, []);
 
+  const draftFilters = useMemo(() => ({
+      city: selectedCity === 'All' ? '' : selectedCity, category: selectedCategory === 'All' ? '' : selectedCategory,
+      type: { All: '', Buy: 'sale', Rent: 'rent', Lease: 'lease' }[selectedListingType],
+      budgetCr: maxBudgetCr ? String(maxBudgetCr) : '', rentBudget, period, minAcres: minAreaAcres ? String(minAreaAcres) : '',
+      minUsable: selectedListingType !== 'Buy' && (selectedCategory === 'All' || selectedCategory === 'Warehousing') ? minUsable : '',
+      ...(selectedCategory === 'All' || selectedCategory === 'Industrial' ? landFilters : {}),
+      zone: selectedZone === 'All' ? '' : selectedZone, verified: verifiedOnly ? '1' : '', recent: recentOnly ? '1' : '', sort: sortBy === 'match' ? '' : sortBy,
+  }), [selectedCity, selectedCategory, selectedListingType, maxBudgetCr, rentBudget, period, minAreaAcres, minUsable, landFilters, selectedZone, verifiedOnly, recentOnly, sortBy]);
+  const [filterSheet, setFilterSheet] = useState<{ start: typeof draftFilters; restore: () => void }>();
+  const filters = filterSheet?.start ?? draftFilters;
+
+  function openFilters() {
+    setFilterSheet({ start: filters, restore: () => {
+      setSelectedCity(selectedCity);
+      setSelectedCategory(selectedCategory);
+      setSelectedListingType(selectedListingType);
+      setMaxBudgetCr(maxBudgetCr);
+      setRentBudget(rentBudget);
+      setPeriod(period);
+      setMinAreaAcres(minAreaAcres);
+      setMinUsable(minUsable);
+      setLandFilters(landFilters);
+      setSelectedZone(selectedZone);
+      setVerifiedOnly(verifiedOnly);
+      setRecentOnly(recentOnly);
+      setActiveChips(activeChips);
+    } });
+  }
+
+  function dismissFilters() {
+    filterSheet?.restore();
+    setFilterSheet(undefined);
+  }
+  const firstPageKey = JSON.stringify(normalizeSearch({ ...initialFilters, page: undefined }));
+  const changed = JSON.stringify(normalizeSearch(filters)) !== firstPageKey || Boolean(origin);
+  const requestFilters = useMemo(() => ({
+    ...filters, ...(origin ? { lat: origin.lat, lng: origin.lng, radius: radiusKm } : {}),
+  }), [filters, origin, radiusKm]);
+  const requestKey = JSON.stringify(requestFilters);
+  const [loaded, setLoaded] = useState<{ key: string; result: SearchPageResult | null }>();
+  const [nearPage, setNearPage] = useState<{ key: string; page: number }>();
+  const requestedPage = !changed ? initialResult?.page ?? 1 : origin && nearPage?.key === requestKey ? nearPage.page : 1;
+  const pageKey = requestKey + ':' + requestedPage;
+  const remote = Boolean(initialResult);
+  const [observationCycle, setObservationCycle] = useState(0);
+  const current = loaded?.key === pageKey ? loaded.result : changed ? undefined : initialResult;
+  const loading = remote && current === undefined;
+  const nextCheck = current?.listings.reduce<string | null>((next, listing) => {
+    const candidate = listing.verification?.checkAt;
+    return candidate && (next === null || Date.parse(candidate) < Date.parse(next)) ? candidate : next;
+  }, null);
+  const observeAgain = useCallback(() => setObservationCycle((cycle) => cycle + 1), []);
+  useRefreshAt(nextCheck, observeAgain, remote);
+
+  React.useEffect(() => {
+    if (!remote || (!changed && observationCycle === 0)) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch('/api/marketplace-search', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filters: { ...JSON.parse(requestKey), page: requestedPage } }), signal: controller.signal,
+        });
+        const result: SearchPageResult | null = response.ok ? await response.json() : null;
+        if (!controller.signal.aborted) setLoaded({ key: pageKey, result });
+      } catch {
+        if (!controller.signal.aborted) setLoaded({ key: pageKey, result: null });
+      }
+    }, 150);
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [remote, changed, requestKey, requestedPage, pageKey, observationCycle]);
+
   React.useEffect(() => {
     if (window.location.pathname !== '/search') return;
     const url = new URL(window.location.href);
-    const type = { All: '', Buy: 'sale', Rent: 'rent', Lease: 'lease' }[selectedListingType];
-    const filters = {
-      city: selectedCity === 'All' ? '' : selectedCity, category: selectedCategory === 'All' ? '' : selectedCategory,
-      type, budgetCr: maxBudgetCr ? String(maxBudgetCr) : '', rentBudget, period, minAcres: minAreaAcres ? String(minAreaAcres) : '',
-      zone: selectedZone === 'All' ? '' : selectedZone, verified: verifiedOnly ? '1' : '', sort: sortBy === 'match' ? '' : sortBy,
-    };
     for (const [key, value] of Object.entries(filters)) {
       if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
     }
+    if (changed) url.searchParams.delete('page');
     if (Object.values(filters).some(Boolean)) url.searchParams.set('filtered', '1'); else url.searchParams.delete('filtered');
     if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
-  }, [selectedCity, selectedCategory, selectedListingType, maxBudgetCr, rentBudget, period, minAreaAcres, selectedZone, verifiedOnly, sortBy]);
+  }, [filters, changed]);
+
+  function changeView(view: 'grid' | 'list' | 'map') {
+    setViewMode(view);
+    const url = new URL(window.location.href);
+    if (view === 'grid') url.searchParams.delete('view'); else url.searchParams.set('view', view);
+    window.history.replaceState(window.history.state, '', url);
+  }
+
+  function pageHref(page: number) {
+    const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => Boolean(value)));
+    if (initialQuery) params.set('q', initialQuery);
+    if (params.size > 0) params.set('filtered', '1');
+    if (page > 1) params.set('page', String(page));
+    if (viewMode !== 'grid') params.set('view', viewMode);
+    return '/search' + (params.size ? '?' + params.toString() : '');
+  }
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,8 +242,11 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
     setRentBudget('');
     setPeriod('');
     setMinAreaAcres(0);
+    setMinUsable('');
+    setLandFilters({ landOnly: '', minPlotSqm: '', minFrontage: '', minApproach: '', landTenure: '' });
     setSelectedZone('All');
     setVerifiedOnly(false);
+    setRecentOnly(false);
     setActiveChips([]);
   };
 
@@ -175,7 +270,8 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   }, [origin]);
 
   // Filter listings
-  const filteredListings = useMemo(() => {
+  const demoListings = useMemo(() => {
+    if (remote) return [];
     return ALL_LISTINGS.filter((item) => {
       if (selectedCity !== 'All' && (item.cityName ?? item.city) !== selectedCity) return false;
       if (selectedCategory !== 'All' && item.category !== selectedCategory) return false;
@@ -209,716 +305,272 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
       if (sortBy === 'nearest' && origin) return (kmFrom(a) ?? 1e9) - (kmFrom(b) ?? 1e9);
       return 0;
     });
-  }, [ALL_LISTINGS, selectedCity, selectedCategory, selectedListingType, maxBudgetCr, minAreaAcres, selectedZone, verifiedOnly, sortBy, origin, radiusKm, matchOf, kmFrom, rentBudget, period]);
+  }, [ALL_LISTINGS, remote, selectedCity, selectedCategory, selectedListingType, maxBudgetCr, minAreaAcres, selectedZone, verifiedOnly, sortBy, origin, radiusKm, matchOf, kmFrom, rentBudget, period]);
+  const filteredListings = remote ? current?.listings ?? [] : demoListings;
+  const nearbyLocalities = new Map<string, Point>();
+  for (const plot of filteredListings) {
+    if (plot.microMarket && plot.lat != null && plot.lng != null && !nearbyLocalities.has(plot.microMarket)) {
+      nearbyLocalities.set(plot.microMarket, { lat: plot.lat, lng: plot.lng });
+    }
+  }
+  const total = remote ? current?.total ?? 0 : demoListings.length;
+  const page = current?.page ?? 1;
+  const pageCount = current ? Math.ceil(total / current.pageSize) : 1;
+  const usableAreaFilter = remote && selectedListingType !== 'Buy' && (selectedCategory === 'All' || selectedCategory === 'Warehousing') &&
+    <label className="block text-xs font-bold text-graphite">Minimum usable area (sq ft)
+      <input className="mt-1 block w-full rounded-sm border border-line p-2" type="number" min="0.01" step="0.01"
+        value={minUsable} onChange={(event) => setMinUsable(event.target.value)} />
+      <span className="mt-1 block font-normal text-stone">This filter excludes listings with unknown usable area.</span>
+    </label>;
+  const industrialFilters = remote && (selectedCategory === 'All' || selectedCategory === 'Industrial') &&
+    <details className="space-y-2 rounded-sm border border-line p-3 text-xs">
+      <summary className="cursor-pointer font-bold text-graphite">Industrial plot filters</summary>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={landFilters.landOnly === '1'}
+          onChange={(event) => setLandFilters({ ...landFilters, landOnly: event.target.checked ? '1' : '' })} />
+        Industrial plots only
+      </label>
+      {([['minPlotSqm', 'Minimum reported plot area (m²)'], ['minFrontage', 'Minimum frontage (m)'],
+        ['minApproach', 'Minimum narrowest approach (m)']] as const).map(([key, label]) => (
+        <label key={key} className="block font-semibold">{label}
+          <input className="mt-1 block w-full rounded-sm border border-line p-2" type="number" min="0.01" step="any"
+            value={landFilters[key]} onChange={(event) => setLandFilters({ ...landFilters, [key]: event.target.value })} />
+        </label>
+      ))}
+      <label className="block font-semibold">Reported tenure
+        <select value={landFilters.landTenure} onChange={(event) => setLandFilters({ ...landFilters, landTenure: event.target.value })}
+          className="mt-1 block w-full rounded-sm border border-line p-2">
+          <option value="">Any tenure</option><option>Freehold</option><option>Leasehold</option><option>Other</option>
+        </select>
+      </label>
+      <p className="text-stone">An active measurement or tenure filter excludes unknown values.</p>
+    </details>;
 
   // After a typed search has been parsed and filters applied, record the query and its result count.
   React.useEffect(() => {
-    if (!pendingSearch.current || parsing) return;
-    track('search', pendingSearch.current, { results: filteredListings.length, chips: activeChips.length });
+    if (!pendingSearch.current || parsing || loading) return;
+    track('search', pendingSearch.current, { results: total, chips: activeChips.length });
     pendingSearch.current = '';
-  }, [filteredListings.length, activeChips, parsing]);
+  }, [total, activeChips, parsing, loading]);
 
-  return (
-    <div id="search-page-root" className="min-h-screen bg-ivory text-graphite pb-24">
-      
-      {/* Top AI Bar: Applied AI-Parsed Query as Removable Chips */}
-      <section className="bg-white border-b border-line sticky top-16 z-30 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            
-            {/* Natural language query input & chip container */}
-            <div className="flex-1 flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-graphite font-tabular uppercase shrink-0">
-                <span className="w-2 h-2 rounded-full paint-signal" />
-                <Sparkles className="w-3.5 h-3.5 text-graphite" />
-                <span className="hidden sm:inline">AI Parsed Intent:</span>
-              </div>
+  function filterFields(mobile: boolean) {
+    return <>
+      <label className="market-label">{mobile ? 'Region' : 'City'}
+        <select className="market-field" value={selectedCity} onChange={(event) => setSelectedCity(event.target.value)}>
+          <option value="All">All cities</option>
+          {cityList.map((place) => <option key={place.slug} value={place.name}>{place.name}</option>)}
+        </select>
+      </label>
+      <label className="market-label">Property type
+        <select className="market-field" value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)}>
+          <option>All</option><option value="Warehousing">Warehouses</option><option value="Industrial">Industrial land</option><option>Commercial</option><option>Residential</option>
+        </select>
+      </label>
+      {mobile ? <label className="market-label">Transaction type
+        <select className="market-field" value={selectedListingType} onChange={(event) => setSelectedListingType(event.target.value as ListingType | 'All')}>
+          <option>All</option><option value="Buy">Sale</option><option>Rent</option><option>Lease</option>
+        </select>
+      </label> : <fieldset>
+        <legend className="market-label mb-1">Transaction type</legend>
+        <div className="grid grid-cols-4 gap-1">{(['All', 'Buy', 'Rent', 'Lease'] as const).map((type) =>
+          <button key={type} type="button" aria-pressed={selectedListingType === type} className="market-secondary px-1 aria-pressed:border-trust aria-pressed:bg-sand"
+            onClick={() => setSelectedListingType(type)}>{type === 'Buy' ? 'Sale' : type}</button>)}</div>
+      </fieldset>}
+      {selectedListingType === 'Rent' || selectedListingType === 'Lease' ? <>
+        <label className="market-label">Maximum base rent (₹)
+          <input className="market-field" type="number" min="1" value={rentBudget} onChange={(event) => setRentBudget(event.target.value)} />
+        </label>
+        <label className="market-label">Billing period
+          <select className="market-field" value={period} onChange={(event) => setPeriod(event.target.value as BillingPeriod | '')}>
+            <option value="">Choose period</option><option value="month">Per month</option><option value="year">Per year</option>
+          </select>
+        </label>
+      </> : <label className="market-label">Maximum sale budget (₹ crore)
+        <input className="market-field" type="number" min="0.01" step="0.01" value={maxBudgetCr || ''} onChange={(event) => setMaxBudgetCr(Number(event.target.value))} />
+      </label>}
+      <label className="market-label">Minimum advertised area (acres)
+        <input className="market-field" type="number" min="0.01" step="0.01" value={minAreaAcres || ''} onChange={(event) => setMinAreaAcres(Number(event.target.value))} />
+      </label>
+      {usableAreaFilter}
+      {industrialFilters}
+      <label className="market-label">Zoning and master plan
+        <select className="market-field" value={selectedZone} onChange={(event) => setSelectedZone(event.target.value)}>
+          <option value="All">All zones</option>
+          {['Industrial (Heavy/Chemical)', 'Industrial (Light/Engineering)', 'Warehousing & Logistics', 'Commercial IT/SEZ', 'Residential NA (R-Zone)'].map((zone) => <option key={zone}>{zone}</option>)}
+        </select>
+      </label>
+      {remote && <label className="flex min-h-11 items-center gap-3 text-sm">
+        <input type="checkbox" className="size-4 accent-trust" checked={recentOnly} onChange={(event) => setRecentOnly(event.target.checked)} />
+        <T k="search.recent-lister-confirmation">Recently confirmed by lister</T>
+      </label>}
+      {features.humanReview && <label className="flex min-h-11 items-center gap-3 text-sm">
+        <input type="checkbox" className="size-4 accent-trust" checked={verifiedOnly} onChange={(event) => setVerifiedOnly(event.target.checked)} /> Documents reviewed
+      </label>}
+    </>;
+  }
 
-              {/* Removable Chips */}
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <AnimatePresence>
-                {activeChips.map((chip) => (
-                  <motion.span
-                    key={chip}
-                    initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.85 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.85 }}
-                    transition={{ duration: 0.15, ease: EASE_OUT }}
-                    className="inline-flex items-center gap-1 paint-graphite text-ivory text-xs font-medium px-2.5 py-1 rounded-sm border border-graphite font-tabular shadow-2xs"
-                  >
-                    <span>{chip}</span>
-                    <button
-                      onClick={() => handleRemoveChip(chip)}
-                      className="hover:text-signal p-0.5 rounded cursor-pointer"
-                      title="Remove filter"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </motion.span>
-                ))}
-                </AnimatePresence>
+  const removeLand = (key: keyof typeof landFilters) => () => setLandFilters({ ...landFilters, [key]: '' });
+  const selectedChips: [string, string, () => void][] = [
+    ['city', filters.city, () => setSelectedCity('All')],
+    ['category', filters.category, () => setSelectedCategory('All')],
+    ['type', filters.type ? listingTransactionLabel(selectedListingType) : '', () => setSelectedListingType('All')],
+    ['purchase', filters.budgetCr ? 'Up to ₹' + filters.budgetCr + ' cr' : '', () => setMaxBudgetCr(0)],
+    ['rent', filters.rentBudget ? 'Base rent up to ₹' + Number(filters.rentBudget).toLocaleString('en-IN') + (filters.period ? '/' + filters.period : '') : '', () => { setRentBudget(''); setPeriod(''); }],
+    ['area', filters.minAcres ? filters.minAcres + '+ advertised acres' : '', () => setMinAreaAcres(0)],
+    ['usable', filters.minUsable ? Number(filters.minUsable).toLocaleString('en-IN') + '+ usable sq ft' : '', () => setMinUsable('')],
+    ['zone', filters.zone, () => setSelectedZone('All')],
+    ['review', filters.verified ? 'Documents reviewed' : '', () => setVerifiedOnly(false)],
+    ['recent', filters.recent ? 'Recently confirmed' : '', () => setRecentOnly(false)],
+    ['land', filters.landOnly ? 'Industrial plots only' : '', removeLand('landOnly')],
+    ['reported', filters.minPlotSqm ? filters.minPlotSqm + '+ m² plot area' : '', removeLand('minPlotSqm')],
+    ['frontage', filters.minFrontage ? filters.minFrontage + '+ m frontage' : '', removeLand('minFrontage')],
+    ['approach', filters.minApproach ? filters.minApproach + '+ m approach' : '', removeLand('minApproach')],
+    ['tenure', filters.landTenure ?? '', removeLand('landTenure')],
+  ];
+  const visibleChips = selectedChips.filter(([, label]) => label);
 
-                {activeChips.length === 0 && (
-                  <span className="text-xs text-stone italic">
-                    Showing all available inventory
-                  </span>
-                )}
-              </div>
-            </div>
+  return <main id="search-page-root" className="min-h-screen bg-ivory pb-24 text-graphite">
+    <div className="border-b border-line bg-white">
+      <div className="container-site grid gap-3 py-5 sm:py-6">
+        <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-1">
+          <div>
+            <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
+              {selectedCategory === 'Warehousing' ? 'Warehouses' : selectedCategory === 'Industrial' ? 'Industrial land' :
+                selectedCategory === 'All' ? 'Find property' : selectedCategory + ' properties'}
+            </h1>
+            <p className="mt-1 text-sm text-stone" aria-live="polite">{loading ? 'Searching listings…' : total.toLocaleString('en-IN') + (total === 1 ? ' matching listing' : ' matching listings')}</p>
+          </div>
+          <Link className="market-link" href="/match"><T k="match.search-entry">Property matching</T></Link>
+        </div>
+        <form onSubmit={handleSearchSubmit} className="flex max-w-2xl flex-wrap items-end gap-2">
+          <label className="market-label min-w-36 flex-1"><span className="sr-only">Search in your own words</span>
+            <input id="search-top-input" placeholder="Search locality or property" className="market-field mt-0" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
+          </label>
+          <button className="market-icon border border-line" type="submit" aria-label="Search" disabled={parsing}><Search size={19} aria-hidden="true" /></button>
+          <button className="market-secondary lg:hidden" type="button" onClick={openFilters} disabled={!hydrated}><SlidersHorizontal size={16} aria-hidden="true" /> Filters</button>
+        </form>
+        {(visibleChips.length > 0 || activeChips.length > 0) && <div className="flex flex-wrap items-center gap-2" aria-label="Applied filters">
+          {visibleChips.map(([key, label, remove]) => <button key={key} type="button" onClick={() => { remove(); setActiveChips([]); }}
+            aria-label={'Remove filter ' + label} className="market-secondary min-h-9 px-2.5 font-medium">{label}<X size={14} aria-hidden="true" /></button>)}
+          {!visibleChips.length && activeChips.map((chip) => <button key={chip} type="button" onClick={() => handleRemoveChip(chip)}
+            className="market-secondary min-h-9 px-2.5 font-medium">{chip}<X size={14} aria-hidden="true" /></button>)}
+          <button type="button" className="market-link min-h-9 px-1" onClick={handleResetFilters}>Reset filters</button>
+        </div>}
+      </div>
+    </div>
 
-            {/* Quick Query Bar */}
-            <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 max-w-md w-full md:w-auto">
-              <div className="relative w-full">
-                <input
-                  id="search-top-input"
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Refine prompt e.g. '5 acre warehouse in Bhiwandi'"
-                  className="w-full bg-ivory text-xs text-graphite pl-3 pr-8 py-2 rounded-sm border border-line focus:outline-none focus:border-graphite"
-                />
-                <button
-                  type="submit"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-graphite hover:text-clay cursor-pointer"
-                >
-                  <Search className="w-3.5 h-3.5" />
-                </button>
-              </div>
+    <div className="container-site grid items-start gap-6 pt-5 lg:grid-cols-[255px_minmax(0,1fr)]">
+      <aside id="search-filter-sidebar" className="hidden rounded-md border border-line bg-white p-4 lg:block">
+        <fieldset disabled={!hydrated} className="min-w-0 space-y-3" aria-labelledby="search-filters-heading">
+          <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
+            <h2 id="search-filters-heading" className="font-display text-lg font-bold">Filters</h2><button type="button" onClick={handleResetFilters} className="market-link">Reset</button>
+          </div>
+          {filterFields(false)}
+        </fieldset>
+      </aside>
 
-              {/* Mobile Filter Button */}
-              <button
-                type="button"
-                onClick={() => setMobileFilterOpen(true)}
-                disabled={!hydrated}
-                className="lg:hidden flex items-center gap-1.5 paint-graphite text-ivory text-xs px-3 py-2 rounded-sm shrink-0 cursor-pointer"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Filters</span>
-              </button>
-            </form>
+      <div className="min-w-0">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold sm:flex-none"><span className="sr-only sm:not-sr-only">Sort</span>
+            <select id="search-sort-select" className="market-field mt-0" value={sortBy} disabled={!hydrated} onChange={(event) => setSortBy(event.target.value as SortBy)}>
+              <option value="match">Relevance</option><option value="newest">Newest first</option><option value="price_asc">Price, low to high</option>
+              <option value="price_desc">Price, high to low</option><option value="area_desc">Largest area</option>{origin && <option value="nearest">Nearest to you</option>}
+            </select>
+          </label>
+          <div className="flex items-center rounded-sm border border-line bg-white" aria-label="Result view">
+            {([['grid', 'Grid View', LayoutGrid], ['list', 'List View', ListFilter], ['map', 'Map View', MapPin]] as const).map(([key, title, Icon]) =>
+              <button key={key} ref={key === 'list' ? listViewButton : undefined} type="button" title={title} aria-label={title} aria-pressed={viewMode === key} disabled={!hydrated} onClick={() => changeView(key)} className="market-icon">
+                <Icon aria-hidden="true" size={18} />
+              </button>)}
           </div>
         </div>
-      </section>
-
-      {/* Main Search Content Area */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <div className="flex items-start gap-8">
-          
-          {/* LEFT FILTER SIDEBAR (Desktop) */}
-          <aside
-            id="search-filter-sidebar"
-            inert={!hydrated}
-            className="w-72 shrink-0 hidden lg:block bg-white rounded-2xl border border-line/60 p-5 space-y-6 self-start sticky top-36 shadow-[0_2px_16px_rgba(7,29,51,0.08)]"
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-line">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase font-tabular tracking-wider text-graphite">
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Listing Filters</span>
-              </div>
-              <button
-                onClick={handleResetFilters}
-                className="text-[11px] text-stone hover:text-clay underline flex items-center gap-1 cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Reset</span>
-              </button>
-            </div>
-
-            {/* City Filter */}
-            <div>
-              <label htmlFor="filter-city-select" className="block text-xs font-bold text-graphite uppercase tracking-wider font-tabular mb-2">
-                City
-              </label>
-              <select
-                id="filter-city-select"
-                disabled={!hydrated}
-                value={selectedCity}
-                onChange={(e) => setSelectedCity(e.target.value)}
-                className="w-full bg-ivory text-xs font-medium text-graphite border border-line rounded-sm px-3 py-2 focus:outline-none focus:border-graphite cursor-pointer"
-              >
-                <option value="All">All cities</option>
-                {cityList.map((c) => <option key={c.slug} value={c.name}>{c.name}</option>)}
-              </select>
-            </div>
-
-            {/* Category Filter */}
-            <div>
-              <span className="block text-xs font-bold text-graphite uppercase tracking-wider font-tabular mb-2">
-                Property Type
-              </span>
-              <div className="space-y-1.5">
-                {(['All', 'Industrial', 'Warehousing', 'Commercial', 'Residential'] as const).map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`w-full text-left text-xs px-2.5 py-1.5 rounded-sm transition-colors cursor-pointer flex items-center justify-between ${
-                      selectedCategory === cat
-                        ? 'paint-graphite text-ivory font-semibold'
-                        : 'text-stone hover:bg-sand hover:text-graphite'
-                    }`}
-                  >
-                    <span>{cat === 'All' ? 'All Classifications' : cat}</span>
-                    {selectedCategory === cat && <Check className="w-3 h-3 text-signal" />}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Listing Type (Buy / Lease / Rent) */}
-            <div>
-              <span className="block text-xs font-bold text-graphite uppercase tracking-wider font-tabular mb-2">
-                Transaction Type
-              </span>
-              <div className="grid grid-cols-4 gap-1 p-1 bg-ivory rounded-sm border border-line">
-                {(['All', 'Buy', 'Rent', 'Lease'] as const).map((type) => (
-                  <button
-                    key={type}
-                    aria-pressed={selectedListingType === type}
-                    disabled={!hydrated}
-                    onClick={() => setSelectedListingType(type)}
-                    className={`text-xs py-1.5 rounded-[3px] font-semibold transition-colors cursor-pointer font-tabular ${
-                      selectedListingType === type
-                        ? 'paint-graphite text-ivory'
-                        : 'text-stone hover:text-graphite'
-                    }`}
-                  >
-                    {type === 'Buy' ? 'Sale' : type}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Budget Range Slider */}
-            {(selectedListingType === 'Rent' || selectedListingType === 'Lease') ? <div className="space-y-2">
-              <label className="block text-xs font-semibold">Max rental budget (₹)
-                <input type="number" min="1" value={rentBudget} onChange={(event) => setRentBudget(event.target.value)} className="block w-full rounded-sm border border-line p-2" />
-              </label>
-              <label className="block text-xs font-semibold">Billing period
-                <select value={period} onChange={(event) => setPeriod(event.target.value as BillingPeriod | '')} className="block w-full rounded-sm border border-line p-2">
-                  <option value="">Choose period</option><option value="month">Per month</option><option value="year">Per year</option>
-                </select>
-              </label>
-              {rentBudget && !period && <p className="text-xs text-stone">Choose a billing period to apply your budget.</p>}
-            </div> : <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="budget-slider" className="text-xs font-bold text-graphite uppercase tracking-wider font-tabular">
-                  Max Budget
-                </label>
-                <span className="text-xs font-bold text-clay font-tabular">
-                  {maxBudgetCr ? `Up to ₹${maxBudgetCr} Cr` : 'Any sale budget'}
-                </span>
-              </div>
-              <input
-                id="budget-slider"
-                type="range"
-                min={0}
-                max={25}
-                step={1}
-                value={maxBudgetCr}
-                onChange={(e) => setMaxBudgetCr(Number(e.target.value))}
-                className="w-full accent-clay cursor-pointer"
-              />
-              <div className="flex justify-between text-[11px] text-stone font-tabular mt-1">
-                <span>₹ 1 Cr</span>
-                <span>₹ 10 Cr</span>
-                <span>₹ 25+ Cr</span>
-              </div>
-            </div>}
-
-            {/* Minimum Area Range */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-bold text-graphite uppercase tracking-wider font-tabular">
-                  Minimum Area
-                </span>
-                <span className="text-xs font-bold text-graphite font-tabular">
-                  {minAreaAcres === 0 ? 'Any Size' : `${minAreaAcres}+ Acres`}
-                </span>
-              </div>
-              <div className="grid grid-cols-4 gap-1">
-                {[0, 2, 4, 6].map((acres) => (
-                  <button
-                    key={acres}
-                    onClick={() => setMinAreaAcres(acres)}
-                    className={`text-xs py-1.5 rounded-[3px] border font-tabular transition-colors cursor-pointer ${
-                      minAreaAcres === acres
-                        ? 'paint-graphite text-ivory border-graphite font-bold'
-                        : 'bg-ivory text-stone border-line hover:border-graphite'
-                    }`}
-                  >
-                    {acres === 0 ? 'All' : `${acres}Ac+`}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Zone Type Filter */}
-            <div>
-              <label htmlFor="zone-type-select" className="block text-xs font-bold text-graphite uppercase tracking-wider font-tabular mb-2">
-                Zoning & Master Plan
-              </label>
-              <select
-                id="zone-type-select"
-                value={selectedZone}
-                onChange={(e) => setSelectedZone(e.target.value)}
-                className="w-full bg-ivory text-xs font-medium text-graphite border border-line rounded-sm px-3 py-2 focus:outline-none focus:border-graphite cursor-pointer"
-              >
-                <option value="All">All Sanctioned Zones</option>
-                <option value="Industrial (Heavy/Chemical)">Industrial (Heavy/Chemical)</option>
-                <option value="Industrial (Light/Engineering)">Industrial (Light/Engineering)</option>
-                <option value="Warehousing & Logistics">Warehousing & Logistics</option>
-                <option value="Commercial IT/SEZ">Commercial IT/SEZ</option>
-                <option value="Residential NA (R-Zone)">Residential NA (R-Zone)</option>
-              </select>
-            </div>
-
-            {/* Verified Only Toggle (only meaningful when staff verification is on) */}
-            {features.humanReview && <div className="pt-2 border-t border-line">
-              <label className="flex items-center gap-2 text-xs font-semibold text-graphite cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={verifiedOnly}
-                  onChange={(e) => setVerifiedOnly(e.target.checked)}
-                  className="rounded text-moss focus:ring-moss w-4 h-4 accent-moss"
-                />
-                <span className="flex items-center gap-1 text-moss">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Verified only</span>
-                </span>
-              </label>
-            </div>}
-          </aside>
-
-          {/* RIGHT COLUMN: Results Header & Listing Grid */}
-          <main className="flex-1">
-            
-            <NearMe origin={origin} radius={radiusKm} onOrigin={changeOrigin} onRadius={setRadiusKm} />
-
-            {/* Results bar & sort controls */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b border-line">
-              <div>
-                <h1 className="font-serif-headline text-2xl font-bold text-graphite">
-                  Industrial Land & Plot Parcels
-                </h1>
-                <p className="text-xs text-stone font-tabular mt-0.5">
-                  Showing <strong className="text-graphite">{filteredListings.length}</strong> pre-audited land assets matching criteria
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3">
-                {/* Sort dropdown */}
-                <div className="flex items-center gap-1.5 text-xs text-stone">
-                  <ArrowUpDown className="w-3.5 h-3.5 text-graphite" />
-                  <span className="hidden sm:inline">Sort:</span>
-                  <select
-                    id="search-sort-select"
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as SortBy)}
-                    className="bg-white text-xs font-semibold text-graphite border border-line rounded-sm px-2.5 py-1.5 focus:outline-none focus:border-graphite cursor-pointer"
-                  >
-                    {origin && <option value="nearest">Nearest first</option>}
-                    <option value="match">★ Highest AI Match</option>
-                    <option value="price_asc">Price: Low to High</option>
-                    <option value="price_desc">Price: High to Low</option>
-                    <option value="area_desc">Plot Area: Largest First</option>
-                    <option value="newest">Newest first</option>
-                  </select>
+        <details className="mb-4"><summary className="min-h-9 cursor-pointer text-sm font-semibold text-stone">Search near a location</summary>
+          <NearMe origin={origin} radius={radiusKm} onOrigin={changeOrigin} onRadius={setRadiusKm} />
+        </details>
+        <div className={viewMode === 'map' ? 'grid items-start gap-3 min-[1440px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]' : ''}>
+        {viewMode === 'map' && <section aria-label="Approximate listing locations" className="min-w-0 rounded-md border border-line bg-white p-3">
+          <p className="mb-3 text-sm text-stone">Locations are approximate. The map shows the part of the catalogue within this view.</p>
+          {nearbyLocalities.size > 0 && <label className="market-label mb-3">Focus on a locality from these results
+            <select className="market-field" value={nearbyLocalities.has(mapFocus?.label ?? '') ? mapFocus?.label : ''} onChange={event => {
+              const label = event.target.value, point = nearbyLocalities.get(label);
+              setMapFocus(point ? { ...point, label } : null);
+            }}><option value="">Choose a locality</option>{Array.from(nearbyLocalities.keys()).map(locality => <option key={locality}>{locality}</option>)}</select>
+          </label>}
+          <ListingsMap listings={remote ? EMPTY_LISTINGS : filteredListings} origin={origin} onSelect={onSelectListing} viewMemory={mapMemory} focus={mapFocus}
+            searchKey={remote ? JSON.stringify({ ...requestFilters, observationCycle }) : undefined} />
+          <button type="button" className="market-link" onClick={() => { changeView('list'); requestAnimationFrame(() => listViewButton.current?.focus()); }}>Show matching listings as a list</button>
+        </section>}
+        <div className={viewMode === 'map' ? 'hidden min-w-0 min-[1440px]:block' : 'min-w-0'}>
+        {loading ? <p role="status" className="market-alert">Searching listings…</p>
+          : remote && current === null ? <div role="alert" className="market-alert">
+            Could not load search results. <button type="button" className="market-link" onClick={observeAgain}>Try again</button>
+          </div> : !filteredListings.length ? <div className="rounded-md border border-line bg-white p-7">
+            <h2 className="market-heading">No matching parcels for current filters</h2>
+            <p className="mt-2 text-stone">Clear a filter or use property matching to see which facts need confirmation.</p>
+            <button className="market-secondary mt-3" type="button" onClick={handleResetFilters}>Reset all filters</button>
+          </div> : <div className={viewMode === 'grid' ? 'grid gap-4 min-[680px]:grid-cols-2' : 'grid gap-3'}>
+            {filteredListings.map((plot, index) => {
+              const compared = comparedListings.some((item) => item.id === plot.id);
+              const saved = savedIds.includes(plot.id);
+              const km = kmFrom(plot);
+              return <article key={plot.id} id={'search-card-' + plot.id} className={'corridor-card group relative isolate min-w-0 overflow-hidden rounded-md border border-line bg-white ' +
+                (viewMode === 'list' ? 'sm:grid sm:grid-cols-[minmax(130px,1fr)_2.1fr]' : '')}>
+                <ListingPhoto src={plot.realImageUrl} sizes={viewMode === 'list' ? '(min-width: 640px) 30vw, 100vw' : '(min-width: 680px) 38vw, 100vw'}
+                  className={viewMode === 'list' ? 'aspect-[1.9] sm:aspect-auto sm:min-h-40' : 'aspect-[1.9]'} eager={index === 0} />
+                <div className="min-w-0 p-3.5 sm:p-4">
+                  <p className="flex items-start gap-1.5 text-sm text-stone"><MapPin aria-hidden="true" size={15} className="mt-0.5 shrink-0" />
+                    <span>{[plot.city, plot.microMarket].filter(Boolean).join(' · ')}</span>
+                  </p>
+                  <h3 className="mt-1 font-display text-lg font-extrabold leading-tight"><Link href={'/listing/' + plot.slug} prefetch={false}
+                    className="after:absolute after:inset-0 after:content-[''] group-hover:underline">{plot.title}</Link></h3>
+                  <p className="mt-2 text-sm text-stone">{plot.industrialPlot ? 'Industrial plot' : plot.category} · {listingTransactionLabel(plot.listingType)}</p>
+                  <div className="mt-1 flex flex-wrap gap-x-3 text-sm font-medium"><span>{plot.areaDisplay}</span>
+                    {plot.roadWidth && !plot.industrialPlot && <span>{plot.roadWidth}</span>}{km !== null && <span>About {formatKm(km)} away</span>}
+                  </div>
+                  <p className="mt-2 break-words font-tabular text-lg font-extrabold">{plot.priceDisplay}</p>
+                  {plot.pricePerUnit && <p className="text-sm text-stone">{plot.pricePerUnit}</p>}
+                  {plot.verification && <AvailabilityLabel value={plot.verification.availability} compact />}
+                  {remote && (plot.industrialPlot || isWarehouseRental(plot.category, plot.listingType)) && <ListingDecisionPreview id={plot.id} plot={Boolean(plot.industrialPlot)} />}
+                  {!plot.verification && (plot.verified || plot.aiScreened) && <p className="mt-1 text-sm text-moss">{plot.verified ? 'Documents reviewed' : 'Screening complete'}</p>}
+                  <div className="relative z-10 mt-2 flex flex-wrap items-center gap-1 border-t border-line pt-1">
+                    <button type="button" onClick={() => onToggleSave(plot.id)} aria-pressed={saved} aria-label={saved ? 'Remove ' + plot.title + ' from saved' : 'Save ' + plot.title} className="market-icon">
+                      <Heart size={17} aria-hidden="true" fill={saved ? 'currentColor' : 'none'} />
+                    </button>
+                    <button type="button" className="market-secondary border-transparent px-2.5 aria-pressed:bg-sand" aria-pressed={compared} disabled={!compared && comparedListings.length === 3} onClick={() => onToggleCompare(plot)}>Compare</button>
+                    <a href={mapsHref(plot)} target="_blank" rel="noreferrer" className="market-icon" aria-label={'View ' + plot.title + ' on the map'}>
+                      <MapIcon size={16} aria-hidden="true" />
+                    </a>
+                    <button type="button" className="market-link ml-auto px-1" onClick={() => onUnlockContact(plot)}>Contact details</button>
+                  </div>
                 </div>
-
-                {/* Grid / List layout toggle */}
-                <div className="flex items-center border border-line rounded-sm overflow-hidden bg-white">
-                  <button
-                    onClick={() => setViewMode('grid')}
-                    className={`p-1.5 cursor-pointer ${viewMode === 'grid' ? 'paint-graphite text-ivory' : 'text-stone hover:text-graphite'}`}
-                    title="Grid View"
-                  >
-                    <LayoutGrid className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setViewMode('list')}
-                    className={`p-1.5 cursor-pointer ${viewMode === 'list' ? 'paint-graphite text-ivory' : 'text-stone hover:text-graphite'}`}
-                    title="Detailed List View"
-                  >
-                    <ListFilter className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setViewMode('map')}
-                    className={`p-1.5 cursor-pointer ${viewMode === 'map' ? 'paint-graphite text-ivory' : 'text-stone hover:text-graphite'}`}
-                    title="Map View"
-                  >
-                    <MapPin className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Listing Grid / List */}
-            {filteredListings.length === 0 ? (
-              <div className="bg-white rounded-sm border border-line p-12 text-center space-y-3">
-                <div className="w-12 h-12 rounded-full bg-sand text-stone flex items-center justify-center mx-auto">
-                  <Search className="w-6 h-6" />
-                </div>
-                <h3 className="font-serif-headline text-xl font-bold text-graphite">
-                  No matching parcels for current filters
-                </h3>
-                <p className="text-xs text-stone max-w-sm mx-auto">
-                  Try adjusting the budget ceiling or clearing specific micro-market filters to see more listings.
-                </p>
-                <button
-                  onClick={handleResetFilters}
-                  className="mt-2 inline-flex items-center gap-1.5 paint-graphite text-ivory text-xs font-semibold px-4 py-2 rounded-sm cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset All Filters</span>
-                </button>
-              </div>
-            ) : viewMode === 'map' ? (
-              <ListingsMap listings={filteredListings} origin={origin} onSelect={(slug) => onSelectListing(slug)} />
-            ) : viewMode === 'grid' ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-6">
-                {filteredListings.map((plot) => {
-                  const isCompared = comparedListings.some((p) => p.id === plot.id);
-                  const isSaved = savedIds.includes(plot.id);
-
-                  return (
-                    <div
-                      key={plot.id}
-                      id={`search-card-${plot.id}`}
-                      className="group bg-white rounded-2xl border border-line/60 hover:border-graphite/30 overflow-hidden flex flex-col cursor-pointer shadow-[0_2px_12px_rgba(7,29,51,0.07)] hover:shadow-[0_12px_40px_rgba(7,29,51,0.14)] hover:-translate-y-1.5 active:scale-[0.99] transition-transform duration-200"
-                      style={{ transitionTimingFunction: 'cubic-bezier(0.23,1,0.32,1)' }}
-                      onClick={() => onSelectListing(plot.slug)}
-                    >
-                      {/* Abstract 3D geometric plot wireframe or Real Drone Photo */}
-                      <div className="relative">
-                        <AbstractPlotVisual
-                          variant="card"
-                          geometryType={plot.plotGeometryType}
-                          areaDisplay={plot.areaDisplay}
-                          roadWidth={plot.roadWidth}
-                          aiScore={matchOf(plot)}
-                          realImageUrl={plot.realImageUrl}
-                          category={plot.category}
-                        />
-
-                        {/* Verified Badge */}
-                        {(plot.verified || plot.aiScreened) && (
-                          <div className={`absolute ${plot.realImageUrl ? 'top-9 left-3' : 'top-3 left-3'} z-10 paint-moss text-ivory text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 font-tabular shadow-md`}>
-                            <ShieldCheck className="w-3 h-3 text-signal" />
-                            <span>{plot.verified ? 'DOCS VERIFIED' : 'AI-SCREENED'}</span>
-                          </div>
-                        )}
-
-                        {/* Zone tag */}
-                        <div className="absolute bottom-8 right-3 z-10 bg-graphite/90 backdrop-blur-sm text-ivory text-[11px] font-medium px-2.5 py-1 rounded-full font-tabular shadow-sm">
-                          {plot.zoneType}
-                        </div>
-                      </div>
-
-                      {/* Card Content */}
-                      <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                        <div>
-                          {/* Micro-market */}
-                          <div className="flex items-center gap-1.5 text-xs text-stone font-tabular mb-1.5">
-                            <MapPin className="w-3.5 h-3.5 text-clay shrink-0" />
-                            <span className="font-semibold text-graphite">{plot.city}</span>
-                            <span>•</span>
-                            <span className="truncate">{plot.microMarket}</span>
-                            {kmFrom(plot) != null && <span className="ml-auto shrink-0 rounded-sm bg-sand px-2 py-0.5 font-bold text-graphite">About {formatKm(kmFrom(plot)!)} away</span>}
-                          </div>
-
-                          <h3 className="font-serif-headline text-lg font-bold text-graphite group-hover:text-clay transition-colors line-clamp-2 leading-snug">
-                            <a href={`/listing/${plot.slug}`} onClick={(event) => event.stopPropagation()}>{plot.title}</a>
-                          </h3>
-
-                          {/* Specifications Bar */}
-                          <div className="mt-3 grid grid-cols-2 gap-2 pt-3 border-t border-line text-xs font-tabular">
-                            <div>
-                              <span className="text-stone block text-[11px] uppercase">Plot Area</span>
-                              <span className="font-bold text-graphite">{plot.areaDisplay}</span>
-                            </div>
-                            <div>
-                              <span className="text-stone block text-[11px] uppercase">Road Width</span>
-                              <span className="font-semibold text-graphite truncate block">{plot.roadWidth}</span>
-                            </div>
-                          </div>
-
-                          {/* AI Match Reasons snippet */}
-                          <div className="mt-2.5 bg-ivory p-2 rounded-[3px] border border-line text-[11px] text-stone flex items-start gap-1.5">
-                            <span className="text-clay font-bold">★</span>
-                            <span className="truncate">{plot.matchReasons?.[0] ?? plot.tagline}</span>
-                          </div>
-                        </div>
-
-                        {/* Price & Compare Button */}
-                        <div className="pt-3 border-t border-line flex items-end justify-between">
-                          <div>
-                            <span className="text-[11px] uppercase tracking-wider text-stone block font-tabular">
-                              {plot.askingTerms ? transactionLabel[plot.askingTerms.type] : plot.listingType === 'Buy' ? 'Sale' : plot.listingType}
-                            </span>
-                            <div className="text-xl font-extrabold text-graphite font-tabular leading-tight">
-                              {plot.priceDisplay}
-                            </div>
-                            <div className="text-[11px] text-stone font-tabular">
-                              {plot.pricePerUnit}
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-1.5">
-                            <a
-                              href={mapsHref(plot)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              aria-label={`View ${plot.title} on the map`}
-                              title="View on map"
-                              className="grid h-8 w-8 place-items-center rounded-sm border border-line bg-ivory text-graphite transition-colors hover:border-graphite"
-                            >
-                              <MapIcon className="h-4 w-4" />
-                            </a>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onToggleSave(plot.id);
-                              }}
-                              aria-label={isSaved ? `Remove ${plot.title} from saved` : `Save ${plot.title}`}
-                              aria-pressed={isSaved}
-                              title={isSaved ? 'Saved' : 'Save'}
-                              className={`grid h-8 w-8 place-items-center rounded-sm border transition-colors cursor-pointer ${
-                                isSaved ? 'paint-clay border-clay text-ivory' : 'bg-ivory text-graphite border-line hover:border-graphite'
-                              }`}
-                            >
-                              <Heart className="h-4 w-4" fill={isSaved ? 'currentColor' : 'none'} />
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onToggleCompare(plot);
-                              }}
-                              className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-sm border transition-colors cursor-pointer ${
-                                isCompared
-                                  ? 'paint-graphite text-signal border-graphite'
-                                  : 'bg-ivory text-graphite border-line hover:border-graphite'
-                              }`}
-                            >
-                              {isCompared ? '✓ Selected' : '+ Compare'}
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* MASKED CONTACT PREVIEW (e.g. "R***** S***** • +91 98***4XX" with small lock icon) */}
-                        <div
-                          className="pt-2 border-t border-dashed border-line flex items-center justify-between text-[11px] text-stone hover:text-graphite"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onUnlockContact(plot);
-                          }}
-                        >
-                          <div className="flex items-center gap-1.5">
-                            <Lock className="w-3.5 h-3.5 text-clay" />
-                            <span className="font-tabular font-medium text-graphite">
-                              {plot.ownerMaskedName}
-                            </span>
-                            <span>•</span>
-                            <span className="font-tabular">{plot.ownerMaskedPhone}</span>
-                          </div>
-                          <span className="text-[11px] text-clay font-semibold underline">
-                            Unlock Contact Details
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              /* Detailed List View */
-              <div className="space-y-4">
-                {filteredListings.map((plot) => {
-                  const isCompared = comparedListings.some((p) => p.id === plot.id);
-                  const isSaved = savedIds.includes(plot.id);
-                  return (
-                    <div
-                      key={plot.id}
-                      onClick={() => onSelectListing(plot.slug)}
-                      className="group bg-white rounded-sm border border-line hover:border-graphite p-4 transition-[border-color,box-shadow,transform] duration-200 flex flex-col md:flex-row gap-5 cursor-pointer shadow-xs hover:shadow-lg hover:-translate-y-1 active:scale-[0.99]"
-                      style={{ transitionTimingFunction: 'cubic-bezier(0.23,1,0.32,1)' }}
-                    >
-                      <div className="w-full md:w-56 h-36 shrink-0 rounded-[3px] overflow-hidden">
-                        <AbstractPlotVisual
-                          variant="card"
-                          geometryType={plot.plotGeometryType}
-                          areaDisplay={plot.areaDisplay}
-                          roadWidth={plot.roadWidth}
-                          aiScore={matchOf(plot)}
-                        />
-                      </div>
-
-                      <div className="flex-1 flex flex-col justify-between">
-                        <div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-tabular text-stone">
-                              {plot.city} • {plot.microMarket}{kmFrom(plot) != null && <b className="ml-2 text-graphite">About {formatKm(kmFrom(plot)!)} away</b>}
-                            </span>
-                            <span className="paint-signal text-graphite text-[11px] font-bold px-2 py-0.5 rounded-[3px] font-tabular border border-graphite">
-                              ★ {matchOf(plot)}% Match
-                            </span>
-                          </div>
-
-                          <h3 className="font-serif-headline text-lg font-bold text-graphite group-hover:text-clay mt-1">
-                            <a href={`/listing/${plot.slug}`} onClick={(event) => event.stopPropagation()}>{plot.title}</a>
-                          </h3>
-
-                          <p className="mt-1 text-xs text-stone line-clamp-2">
-                            {plot.aiDescription}
-                          </p>
-                        </div>
-
-                        <div className="mt-3 pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3">
-                          <div>
-                            <span className="text-lg font-extrabold text-graphite font-tabular">
-                              {plot.priceDisplay}
-                            </span>
-                            {plot.pricePerUnit && <span className="text-xs text-stone font-tabular ml-2">
-                              ({plot.pricePerUnit})
-                            </span>}
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <a
-                              href={mapsHref(plot)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              aria-label={`View ${plot.title} on the map`}
-                              title="View on map"
-                              className="grid h-8 w-8 place-items-center rounded-sm border border-line bg-ivory text-graphite transition-colors hover:border-graphite"
-                            >
-                              <MapIcon className="h-4 w-4" />
-                            </a>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onToggleSave(plot.id);
-                              }}
-                              aria-label={isSaved ? `Remove ${plot.title} from saved` : `Save ${plot.title}`}
-                              aria-pressed={isSaved}
-                              title={isSaved ? 'Saved' : 'Save'}
-                              className={`grid h-8 w-8 place-items-center rounded-sm border transition-colors cursor-pointer ${
-                                isSaved ? 'paint-clay border-clay text-ivory' : 'bg-ivory text-graphite border-line hover:border-graphite'
-                              }`}
-                            >
-                              <Heart className="h-4 w-4" fill={isSaved ? 'currentColor' : 'none'} />
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onToggleCompare(plot);
-                              }}
-                              className="text-xs font-semibold px-3 py-1.5 rounded-sm border border-line bg-ivory hover:border-graphite cursor-pointer font-tabular"
-                            >
-                              {isCompared ? '✓ Compared' : '+ Compare'}
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onUnlockContact(plot);
-                              }}
-                              className="text-xs font-semibold px-3 py-1.5 rounded-sm paint-graphite text-ivory hover:paint-clay transition-colors cursor-pointer flex items-center gap-1 font-tabular"
-                            >
-                              <Lock className="w-3 h-3 text-signal" />
-                              <span>Unlock Contact</span>
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </main>
+              </article>;
+            })}
+          </div>}
+        {pageCount > 1 && <nav aria-label="Search results pages" className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
+          {page > 1 && (origin
+            ? <button className="market-secondary" onClick={() => setNearPage({ key: requestKey, page: page - 1 })}>Previous page</button>
+            : <Link prefetch={false} href={pageHref(page - 1)} className="market-secondary">Previous page</Link>)}
+          <span>Page {page} of {pageCount}</span>
+          {page < pageCount && (origin
+            ? <button className="market-secondary" onClick={() => setNearPage({ key: requestKey, page: page + 1 })}>Next page</button>
+            : <Link prefetch={false} href={pageHref(page + 1)} className="market-secondary">Next page</Link>)}
+        </nav>}
+        </div>
         </div>
       </div>
-
-      {/* Mobile Filter Slide-out Drawer */}
-      <AnimatePresence>
-      {mobileFilterOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden bg-graphite/75 backdrop-blur-xs">
-          <motion.div
-            initial={{ x: reduceMotion ? 0 : '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: reduceMotion ? 0 : '100%' }}
-            transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
-            className="w-4/5 max-w-sm bg-white h-full p-6 overflow-y-auto ml-auto space-y-6"
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-line">
-              <span className="font-serif-headline text-lg font-bold text-graphite">Filters</span>
-              <button onClick={() => setMobileFilterOpen(false)} aria-label="Close filters" className="p-1 cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* City */}
-            <div>
-              <label htmlFor="mobile-filter-region" className="block text-xs font-bold text-graphite uppercase font-tabular mb-1">
-                Region
-              </label>
-              <select
-                id="mobile-filter-region"
-                value={selectedCity}
-                onChange={(e) => setSelectedCity(e.target.value)}
-                className="w-full bg-ivory text-xs font-medium border border-line rounded-sm p-2"
-              >
-                <option value="All">All cities</option>
-                {cityList.map((c) => <option key={c.slug} value={c.name}>{c.name}</option>)}
-              </select>
-            </div>
-
-            {/* Budget */}
-            <label className="block text-xs font-bold text-graphite">Transaction type
-              <select className="block w-full rounded-sm border border-line bg-ivory p-2"
-                value={selectedListingType} onChange={(event) => setSelectedListingType(event.target.value as ListingType | 'All')}>
-                <option value="All">All</option><option value="Buy">Sale</option><option value="Rent">Rent</option><option value="Lease">Lease</option>
-              </select>
-            </label>
-            {(selectedListingType === 'Rent' || selectedListingType === 'Lease') ? <div className="space-y-2">
-              <label className="block text-xs font-semibold">Max rental budget (₹)
-                <input type="number" min="1" value={rentBudget} onChange={(event) => setRentBudget(event.target.value)}
-                  className="block w-full rounded-sm border border-line p-2" />
-              </label>
-              <label className="block text-xs font-semibold">Billing period
-                <select value={period} onChange={(event) => setPeriod(event.target.value as BillingPeriod | '')}
-                  className="block w-full rounded-sm border border-line p-2">
-                  <option value="">Choose period</option><option value="month">Per month</option><option value="year">Per year</option>
-                </select>
-              </label>
-            </div> :
-            <div>
-              <div className="flex justify-between text-xs font-bold mb-1">
-                <span>Max Budget:</span>
-                <span className="text-clay">{maxBudgetCr ? `₹${maxBudgetCr} Cr` : 'Any sale budget'}</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={25}
-                value={maxBudgetCr}
-                onChange={(e) => setMaxBudgetCr(Number(e.target.value))}
-                className="w-full accent-clay"
-              />
-            </div>}
-
-            <button
-              onClick={() => setMobileFilterOpen(false)}
-              className="w-full paint-graphite text-ivory py-2.5 rounded-sm text-xs font-semibold uppercase tracking-wider"
-            >
-              Apply Filters ({filteredListings.length} Results)
-            </button>
-          </motion.div>
-        </div>
-      )}
-      </AnimatePresence>
     </div>
-  );
+
+    {filterSheet && <MarketDialog title="Filter listings" onDismiss={dismissFilters}
+      className="fixed inset-y-0 right-0 left-auto my-0 mr-0 h-dvh max-h-dvh w-full max-w-sm overflow-y-auto rounded-none p-4 sm:p-5">
+      <div className="mb-4 flex items-center justify-between gap-2 border-b border-line pb-2">
+        <h2 className="market-heading">Filters</h2>
+        <button type="button" className="market-icon" aria-label="Close filters" onClick={dismissFilters}><X size={20} aria-hidden="true" /></button>
+      </div>
+      <div className="space-y-4">{filterFields(true)}</div>
+      <div className="sticky bottom-0 mt-4 grid grid-cols-[auto_1fr] gap-2 border-t border-line bg-white py-3">
+        <button type="button" className="market-secondary" onClick={dismissFilters}>Cancel</button>
+        <button type="button" className="market-primary" onClick={() => setFilterSheet(undefined)}>Apply Filters</button>
+      </div>
+    </MarketDialog>}
+  </main>;
 };

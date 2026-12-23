@@ -221,6 +221,191 @@
    "file": "dashboards/AgencyWorkspace.tsx"
   },
   {
+   "key": "availability.accept-current-quote",
+   "default": "Accept the current asking terms",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.agency",
+   "default": "Reported by the agency",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.back-to-search",
+   "default": "Browse available properties",
+   "file": "(site)/listing/[slug]/page.tsx"
+  },
+  {
+   "key": "availability.check-before-travel",
+   "default": "Check availability before travelling",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.closed",
+   "default": "Listing closed",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.confirm",
+   "default": "Still available",
+   "file": "dashboards/AvailabilityWorkspace.tsx"
+  },
+  {
+   "key": "availability.confirm-this-price",
+   "default": "Also reconfirm the asking terms shown above",
+   "file": "dashboards/AvailabilityWorkspace.tsx"
+  },
+  {
+   "key": "availability.deadline",
+   "default": "Listing deadline",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.due",
+   "default": "Availability needs reconfirmation",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.edit-terms",
+   "default": "Update terms",
+   "file": "dashboards/AvailabilityWorkspace.tsx"
+  },
+  {
+   "key": "availability.freshness-period",
+   "default": "Recent confirmation period in elapsed days",
+   "file": "admin/verification/FactReviewForm.tsx"
+  },
+  {
+   "key": "availability.historical",
+   "default": "Earlier lister report",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.listing-closed",
+   "default": "Listing closed",
+   "file": "(site)/listing/[slug]/page.tsx"
+  },
+  {
+   "key": "availability.listing-paused",
+   "default": "Listing temporarily unavailable",
+   "file": "(site)/listing/[slug]/page.tsx"
+  },
+  {
+   "key": "availability.pause",
+   "default": "Temporarily unavailable",
+   "file": "dashboards/AvailabilityWorkspace.tsx"
+  },
+  {
+   "key": "availability.paused",
+   "default": "Temporarily unavailable",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.price-confirmed",
+   "default": "Price reconfirmed for this offer",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.quote-accepted",
+   "default": "Current terms accepted. Your original quote stays in your history.",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.quote-retry",
+   "default": "Refresh and review the current asking terms before accepting.",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.recent",
+   "default": "Recently confirmed by lister",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.report",
+   "default": "Report an availability, price or detail issue",
+   "file": "screens/PropertyDetailScreen.tsx"
+  },
+  {
+   "key": "availability.request-answered",
+   "default": "The lister responded. Review the latest availability and asking terms.",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.request-ended",
+   "default": "This availability request is closed.",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.request-error",
+   "default": "This update request could not be sent. Refresh to check the listing and your enquiry.",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.request-expired",
+   "default": "The request expired without a reply.",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.request-limit",
+   "default": "You have reached today's availability request limit.",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.request-pending",
+   "default": "Availability update requested. Waiting for the lister.",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.restore",
+   "default": "Restore and confirm availability",
+   "file": "dashboards/AvailabilityWorkspace.tsx"
+  },
+  {
+   "key": "availability.save-period",
+   "default": "Save confirmation period",
+   "file": "admin/verification/FactReviewForm.tsx"
+  },
+  {
+   "key": "availability.seller",
+   "default": "Reported by the seller",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.unavailable",
+   "default": "Listing currently unavailable",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.unknown",
+   "default": "Availability not yet confirmed",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "availability.update-conflict",
+   "default": "The update could not be applied. Review the current listing and try again.",
+   "file": "dashboards/AvailabilityWorkspace.tsx"
+  },
+  {
+   "key": "availability.update-saved",
+   "default": "Availability update saved.",
+   "file": "dashboards/AvailabilityWorkspace.tsx"
+  },
+  {
+   "key": "availability.workspace-impact",
+   "default": "Pausing hides the listing and asks affected visitors to reconfirm. Restoring a listing leaves existing appointments as they are.",
+   "file": "dashboards/AvailabilityWorkspace.tsx"
+  },
+  {
+   "key": "availability.workspace-pending",
+   "default": "buyer update requests waiting",
+   "file": "dashboards/AvailabilityWorkspace.tsx"
+  },
+  {
+   "key": "availability.workspace-title",
+   "default": "Listing availability",
+   "file": "dashboards/AvailabilityWorkspace.tsx"
+  },
+  {
    "key": "blog.index.all-tag",
    "default": "All",
    "file": "(site)/blog/page.tsx"
@@ -341,6 +526,11 @@
    "file": "pages/chip"
   },
   {
+   "key": "compare.availability",
+   "default": "Availability and area review",
+   "file": "components/CompareTray.tsx"
+  },
+  {
    "key": "contact.area.p",
    "default": "Serving Ghaziabad, Noida and New Delhi.",
    "file": "pages/StaticPages.tsx"
@@ -404,6 +594,51 @@
    "key": "contact.whatsapp",
    "default": "+91 90000 00000",
    "file": "pages/contact"
+  },
+  {
+   "key": "fact-review.clarify",
+   "default": "Request clarification",
+   "file": "admin/verification/FactReviewForm.tsx"
+  },
+  {
+   "key": "fact-review.evidence",
+   "default": "Supporting document",
+   "file": "admin/verification/FactReviewForm.tsx"
+  },
+  {
+   "key": "fact-review.expiry",
+   "default": "Evidence expiry in India time, if known",
+   "file": "admin/verification/FactReviewForm.tsx"
+  },
+  {
+   "key": "fact-review.instruction",
+   "default": "Use a document that states this measurement in the same unit and basis.",
+   "file": "admin/verification/FactReviewForm.tsx"
+  },
+  {
+   "key": "fact-review.match",
+   "default": "Record area match",
+   "file": "admin/verification/FactReviewForm.tsx"
+  },
+  {
+   "key": "fact-review.open-document",
+   "default": "Open private document",
+   "file": "admin/verification/FactReviewForm.tsx"
+  },
+  {
+   "key": "fact-review.private-reason",
+   "default": "Private reason, required for clarification or withdrawal",
+   "file": "admin/verification/FactReviewForm.tsx"
+  },
+  {
+   "key": "fact-review.title",
+   "default": "Review the reported area",
+   "file": "admin/verification/FactReviewForm.tsx"
+  },
+  {
+   "key": "fact-review.withdraw",
+   "default": "Withdraw prior review",
+   "file": "admin/verification/FactReviewForm.tsx"
   },
   {
    "key": "faq.a1",
@@ -657,7 +892,7 @@
   },
   {
    "key": "header.explore-plots",
-   "default": "Explore Plots",
+   "default": "Find property",
    "file": "components/Header.tsx"
   },
   {
@@ -671,6 +906,16 @@
    "file": "components/Header.tsx"
   },
   {
+   "key": "header.match-requirements",
+   "default": "Match requirements",
+   "file": "components/Header.tsx"
+  },
+  {
+   "key": "header.saved-listings",
+   "default": "Saved listings",
+   "file": "components/Header.tsx"
+  },
+  {
    "key": "header.verified-brokers",
    "default": "Verified Brokers",
    "file": "components/Header.tsx"
@@ -681,93 +926,73 @@
    "file": "components/Header.tsx"
   },
   {
-   "key": "home.are-you-an-industrial-broker-or",
-   "default": "Are you an Industrial Broker or Land Consultant?",
+   "key": "home.agency-list-and-respond",
+   "default": "Publish agency listings, share your broker profile and respond to buyer enquiries.",
    "file": "screens/HomeScreen.tsx"
   },
   {
-   "key": "home.browse-all-cities",
-   "default": "Browse all cities",
+   "key": "home.are-you-an-industrial-broker-or",
+   "default": "Manage listings as an agency",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.cat-commercial",
-   "default": "Commercial and mixed-use land for offices, retail and campuses.",
+   "default": "Browse commercial and mixed-use properties.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.cat-industrial",
-   "default": "Industrial plots with power, road access and full zoning details.",
+   "default": "Check contiguous area, frontage and the narrowest approach.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.cat-residential",
-   "default": "Residential plots and plotted developments in growth corridors.",
+   "default": "Browse residential plots and developments.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.cat-warehousing",
-   "default": "Logistics land near highways and freight corridors.",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.cities-subtitle",
-   "default": "Land listings across Ghaziabad, Noida and New Delhi.",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.cities-title",
-   "default": "Launch Cities",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.cta-body",
-   "default": "PLOTSS brings industrial, commercial and residential land into one verified marketplace — so buyers find exactly what they need, and owners reach buyers who are ready to move.",
+   "default": "Check usable space, loading access and monthly charges.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.cta-explore-btn",
-   "default": "Explore Land",
+   "default": "Explore listings",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.cta-headline",
-   "default": "The right land, found faster.",
+   "default": "List a property",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.cta-list-btn",
-   "default": "List Your Property",
+   "default": "Post a listing",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.deal-closure-support",
-   "default": "Deal Closure Support →",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.every-plot-carrying-our-deep-moss",
-   "default": "Every plot carrying our verified badge has passed legal and physical checks before going live on the marketplace.",
+   "default": "",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.explore-by-land-classification",
-   "default": "Land Classifications",
+   "default": "Explore by property type",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.featured-title",
-   "default": "Featured Land Listings",
+   "default": "Featured properties",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.hero-subtitle",
-   "default": "Buy, lease or sell industrial, commercial and residential land in Ghaziabad, Noida and New Delhi. Describe what you need in plain language and we show matching listings.",
+   "default": "Compare usable space, asking costs and road access before you plan a visit.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.hero-title",
-   "default": "Find Industrial & Commercial Land in Ghaziabad, Noida and New Delhi.",
+   "default": "Warehouses and industrial land",
    "file": "screens/HomeScreen.tsx"
   },
   {
@@ -776,169 +1001,219 @@
    "file": "content.tsx"
   },
   {
-   "key": "home.how-plotss-accelerates-land-acquisition",
-   "default": "How PLOTSS Accelerates Land Acquisition",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
    "key": "home.how-step2-text",
-   "default": "Every new listing is checked for red flags before it is published.",
+   "default": "Check asking terms, availability and any reviewed measurements.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.how-step2-title",
-   "default": "Screened Listings",
+   "default": "Read the listing",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.how-step3-tag",
-   "default": "Direct contact, rate-limited →",
+   "default": "",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.how-step3-text",
-   "default": "Sign in to unlock the owner's number. Speak directly and arrange a visit.",
+   "default": "Sign in to enquire or arrange a visit.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.how-step3-title",
-   "default": "Contact the Owner",
+   "default": "Contact the owner",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.how-step4-text",
-   "default": "Inspect with your lawyer, agree terms and complete the paperwork.",
+   "default": "Inspect the property and review the terms with your own advisers.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.how-step4-title",
-   "default": "Visit & Close",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.how-subtitle",
-   "default": "One place to search, shortlist and reach owners directly. New listings are screened before they go live.",
+   "default": "Visit and review",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.industrial-land-due-diligence-insights",
-   "default": "Market Intelligence",
+   "default": "Market Insights",
    "file": "screens/HomeScreen.tsx"
   },
   {
-   "key": "home.list-your-client-mandates-with-ai",
-   "default": "List your client mandates with AI-generated dossiers, receive direct institutional buyer leads with verified budgets, and showcase your verified RERA credential page.",
+   "key": "home.marketplace-purpose",
+   "default": "Share the asking terms and practical details buyers need before arranging a visit.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.natural-language-parser-active",
-   "default": "Natural-Language Parser Active",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.natural-language-search",
-   "default": "Natural-Language Search",
+   "default": "Describe your search",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.open-broker-dashboard",
-   "default": "Open Broker Dashboard",
+   "default": "Open broker dashboard",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.prime-districts-subtitle",
-   "default": "The corridors buyers search for most, right now.",
+   "default": "Explore the localities in these featured properties.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.prime-districts-title",
-   "default": "Prime Micro-Markets",
+   "default": "Localities in featured listings",
    "file": "screens/HomeScreen.tsx"
   },
   {
-   "key": "home.query-by-required-acreage-power-substation",
-   "default": "Query by required acreage, power substation load, road frontage or target budget — in plain language.",
+   "key": "home.read-listing-evidence",
+   "default": "How to read listing evidence",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "home.reviewed-facts-specific",
+   "default": "A review applies to the fact and evidence shown on the listing. Ask the lister about open questions before you travel.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.testimonial-1-name",
-   "default": "Rohit Sharma",
+   "default": "",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.testimonial-1-quote",
-   "default": "We were looking for a plot near Indirapuram for over a year. PLOTSS showed us the land records and mutation status upfront, so we knew what we were buying before the first visit.",
+   "default": "",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.testimonial-1-role",
-   "default": "Buyer, Ghaziabad",
+   "default": "",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.testimonial-2-name",
-   "default": "Priya Verma",
+   "default": "",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.testimonial-2-quote",
-   "default": "The site survey confirmed the boundary and road frontage exactly as listed. No surprises when our own engineer inspected the plot in Noida.",
+   "default": "",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.testimonial-2-role",
-   "default": "Buyer, Noida",
+   "default": "",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.testimonial-3-name",
-   "default": "Anil Khanna",
+   "default": "",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.testimonial-3-quote",
-   "default": "Listing our family plot in New Delhi was simple — the AI helped write a clear description, and we started getting genuine buyer enquiries within days.",
+   "default": "",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.testimonial-3-role",
-   "default": "Owner, New Delhi",
+   "default": "",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.ticker-note",
-   "default": "New listings are screened before they go live",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.top-destinations-subtitle",
-   "default": "Hover a pin to see live listing counts, or jump straight to a city below.",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.top-destinations-title",
-   "default": "Our launch markets, and where we're headed next",
+   "default": "Read the property details before arranging a visit.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.trusted-by-manufacturing-leaders-3pl-funds",
-   "default": "Trusted by Buyers & Owners in NCR",
-   "file": "screens/HomeScreen.tsx"
-  },
-  {
-   "key": "home.unlock-details",
-   "default": "Unlock Details",
+   "default": "Buyer and owner experiences",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.view-public-broker-profile",
-   "default": "View Public Broker Profile",
+   "default": "View public broker profile",
    "file": "screens/HomeScreen.tsx"
   },
   {
-   "key": "home.what-does-verified-actually-mean-on",
-   "default": "What does \"Verified\" actually mean on PLOTSS?",
-   "file": "screens/HomeScreen.tsx"
+   "key": "land.access",
+   "default": "Road and vehicle access",
+   "file": "components/IndustrialLandFields.tsx"
+  },
+  {
+   "key": "land.apply-preview-values",
+   "default": "Apply these comparison inputs",
+   "file": "components/IndustrialLandDecision.tsx"
+  },
+  {
+   "key": "land.before-visit",
+   "default": "Before you visit",
+   "file": "components/IndustrialLandDecision.tsx"
+  },
+  {
+   "key": "land.charges",
+   "default": "Additional land charges",
+   "file": "components/IndustrialLandFields.tsx"
+  },
+  {
+   "key": "land.confirm-availability",
+   "default": "I checked the plot availability today.",
+   "file": "components/IndustrialLandFields.tsx"
+  },
+  {
+   "key": "land.draft-enquiry",
+   "default": "Questions before visiting",
+   "file": "components/IndustrialLandDecision.tsx"
+  },
+  {
+   "key": "land.post-subtype",
+   "default": "This offer is for an industrial plot",
+   "file": "screens/PostPropertyScreen.tsx"
+  },
+  {
+   "key": "land.private-note",
+   "default": "Public buyers see the plot specifications from the earlier step.",
+   "file": "screens/PostPropertyScreen.tsx"
+  },
+  {
+   "key": "land.public-fields",
+   "default": "Buyers see these lister reports. Leave unknown fields empty and keep survey numbers, deed references and contacts in private records.",
+   "file": "components/IndustrialLandFields.tsx"
+  },
+  {
+   "key": "land.reported",
+   "default": "The lister reported these plot details. Confirm measurements, the full access route and activity-specific evidence before relying on the offer.",
+   "file": "components/IndustrialLandDecision.tsx"
+  },
+  {
+   "key": "land.reported-available-from",
+   "default": "Reported available from",
+   "file": "components/IndustrialLandDecision.tsx"
+  },
+  {
+   "key": "land.services",
+   "default": "Services",
+   "file": "components/IndustrialLandFields.tsx"
+  },
+  {
+   "key": "land.site",
+   "default": "Site and parcel",
+   "file": "components/IndustrialLandFields.tsx"
+  },
+  {
+   "key": "land.specs",
+   "default": "Industrial land specifications",
+   "file": "components/IndustrialLandFields.tsx"
+  },
+  {
+   "key": "land.tenure",
+   "default": "Tenure and activity records",
+   "file": "components/IndustrialLandFields.tsx"
+  },
+  {
+   "key": "land.upfront-separate",
+   "default": "The refundable deposit is separate. A known subtotal covers the explicitly stated buyer charges.",
+   "file": "components/IndustrialLandDecision.tsx"
   },
   {
    "key": "listing.bar.call",
@@ -1006,6 +1281,11 @@
    "file": "dashboards/CloseListingButton.tsx"
   },
   {
+   "key": "listing.document-scope",
+   "default": "Document status applies to the submission.",
+   "file": "screens/PropertyDetailScreen.tsx"
+  },
+  {
    "key": "listing.map.directions",
    "default": "Get directions",
    "file": "components/ListingExtras.tsx"
@@ -1031,6 +1311,296 @@
    "file": "components/ListingExtras.tsx"
   },
   {
+   "key": "match.ask",
+   "default": "Ask about missing details",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.browse",
+   "default": "Browse property search",
+   "file": "(site)/match/page.tsx"
+  },
+  {
+   "key": "match.buyer-dashboard",
+   "default": "Buyer dashboard",
+   "file": "(site)/match/page.tsx"
+  },
+  {
+   "key": "match.changed-comparison",
+   "default": "Some selected properties are no longer eligible.",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.choose-private",
+   "default": "Choose a requirement",
+   "file": "matching/ListingMatch.tsx"
+  },
+  {
+   "key": "match.clear-comparison",
+   "default": "Clear comparison",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.compare",
+   "default": "Compare selected",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.compare-option",
+   "default": "Compare",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.cost-exclusions",
+   "default": "Subtotal excludes unresolved items",
+   "file": "matching/MatchReasons.tsx"
+  },
+  {
+   "key": "match.criterion",
+   "default": "Criterion",
+   "file": "matching/MatchReasons.tsx"
+  },
+  {
+   "key": "match.dashboard-intro",
+   "default": "Save different warehouse or industrial plot requirements and compare the facts.",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "match.dashboard-title",
+   "default": "Property matching",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "match.edit",
+   "default": "Edit requirement",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.empty-group",
+   "default": "There are no listings in this group.",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.empty-required",
+   "default": "Some offers need confirmation for a required criterion.",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.empty-scope",
+   "default": "No offer meets the current required criteria in the chosen scope.",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.hide-map",
+   "default": "Hide map",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.intro",
+   "default": "Choose the location, space and budget. See where the reported facts fit and what to check before travelling.",
+   "file": "(site)/match/page.tsx"
+  },
+  {
+   "key": "match.legacy-basis",
+   "default": "Refining a legacy requirement starts with advertised area and base asking budget. Preview and save to create a named requirement.",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.listing-title",
+   "default": "Check a saved requirement",
+   "file": "matching/ListingMatch.tsx"
+  },
+  {
+   "key": "match.load-private",
+   "default": "Show my requirements",
+   "file": "matching/ListingMatch.tsx"
+  },
+  {
+   "key": "match.loading",
+   "default": "Checking current offers…",
+   "file": "matching/ListingMatch.tsx"
+  },
+  {
+   "key": "match.localities",
+   "default": "Choose specific localities",
+   "file": "matching/MatchBuilder.tsx"
+  },
+  {
+   "key": "match.location-transaction-only",
+   "default": "Eligible options for the selected locations and transaction.",
+   "file": "matching/MatchReasons.tsx"
+  },
+  {
+   "key": "match.locations",
+   "default": "Cities",
+   "file": "matching/MatchBuilder.tsx"
+  },
+  {
+   "key": "match.more-criteria",
+   "default": "More criteria",
+   "file": "matching/MatchBuilder.tsx"
+  },
+  {
+   "key": "match.new",
+   "default": "New requirement",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.next",
+   "default": "Next page",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.no-private",
+   "default": "Save an active requirement to compare it here.",
+   "file": "matching/ListingMatch.tsx"
+  },
+  {
+   "key": "match.pause",
+   "default": "Pause requirement",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.preferences",
+   "default": "Preferences",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.preferred",
+   "default": "Preferred",
+   "file": "matching/MatchReasons.tsx"
+  },
+  {
+   "key": "match.preview",
+   "default": "Preview matching listings",
+   "file": "matching/MatchBuilder.tsx"
+  },
+  {
+   "key": "match.previous",
+   "default": "Previous page",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.property-type",
+   "default": "Property type",
+   "file": "matching/MatchBuilder.tsx"
+  },
+  {
+   "key": "match.reason-met",
+   "default": "Meets",
+   "file": "matching/MatchReasons.tsx"
+  },
+  {
+   "key": "match.reason-missed",
+   "default": "Outside",
+   "file": "matching/MatchReasons.tsx"
+  },
+  {
+   "key": "match.reason-unknown",
+   "default": "Needs confirmation",
+   "file": "matching/MatchReasons.tsx"
+  },
+  {
+   "key": "match.refine-legacy",
+   "default": "Preview a refinement of my requirement",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "match.remove",
+   "default": "Remove requirement",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.requested",
+   "default": "Requested",
+   "file": "matching/MatchReasons.tsx"
+  },
+  {
+   "key": "match.required",
+   "default": "Required",
+   "file": "matching/MatchReasons.tsx"
+  },
+  {
+   "key": "match.requirement-name",
+   "default": "Requirement name",
+   "file": "matching/MatchBuilder.tsx"
+  },
+  {
+   "key": "match.results",
+   "default": "Matching results",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.resume",
+   "default": "Resume requirement",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.save",
+   "default": "Save named requirement",
+   "file": "matching/MatchBuilder.tsx"
+  },
+  {
+   "key": "match.saved",
+   "default": "Saved requirements",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.search-entry",
+   "default": "Property matching",
+   "file": "screens/SearchScreen.tsx"
+  },
+  {
+   "key": "match.selected-comparison",
+   "default": "Selected comparison",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.shortlist",
+   "default": "Save to shortlist",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.shortlisted",
+   "default": "Saved to shortlist",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.show-map",
+   "default": "Show map",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.sort",
+   "default": "Sort within this group",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
+   "key": "match.start",
+   "default": "Open property matching",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "match.title",
+   "default": "Find a property that fits",
+   "file": "(site)/match/page.tsx"
+  },
+  {
+   "key": "match.transaction",
+   "default": "Transaction",
+   "file": "matching/MatchBuilder.tsx"
+  },
+  {
+   "key": "match.unavailable",
+   "default": "Property matching is available with a connected marketplace database.",
+   "file": "(site)/match/page.tsx"
+  },
+  {
+   "key": "match.why",
+   "default": "Why this matches",
+   "file": "matching/MatchingWorkspace.tsx"
+  },
+  {
    "key": "page.cta.browse",
    "default": "Browse listings",
    "file": "pages/StaticPages.tsx"
@@ -1042,22 +1612,22 @@
   },
   {
    "key": "post.eyebrow",
-   "default": "Seller & Broker Portal",
+   "default": "Seller and agency workspace",
    "file": "screens/PostPropertyScreen.tsx"
   },
   {
    "key": "post.subtitle",
-   "default": "Fill in the details, no account needed until the last step. Our team reviews your documents before the listing goes live.",
+   "default": "Add property details, photos and any private review documents. You can preview everything before submission.",
    "file": "screens/PostPropertyScreen.tsx"
   },
   {
    "key": "post.subtitle-nodocs",
-   "default": "Fill in the details, no account needed until the last step. Our team reviews every new listing before it goes live.",
+   "default": "Add the property details and photos, then check the preview before submitting for review.",
    "file": "screens/PostPropertyScreen.tsx"
   },
   {
    "key": "post.title",
-   "default": "Post your land",
+   "default": "Post your property",
    "file": "screens/PostPropertyScreen.tsx"
   },
   {
@@ -1221,6 +1791,11 @@
    "file": "pages/rera"
   },
   {
+   "key": "search.recent-lister-confirmation",
+   "default": "Recently confirmed by lister",
+   "file": "screens/SearchScreen.tsx"
+  },
+  {
    "key": "spec.area",
    "default": "Area",
    "file": "pages/spec"
@@ -1369,6 +1944,36 @@
    "key": "terms.title",
    "default": "Terms of Service",
    "file": "pages/terms"
+  },
+  {
+   "key": "verification.fact-clarification",
+   "default": "The reported area needs clarification.",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "verification.fact-outdated",
+   "default": "The previous area review is no longer current.",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "verification.fact-reported",
+   "default": "Area reported by the lister. Evidence match unavailable.",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "verification.fact-supplied",
+   "default": "Evidence supplied. The area still needs review.",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "verification.matched-evidence",
+   "default": "matched the submitted evidence",
+   "file": "components/PropertyVerification.tsx"
+  },
+  {
+   "key": "visit.awaiting-current-quote",
+   "default": "The buyer needs to review the updated asking terms before confirmation.",
+   "file": "dashboards/VisitControls.tsx"
   },
   {
    "key": "visit.callback",

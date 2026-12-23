@@ -35,7 +35,7 @@ export const Footer: React.FC<FooterProps> = () => {
 
             <div className="flex items-center gap-3 text-xs text-signal font-tabular">
               <span className="w-2 h-2 rounded-full paint-signal" />
-              <span>AI-assisted search • Every listing is checked before it goes live</span>
+              <span>Property search and listing enquiries</span>
             </div>
 
             <Show k="footer.rera-badges">
@@ -90,7 +90,7 @@ export const Footer: React.FC<FooterProps> = () => {
         </div>
 
         {/* Bottom bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone">
+        <div className="flex flex-col items-center justify-between gap-4 pt-6 text-sm text-ivory/80 sm:flex-row">
           <div>
             © {new Date().getFullYear()} PLOTSS. All rights reserved.
           </div>

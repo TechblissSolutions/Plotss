@@ -1,0 +1,63 @@
+/* Industrial Corridor uses the existing marketplace theme and a locally hosted panorama. */
+@font-face {
+  font-family: Manrope;
+  src: url('/corridor/manrope.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --corridor-ink: #102832;
+  --corridor-paper: #fffdf8;
+  --corridor-copy: #f2f5f0;
+  --corridor-warm: #ffd9bf;
+  --corridor-scrim: linear-gradient(90deg, #091b24ed 0%, #091b24c4 30%, #091b246b 59%, transparent 100%);
+  --corridor-mobile-scrim: linear-gradient(90deg, #091b24f0, #091b249d 72%, #091b2461);
+  --corridor-admin-surface: #f5f5f0;
+  --corridor-admin-focus: #bd562e;
+  --corridor-admin-body: "Inter", "Segoe UI", sans-serif;
+}
+
+.corridor-header { background-color: var(--corridor-paper); }
+.corridor-admin { background: var(--corridor-admin-surface); font-family: var(--corridor-admin-body); }
+.corridor-admin-sidebar { background: var(--corridor-ink); }
+.corridor-hero { position: relative; isolation: isolate; background: var(--corridor-ink); color: var(--corridor-copy); }
+.corridor-image, .corridor-image img, .corridor-hero::before { position: absolute; inset: 0; width: 100%; height: 100%; }
+.corridor-image { z-index: -2; }
+.corridor-image img { object-fit: cover; object-position: 57% 56%; }
+.corridor-hero::before { content: ''; z-index: -1; background: var(--corridor-scrim); }
+.corridor-content { display: grid; align-content: end; padding-block: clamp(4.5rem, 12vw, 11rem) 1rem; min-height: clamp(34rem, 46vw, 46rem); }
+.corridor-title { max-width: 12ch; min-width: 0; overflow-wrap: break-word; color: var(--corridor-paper); font-size: clamp(3rem, 7.2vw, 7rem); font-weight: 800; line-height: 1; letter-spacing: -.068em; }
+.corridor-lede { max-width: 48ch; margin-top: 1rem; color: var(--corridor-copy); font-size: clamp(1rem, 1.65vw, 1.28rem); }
+.corridor-link { display: inline-flex; align-items: center; width: fit-content; min-height: 44px; font-size: .91rem; font-weight: 750; color: var(--corridor-warm); text-decoration: underline; text-underline-offset: .24em; cursor: pointer; }
+.corridor-link:focus-visible { outline-color: var(--corridor-warm); }
+.corridor-search { width: min(100%, 56rem); margin-top: .55rem; padding: .9rem; display: grid; gap: .7rem; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; background: var(--corridor-paper); border-radius: .5rem; }
+.corridor-location { min-width: 0; }
+.corridor-text-search { max-width: 33rem; }
+.corridor-text-search form { padding: .65rem; border-radius: .4rem; background: var(--corridor-paper); }
+.corridor-caption { justify-self: end; color: var(--corridor-copy); font-size: .75rem; }
+.corridor-card { transition: box-shadow 160ms, border-color 160ms; }
+.corridor-card:hover { border-color: var(--c-stone); box-shadow: var(--shadow-card); }
+.inspection-canvas canvas { display: block; width: 100%; height: 100%; }
+.inspection-frame:fullscreen { width: 100%; height: 100%; }
+.inspection-frame { scroll-margin-top: 5rem; }
+.inspection-touch-toggle { display: none; }
+@media (pointer: coarse) { .inspection-touch-toggle.market-secondary { display: inline-flex; } }
+@media (max-width: 1023px) { #property-detail-page:has(#enquiry-schedule-form form:focus-within) .listing-action-bar { display: none; } }
+.corridor-compare :is(th, td):first-child { position: sticky; left: 0; z-index: 1; }
+.corridor-compare thead th:first-child { z-index: 2; }
+.inspection-canvas .measurement-labels { position: absolute; inset: 0; pointer-events: none; }
+.inspection-canvas .measurement-labels span { position: absolute; transform: translate(-50%, -114%); padding: .18rem .35rem; border-radius: .2rem; background: var(--corridor-paper); color: var(--corridor-ink); white-space: nowrap; font-size: clamp(.63rem, 1.1vw, .8rem); font-weight: 750; }
+.inspection-canvas .realistic-labels span { left: 0; top: 0; }
+
+@media (max-width: 760px) {
+  .corridor-image img { object-position: 57% center; }
+  .corridor-hero::before { background: var(--corridor-mobile-scrim); }
+  .corridor-content { min-height: auto; padding-block: clamp(2rem, 7vw, 3.5rem) .7rem; }
+  .corridor-title { max-width: 10ch; font-size: clamp(2.65rem, 11.2vw, 4.15rem); }
+  .corridor-lede { margin-top: .65rem; }
+  .corridor-search { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .3rem; padding: .7rem; }
+  .corridor-location, .corridor-submit { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) { .corridor-card { transition: none; } }

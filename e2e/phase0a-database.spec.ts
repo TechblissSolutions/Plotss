@@ -47,8 +47,8 @@ test('seller submission, admin approval and buyer enquiry survive a fresh page l
     await submit.locator('select:visible').filter({ has: submit.locator('option', { hasText: 'Select city' }) }).selectOption({ index: 1 });
     await submit.getByPlaceholder('e.g. Chakan Phase II').filter({ visible: true }).fill(location);
     await next.click();
-    const photos = submit.getByRole('heading', { name: /: Photos$/ });
-    const documents = submit.getByRole('heading', { name: /: Documents$/ });
+    const photos = submit.getByRole('heading', { name: /\bPhotos$/ });
+    const documents = submit.getByRole('heading', { name: /\bDocuments$/ });
     await expect(photos.or(documents)).toBeVisible();
     if (await documents.isVisible()) await next.click();
     await expect(photos).toBeVisible();

@@ -89,7 +89,7 @@ export async function screenAndStore(propertyId: string): Promise<ScreenResult |
     .from("properties")
     .select("id,title,description,ai_description,price,area_value,area_unit,city_id,category_id,hero_image,lat,details,listing_contacts(phone)")
     .eq("id", propertyId).maybeSingle();
-  if (!p) return null;
+  if (!p || p.details?.land_spec) return null;
   const areaAcres = p.area_unit === "acre" ? Number(p.area_value) : p.area_unit === "sqft" ? Number(p.area_value) / 43560 : Number(p.area_value) / 4046.86;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const contact: any = Array.isArray(p.listing_contacts) ? p.listing_contacts[0] : p.listing_contacts;

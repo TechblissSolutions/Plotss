@@ -1,4 +1,5 @@
 import type { AskingTerms } from "@/lib/marketplace";
+import type { ListingVerification } from "@/lib/verification";
 
 export type ListingCategory = 'Industrial' | 'Commercial' | 'Residential' | 'Warehousing';
 export type ListingType = 'Buy' | 'Lease' | 'Rent';
@@ -35,6 +36,9 @@ export interface Listing {
   askingTerms?: AskingTerms;
   area: number; // numeric value
   areaUnit: 'Acres' | 'Sq.Ft' | 'Guntas';
+  industrialPlot?: boolean;
+  verification?: ListingVerification;
+  areaNeedsConversion?: boolean;
   areaDisplay: string; // e.g. "3.00 Acres (1,30,680 sq.ft)"
   city: string;
   cityId?: string;

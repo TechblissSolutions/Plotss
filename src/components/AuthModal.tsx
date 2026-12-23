@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useRouter } from "next/navigation";
 import { currentAccountDestination, selfAddCapabilityAction } from "@/app/(app)/self-actions";
@@ -9,9 +9,13 @@ import { useData } from "@/ui/data/DataProvider";
 import { track } from "@/ui/tracking/tracker";
 import { SignIn, SignUp } from "@clerk/nextjs";
 import { useClerkBrowserSession } from "./PlotssAuthProvider";
+import { MarketDialog } from "@/ui/components/MarketDialog";
 
 const OPEN_EVENT = "plotss:auth";
 export const openAuth = () => window.dispatchEvent(new Event(OPEN_EVENT));
+export const openEnquiryAuth = (holdDraft: () => Promise<boolean>) =>
+  window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: holdDraft }));
+const continueWithoutDraft = () => window.confirm('This sign-in leaves the page and clears this draft. Continue to sign in?');
 
 export function LoginTrigger({ children, className }: { children: React.ReactNode; className?: string }) {
   return <button type="button" onClick={openAuth} className={className}>{children}</button>;
@@ -19,7 +23,7 @@ export function LoginTrigger({ children, className }: { children: React.ReactNod
 
 type Step = "choose" | "role";
 const ROLES = [
-  { id: "buyer", title: "Buyer", text: "Find and compare verified land" },
+  { id: "buyer", title: "Buyer", text: "Find and compare properties" },
   { id: "seller", title: "Seller", text: "List your own land" },
   { id: "broker", title: "Broker", text: "Manage many listings & leads" },
 ] as const;
@@ -34,7 +38,10 @@ function ClerkAuthEntry({ inline }: { inline?: "login" | "register" }) {
   const router = useRouter();
   useEffect(() => {
     if (inline) return;
-    const open = () => router.push("/login");
+    const open = (event?: Event) => {
+      if (event instanceof CustomEvent && event.detail && !continueWithoutDraft()) return;
+      router.push("/login");
+    };
     window.addEventListener(OPEN_EVENT, open);
     if (new URLSearchParams(location.search).get("login") === "1") open();
     return () => window.removeEventListener(OPEN_EVENT, open);
@@ -49,6 +56,7 @@ function ClerkAuthEntry({ inline }: { inline?: "login" | "register" }) {
 }
 
 function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
+  const formId = useId();
   const router = useRouter();
   const { features } = useData();
   const [open, setOpen] = useState(Boolean(inline));
@@ -64,18 +72,15 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
+  const enquiry = useRef<(() => Promise<boolean>) | null>(null);
+  const returningToDraft = useRef(false);
   const live = isSupabaseBrowserConfigured;
   const hydrated = useHydrated();
 
-  // Focus management refs — used only in popup (non-inline) mode.
-  const previousFocusRef = useRef<HTMLElement | null>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     if (inline) return; // the full-page version has no pop-up behaviour; the global pop-up handles Google returns
-    const on = () => {
-      // Capture the element that triggered the modal so we can return focus when it closes.
-      previousFocusRef.current = document.activeElement as HTMLElement;
+    const on = (event?: Event) => {
+      enquiry.current = event instanceof CustomEvent && typeof event.detail === 'function' ? event.detail : null;
       setOpen(true); setStep("choose"); setErr(""); track('auth_open');
     };
     window.addEventListener(OPEN_EVENT, on);
@@ -84,45 +89,49 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
     return () => window.removeEventListener(OPEN_EVENT, on);
   }, [inline]);
 
-  // Focus management: move focus into dialog on open, restore on close.
-  useEffect(() => {
-    if (open && !inline && dialogRef.current) {
-      const el = dialogRef.current.querySelector<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      );
-      el?.focus();
-    } else if (!open && previousFocusRef.current) {
-      previousFocusRef.current.focus();
-      previousFocusRef.current = null;
-    }
-  }, [open, inline]);
-
   if (!open) return null;
 
+  const dismiss = () => {
+    if (returningToDraft.current) return;
+    enquiry.current = null; setOpen(false);
+  };
   const done = async (demoDashboard?: string) => {
     track('auth_success', undefined, { method: live ? 'live' : 'demo' });
-    if (!inline) setOpen(false);
     if (demoDashboard) {
+      if (!inline) dismiss();
       window.location.assign(demoDashboard);
       return;
     }
     if (live) {
       const destination = await currentAccountDestination();
+      if (enquiry.current) {
+        const saved = destination !== '/admin' && await enquiry.current().catch(() => false);
+        if (!saved && !continueWithoutDraft()) { dismiss(); return; }
+        if (saved && destination !== '/onboarding' && !inline) {
+          // The authenticated layout remounts the marketplace. Keep the form covered until that document can recover the draft.
+          returningToDraft.current = true;
+          window.location.reload();
+          return;
+        }
+      }
       if (inline || destination === "/admin" || destination === "/onboarding") {
+        if (!inline) dismiss();
         window.location.assign(destination);
         return;
       }
     }
+    if (!inline) dismiss();
     router.refresh();
   };
 
   async function guard(fn: () => Promise<void>) {
     setBusy(true); setErr(""); setNotice("");
     try { await fn(); } catch (e) { setErr(e instanceof Error ? e.message : "Something went wrong"); }
-    setBusy(false);
+    if (!returningToDraft.current) setBusy(false);
   }
 
   const google = () => guard(async () => {
+    if (enquiry.current && !continueWithoutDraft()) return;
     const { error } = await supabaseBrowser().auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${location.origin}/auth/callback?next=/onboarding` },
@@ -152,6 +161,7 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
     if (!email) throw new Error("Enter your email");
     if (password.length < 6) throw new Error("Password must be at least 6 characters");
     if (password !== confirmPassword) throw new Error("Passwords do not match");
+    if (enquiry.current && !continueWithoutDraft()) return;
     const sb = supabaseBrowser();
     const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: fullName.trim(), phone: `+91${digits}` }, emailRedirectTo: `${location.origin}/auth/callback?next=/onboarding` } });
     if (error) throw error;
@@ -182,52 +192,30 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
 
   const headline = step === "role" ? "How will you use PLOTSS?" : inline ? (mode === "login" ? "Welcome back" : "Create your free account") : "Sign in or create account";
   const POINTS = [
-    ["Verified owner contacts", "Names and numbers unlock the moment you sign in."],
-    ["New matches", "See listings that fit your saved requirement."],
-    ["Site visits", "Request a time and track the confirmation."],
+    ["Saved requirements", "Return to the places, space and budget you entered."],
+    ["Listing questions", "Ask the lister about missing facts before sharing contact details."],
+    ["Visits", "Request a time and track the response."],
   ];
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape" && !inline) setOpen(false);
-  };
-
-  const shell = inline ? "" : "fixed inset-0 z-50 grid place-items-center bg-graphite/70 p-3";
-  return (
-    <div
-      className={shell}
-      {...(inline ? {} : {
-        role: "dialog",
-        "aria-modal": true,
-        "aria-labelledby": "auth-dialog-title",
-        onClick: () => setOpen(false),
-      })}
-    >
+  const panel = (
       <div
-        ref={dialogRef}
-        className={`grid w-full max-w-4xl overflow-hidden rounded-lg md:grid-cols-[1.05fr_1fr] ${inline ? "mx-auto border border-line bg-white shadow-sm" : "bg-ivory"}`}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={handleKeyDown}
+        className={`grid w-full max-w-4xl rounded-md bg-white md:grid-cols-[0.85fr_1.15fr] ${inline ? "mx-auto overflow-hidden border border-line" : ""}`}
       >
-        <aside className="paint-graphite hidden flex-col justify-between p-8 text-ivory md:flex">
+        <aside className="hidden flex-col border-r border-line bg-ivory p-7 text-graphite md:flex">
           <div>
-            <div className="font-display text-2xl">PLOTSS</div>
-            <h3 className="mt-10 text-3xl leading-tight" style={{ color: "var(--c-ivory)" }}>
-              Land for Ghaziabad, Noida &amp; New Delhi. <span className="text-signal">Free to join.</span>
-            </h3>
-            <ul className="mt-8 space-y-3">
+            <p className="font-display text-2xl font-extrabold">Your property workspace</p>
+            <ul className="mt-4 divide-y divide-line border-y border-line">
               {POINTS.map(([t, d]) => (
-                <li key={t} className="rounded-md border border-ivory/15 bg-ivory/5 p-3">
+                <li key={t} className="py-3">
                   <div className="text-sm font-semibold">{t}</div>
-                  <div className="text-xs opacity-70">{d}</div>
+                  <div className="text-sm text-stone">{d}</div>
                 </li>
               ))}
             </ul>
           </div>
-          <p className="text-xs opacity-50">Sign in with Google, or your email and password.</p>
         </aside>
 
         <section className="relative p-6 sm:p-8">
-          {!inline && <button aria-label="Close" onClick={() => setOpen(false)} className="absolute right-4 top-4 text-stone">✕</button>}
+          {!inline && <button aria-label="Close" onClick={dismiss} className="market-icon absolute right-2 top-2">✕</button>}
           {inline
             ? <h1 id="auth-dialog-title" className="pr-6 text-2xl">{headline}</h1>
             : <h4 id="auth-dialog-title" className="pr-6 text-2xl">{headline}</h4>}
@@ -279,21 +267,21 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
                   {mode === "register" && (
                     <>
                       <div>
-                        <label className="block text-xs font-semibold uppercase tracking-wide text-stone">Full name</label>
-                        <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your full name" className="hairline mt-1 w-full rounded-md bg-white px-3 py-2.5" />
+                        <label className="market-label" htmlFor={`${formId}-name`}>Full name</label>
+                        <input id={`${formId}-name`} autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your full name" className="market-field" />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold uppercase tracking-wide text-stone">Mobile number</label>
+                        <label className="market-label" htmlFor={`${formId}-phone`}>Mobile number</label>
                         <div className="mt-1 flex gap-2">
                           <span className="hairline rounded-md bg-white px-3 py-2.5 num">+91</span>
-                          <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="numeric" placeholder="10-digit number" className="hairline w-full rounded-md bg-white px-3 py-2.5 num" />
+                          <input id={`${formId}-phone`} autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="numeric" placeholder="10-digit number" className="market-field mt-0" />
                         </div>
                       </div>
                     </>
                   )}
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wide text-stone">Email address</label>
-                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@email.com" className="hairline mt-1 w-full rounded-md bg-white px-3 py-2.5" />
+                    <label className="market-label" htmlFor={`${formId}-email`}>Email address</label>
+                    <input id={`${formId}-email`} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@email.com" className="market-field" />
                   </div>
                   {mode === "login" && forgotMode ? (
                     <>
@@ -309,17 +297,17 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
                     <>
                       <div>
                         <div className="flex items-center justify-between">
-                          <label className="block text-xs font-semibold uppercase tracking-wide text-stone">Password</label>
+                          <label className="market-label" htmlFor={`${formId}-password`}>Password</label>
                           {mode === "login" && (
                             <button type="button" disabled={busy} onClick={() => { setForgotMode(true); setErr(""); setNotice(""); }} className="text-xs font-semibold text-clay underline">Forgot password?</button>
                           )}
                         </div>
-                        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === "register" ? "Minimum 6 characters" : "Your password"} className="hairline mt-1 w-full rounded-md bg-white px-3 py-2.5" />
+                        <input id={`${formId}-password`} type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === "register" ? "Minimum 6 characters" : "Your password"} className="market-field" />
                       </div>
                       {mode === "register" && (
                         <div>
-                          <label className="block text-xs font-semibold uppercase tracking-wide text-stone">Confirm password</label>
-                          <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter your password" className="hairline mt-1 w-full rounded-md bg-white px-3 py-2.5" />
+                          <label className="market-label" htmlFor={`${formId}-confirm`}>Confirm password</label>
+                          <input id={`${formId}-confirm`} type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter your password" className="market-field" />
                         </div>
                       )}
                       <button disabled={busy} onClick={mode === "login" ? emailLogin : emailRegister} className="paint-graphite w-full rounded-md px-4 py-2.5 font-medium text-ivory">
@@ -362,6 +350,8 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
           {err && <p className="mt-4 text-sm text-clay" role="alert">{err}</p>}
         </section>
       </div>
-    </div>
   );
+  if (inline) return panel;
+  return <MarketDialog title={headline} onDismiss={dismiss}
+    className="fixed inset-0 m-auto max-h-[94dvh] w-[calc(100%-1rem)] max-w-4xl overflow-y-auto">{panel}</MarketDialog>;
 }

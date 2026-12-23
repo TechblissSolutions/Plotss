@@ -22,8 +22,7 @@
 
 ## Authorization (the rule that has been violated before — see [25 Architecture](25-agent-architecture.md))
 
-- Every mutation that touches a `properties` row and uses `createServiceClient()` must check: `row.owner_id === session.id || (session.brokerId && row.broker_id === session.brokerId) || session.role === "admin"`. Don't ship a check that only covers `owner_id`.
-- Prefer matching what the RLS policy for that table already allows (`supabase/migrations/0004_multi_client.sql` has the canonical policies) rather than inventing a new authorization shape.
+- Every service-role mutation of an existing `properties` row must use `canManageListing` or verify admin access. Use the final RLS policies in `0017_phase_0a_data_contract.sql` as the contract. Agency access requires current membership. Independent inventory stays with its owner.
 - `requireAdmin()` (`src/lib/auth.ts`) has a **documented, intentional** bypass when Supabase isn't configured and `NODE_ENV !== "production"` — this is for local dev convenience and cannot fire in production. Don't "fix" it without understanding why it's there; don't rely on it for anything that matters either.
 
 ## Feature flags
@@ -44,7 +43,7 @@
 ## Testing
 
 - Unit tests (Vitest, `tests/*.test.tsx`) for pure logic: formatting, masking, markdown rendering safety (XSS), rate limiting, SEO helpers. Run with `npm test`.
-- E2E tests (Playwright, `e2e/*.spec.ts`): two tiers, demo (default, no secrets, `npm run test:e2e`) and live (`E2E_RUN_LIVE=true E2E_CONFIRM_NOT_PRODUCTION=true`, needs a real — ideally non-production — Supabase project). See `e2e/README.md` before adding a new live-tier test: it must seed its own disposable data (prefixed `e2e-plotss-test`) and tear it down in `global-teardown.ts`.
+- E2E tests (Playwright, `e2e/*.spec.ts`) run in demo mode (`npm run test:e2e`) or against disposable Supabase (`npm run supabase:local -- browser`). See `e2e/README.md` before adding a database test. Use synthetic `e2e-plotss-test` fixtures and clean them up in `global-teardown.ts` or the test that created them.
 - A change to authorization logic is not done until there's a Playwright test proving the boundary in both directions (can reach what it should, cannot reach what it shouldn't) — see `e2e/broker-dashboard.spec.ts` as the template.
 
 ## File organization

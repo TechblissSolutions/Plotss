@@ -7,7 +7,13 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
 ];
-const localBuildPhase = process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0e' ? 'phase0e'
+const localBuildPhase = process.env.PLOTSS_LOCAL_DB_PHASE === 'phase3' ? 'phase3'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase2' ? 'phase2'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase1c' ? 'phase1c'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase1b' ? 'phase1b'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase1b-baseline' ? 'phase1b-baseline'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase1a' ? 'phase1a'
+  : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0e' ? 'phase0e'
   : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0d' ? 'phase0d'
   : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0c' ? 'phase0c'
   : process.env.PLOTSS_LOCAL_DB_PHASE === 'phase0b2' ? 'phase0b2' : 'phase0a';

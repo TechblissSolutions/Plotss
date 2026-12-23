@@ -4,7 +4,7 @@ import { agencyPhase, appPort, assertSafeToRunLive } from './e2e/support/live-db
 const origin = `http://localhost:${appPort}`;
 const bundler = process.env.PLOTSS_CLERK_LOCAL_TURBOPACK === '1' ? '--turbopack' : '--webpack';
 if (process.env.PLOTSS_AUTH_PROVIDER !== 'clerk' || process.env.PLOTSS_LOCAL_CLERK_ORIGIN !== origin ||
-    !['phase0b2', 'phase0c', 'phase0d', 'phase0e'].includes(process.env.PLOTSS_LOCAL_DB_PHASE ?? '') || process.env.E2E_RUN_LIVE !== 'true') {
+    !['phase0b2', 'phase0c', 'phase0d', 'phase0e', 'phase1a', 'phase1b', 'phase1c', 'phase2', 'phase3'].includes(process.env.PLOTSS_LOCAL_DB_PHASE ?? '') || process.env.E2E_RUN_LIVE !== 'true') {
   throw new Error('Start the real Clerk suite through supabase:local -- clerk-browser.');
 }
 assertSafeToRunLive();

@@ -1,5 +1,45 @@
 # 25. Agent Architecture Context
 
+## Phase 5C enquiry continuation
+
+The guest listing draft stays in the open page until password authentication succeeds. The server can keep the exact note, question choices and visit window for the verified Supabase session in bounded process memory for ten minutes. The tab stores an opaque one-use handle and public listing slug. Returning buyers reload the same listing with the sign-in form covering the old document until the new session mounts. First-time buyers can return through the search page after onboarding. Return and discard operations require the original buyer and session, and draft retrieval rechecks the approved listing. Terms and recipient come from the current listing flow. Contact consent starts unchecked. Redirect-based authentication explains that the draft will need to be re-entered. A server restart or different process can expire the draft.
+
+## Phase 4 listing drafts
+
+The validated seller preview can save an offer through the existing authenticated upload and atomic listing writer. An unsubmitted seller draft stays out of marketplace discovery and the review queue. The database rejects a status change that leaves the seller draft marker on a public revision. Submitting through the authorized listing writer clears that marker as the offer moves to pending. The existing file references, actor checks and attempt recovery still apply. A Phase 4 disposable source snapshot adds migration 0047 and keeps the Phase 3 issuer allowlist unchanged.
+
+## Phase 3 public discovery boundary
+
+The homepage passes at most three approved preview listings to its page provider. Existing marketplace eligibility defines those rows. Exact inventory counts are read separately through bounded GET requests using city and category reference IDs. A failed count omits that number. A failed preview read shows a temporary-unavailability message. The regional count section is bounded to eight cities, and the search form receives the configured active location reference list. Home does not request another catalogue on the client. Search retains its independent 24-row pages, full-scope totals and approximate map query.
+
+The editorial preview is a home-only read. An editorial failure omits that preview and leaves the marketplace shell, inventory and search available. The editorial routes still report their own read failures.
+
+The public, matching and account layouts use the existing theme and provider boundaries. The separate Phase 3 verification project reuses the fixed local issuer port only while Phase 2 is stopped. Its workdir, Docker project, container IDs and app configuration are separately guarded. The Phase 3 database runs the same 47 migrations.
+
+## Phase 2 property matching boundary
+
+The matching workspace keeps named requirements in an account-scoped table with revision checks. The existing generic requirement row retains its original advertised area and base asking budget. A buyer previews any translated requirement before saving it as a separate named entry.
+
+PostgreSQL evaluates the eligible catalogue before dividing it into groups and 24-item pages. Results, selected-property comparisons and viewport counts use the same reason contract and observation time per request. A guest preview sends an unsaved requirement in a server action. Saved requests, results and comparison criteria use session-scoped reads and stay out of share URLs and the home catalogue. Missing facts can populate the existing editable enquiry draft, with current terms and explicit consent checked by the existing enquiry writer.
+
+## Phase 1C availability and evidence boundary
+
+Warehouse rental and lease offers and explicitly opted-in industrial plots have independent availability, evidence and visit records. A seller or agency statement stores the current offer revision, source and time. PostgreSQL determines freshness using elapsed 24-hour days and an admin-managed default of seven days. Search and map apply this predicate before pagination. These public reads re-evaluate on each request.
+
+Buyers request an update through their existing enquiry, consent and assignment. Availability, lead reassignment, quote acceptance, evidence decisions and appointment mutations use the established transaction lock for their competing writes. An explicit visit update is required after a pause. The original asking terms remain in enquiry history.
+
+An area decision identifies the original value and unit, exact private Storage object version, reviewer and time. Replacing or detaching the evidence or editing the area invalidates the public match while preserving the decision record. Session-scoped RPCs authorize attachment changes and each new review download. Public list and map projections exclude documents, actors, reviewer notes and exact coordinates. The home catalogue carries its existing public card data.
+
+## Phase 1B industrial parcel boundary
+
+The industrial category supports an explicitly declared plot subtype. The guarded land writer computes the canonical base ask from the original offered area and rate and uses the existing atomic seller and agency writer. Public cards contain the subtype marker, advertised area, base asking terms and approximate coordinates. Bounded detail and comparison reads project the current quote and document statuses. Enquiries retain only the relevant public land quote fields. The explicit availability actor and private document references stay in authorized workflows.
+
+## Phase 1A warehouse boundary
+
+Warehousing rent and lease specifications use the existing moderated listing writer and retain the lister's measurement units. Detailed facts and reported availability are projected for selected public listings, with the base asking terms from the same revision. Buyer enquiries retain the asking terms observed at submission. The availability actor and exact warehouse pin stay in authorized workflows.
+
+Search matches the eligible catalogue in PostgreSQL before returning a page of 24 public cards. The map uses the same filters and queries bounded viewport groups independently of the current page. A minimum usable-area filter excludes listings where that measurement is unknown. Existing saved requirements continue to mean advertised area and base asking budget.
+
 ## Phase 0D marketplace boundary
 
 The marketplace availability predicate drives public listings, contact reveal, enquiry submission and visit confirmation. Public inventory is read for each server request. Site reference data has its own cache. Ordinary buyer and recipient operations use session-scoped RPCs. Postgres serializes visit updates, inventory closure and agency reassignment under the existing agency transaction lock. Buyer-visible visit events and in-app notices commit with the state change. Asking terms are captured from the authoritative listing row. Listing create and edit commit inventory, contact and private document references in one transaction after the application verifies the session.
@@ -29,7 +69,7 @@ Supabase Auth continues to issue sessions. `profiles.id` is the stable internal 
 | Unit tests | Vitest | `tests/*.test.tsx`, pure-function and rendering-safety checks |
 | E2E tests | Playwright | `e2e/*.spec.ts` — two tiers, demo (no secrets) and live (real Supabase), see `e2e/README.md` |
 
-No Prisma, no Clerk, no Liveblocks, no Trigger.dev — those belong to a different reference project; do not introduce them here without an explicit decision recorded in [29 Progress tracker](29-agent-progress-tracker.md).
+Supabase Auth is the default provider. The approved local Clerk integration uses the same Plotss account and role checks when explicitly enabled.
 
 ## System boundaries
 
@@ -44,7 +84,7 @@ No Prisma, no Clerk, no Liveblocks, no Trigger.dev — those belong to a differe
 ## Storage model
 
 - All metadata (listings, users, clients, enquiries, content, SEO, analytics) lives in Postgres via Supabase.
-- Listing photos → Supabase Storage bucket `listing-photos` (public read). Verification documents → `listing-docs` (private, signed URLs only, admin-only).
+- Public listing photos use `listing-photos`. Private listing evidence uses `listing-docs`. Listing access is enforced through Storage policies, and the admin evidence review route checks current authorization before signing a review download.
 - `complaint-evidence` is private. A signed-in reporter can attach one supported file through the server, which binds the staged upload to the specific report. The reviewer route authorizes the current session against database metadata and Storage on every download. The route streams an attachment with private, no-store headers. Anonymous reports can still submit text.
 - No blob storage, no separate artifact layer — this is a simpler storage model than a canvas/spec-generation product; don't add one speculatively.
 
@@ -54,7 +94,7 @@ No Prisma, no Clerk, no Liveblocks, no Trigger.dev — those belong to a differe
 - A client can have **multiple staff logins**: `profiles.broker_id` points a `role = 'broker'` user at their business.
 - A listing belongs to a client via `properties.broker_id` (nullable — null means an individual FSBO seller, attributed only via `owner_id`).
 - **RLS is the real boundary** (`supabase/migrations/0004_multi_client.sql`): `is_broker_staff_for(broker_id)` lets a business's staff manage only that business's properties/images/docs/enquiries. A suspended client's listings are hidden from `properties_public_read` automatically.
-- Super admin (`role = 'admin'`) bypasses every RLS policy globally — this is intentional and existing, not something to narrow.
+- The super admin role has platform moderation access under the existing policies. Phase 1C fact review and its download route also check direct ownership and agency conflicts.
 
 ### Authorization rule (non-negotiable)
 

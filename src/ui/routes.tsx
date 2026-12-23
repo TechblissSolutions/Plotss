@@ -1,6 +1,9 @@
 'use client';
 import React from 'react';
 import { revealContactAction, submitEnquiryAction, trackViewAction } from '@/app/(site)/actions';
+import { readListingObservation } from '@/app/(site)/match/actions';
+import { useRefreshAt } from '@/lib/use-refresh-at';
+import { useRouter } from 'next/navigation';
 import { generateDescriptionAction, parseQueryAction } from '@/app/(site)/ai-actions';
 import { abandonListingUpload, submitListingAction } from '@/app/(site)/post-listing/actions';
 import { isSupabaseBrowserConfigured, supabaseBrowser, supabaseBrowserForToken } from '@/lib/supabase/client';
@@ -8,6 +11,9 @@ import { useClerkBrowserSession } from '@/components/PlotssAuthProvider';
 import { useData } from './data/DataProvider';
 import { track } from './tracking/tracker';
 import type { Listing } from './types';
+import type { WarehouseDetails } from '@/lib/warehouse';
+import type { LandDetail } from '@/lib/industrial-land';
+import type { SearchPageResult } from '@/lib/search-query';
 import { useApp } from './AppProvider';
 import { HomeScreen } from './screens/HomeScreen';
 import { SearchScreen } from './screens/SearchScreen';
@@ -22,7 +28,7 @@ export function HomeRoute() {
     <HomeScreen
       onNavigate={a.navigate}
       onSearchQuerySubmit={(q) => a.push(`/search?q=${encodeURIComponent(q)}`)}
-      onSelectListing={(slug) => a.navigate('property_detail', slug)}
+      onSearchFilters={(params) => a.push(`/search?${params}`)}
       savedIds={a.savedIds}
       onToggleSave={a.toggleSave}
       onAddToCompare={a.toggleCompare}
@@ -31,13 +37,14 @@ export function HomeRoute() {
   );
 }
 
-export function SearchRoute({ q, filters }: { q?: string; filters?: Record<string, string> }) {
+export function SearchRoute({ q, filters, result }: { q?: string; filters?: Record<string, string>; result?: SearchPageResult | null }) {
   const a = useApp();
   return (
     <SearchScreen
       initialQuery={q ?? ''}
       onParseQuery={parseQueryAction}
       initialFilters={filters}
+      initialResult={result}
       onSelectListing={(slug) => a.navigate('property_detail', slug)}
       onNavigate={a.navigate}
       onUnlockContact={(l) => (a.isLoggedIn ? a.navigate('property_detail', l.slug) : a.openAuth())}
@@ -49,13 +56,30 @@ export function SearchRoute({ q, filters }: { q?: string; filters?: Record<strin
   );
 }
 
-export function DetailRoute({ slug, listing: fresh }: { slug: string; listing?: Listing }) {
+export function DetailRoute({ slug, listing: fresh, warehouse, land, buyerRequest, ask }: {
+  slug: string; listing?: Listing; warehouse?: WarehouseDetails; land?: LandDetail;
+  buyerRequest?: import('@/lib/verification').AvailabilityRequest | null;
+  ask?: import('@/lib/enquiry-questions').QuestionId | 'details';
+}) {
   const a = useApp();
   const { listings } = useData();
+  const router = useRouter();
   const [contact, setContact] = React.useState<{ name: string; phone: string } | null>(null);
   const [unlocking, setUnlocking] = React.useState(false);
   const [error, setError] = React.useState('');
-  const listing = fresh ?? listings.find((l) => l.slug === slug);
+  const [observation, setObservation] = React.useState<import('@/lib/verification').ListingVerification>();
+  const original = fresh ?? listings.find((l) => l.slug === slug);
+  const listing = React.useMemo(() => original && observation?.id === original.id ? { ...original, verification: observation } : original,
+    [original, observation]);
+  const activeId = original?.id;
+  const refreshAvailability = React.useCallback(() => {
+    if (!activeId) return;
+    void readListingObservation(activeId).then((current) => {
+      if (current) setObservation(current);
+      else router.refresh();
+    }).catch(() => { router.refresh(); });
+  }, [activeId, router]);
+  useRefreshAt(listing?.verification?.checkAt, refreshAvailability, Boolean(listing?.verification?.checkAt !== undefined));
 
   // Count one view per browser session per listing.
   React.useEffect(() => {
@@ -90,6 +114,12 @@ export function DetailRoute({ slug, listing: fresh }: { slug: string; listing?: 
       <PropertyDetailScreen
         slug={slug}
         listingData={listing}
+        warehouse={warehouse}
+        land={land}
+        buyerRequest={buyerRequest}
+        ask={ask}
+        accountId={a.session?.id}
+        canMatch={Boolean(a.session?.canBuy)}
         onNavigate={a.navigate}
         onOpenAuth={a.openAuth}
         isContactUnlocked={Boolean(contact)}
@@ -156,6 +186,7 @@ export function PostRoute() {
       onRequireAuth={a.openAuth}
       defaultPhone={a.session?.phone?.replace(/^\+91/, '') ?? ''}
       canChooseAgency={Boolean(a.session?.agencyPermissions && a.session.canSell && a.session.agencyInventory)}
+      draftDashboard={a.session?.isBrokerStaff && (!a.session.agencyPermissions || !a.session.canSell) ? '/dashboard/broker' : '/dashboard/seller'}
       onSubmitListing={submit}
       onGenerateDescription={generateDescriptionAction}
     />

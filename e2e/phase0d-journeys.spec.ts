@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { agencyService, createTeam, localAgencyAccount, userApi } from './support/agency';
-import { LIVE_ENABLED, restrictLiveBrowser, signInLiveBrowser, marketplacePhase } from './support/live-db';
+import { LIVE_ENABLED, restrictLiveBrowser, signInLiveBrowser, marketplacePhase, warehousePhase } from './support/live-db';
 
 test.skip(!LIVE_ENABLED || !marketplacePhase, 'Requires the owned Phase 0D project.');
 test.setTimeout(150_000);
@@ -73,6 +73,7 @@ test('warehouse renter finds the right units, saves a requirement and reconciles
     await tenant.page.getByRole('combobox', { name: 'City', exact: true }).selectOption(f.city.name);
     await tenant.page.getByRole('button', { name: 'Rent', exact: true }).click();
     await expect(tenant.page).toHaveURL(/type=rent/);
+    expect(new URL(tenant.page.url()).searchParams.get('city')).toBe(f.city.name);
     await tenant.page.reload({ waitUntil: 'domcontentloaded' });
     await expect(tenant.page.getByRole('button', { name: 'Rent', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(searchResult(f.listing)).toBeVisible();
@@ -208,6 +209,63 @@ test('warehouse renter finds the right units, saves a requirement and reconciles
     const timeline = buyerDashboard.locator('#enquiries').getByRole('listitem').filter({ hasText: f.listing.title }).first();
     await expect(timeline.getByText('Confirmed', { exact: true })).toBeVisible();
     await expect(timeline.getByRole('list', { name: 'Visit history' }).getByRole('listitem')).toHaveCount(2);
+    if (warehousePhase) {
+      const edit = `/dashboard/edit/${f.listing.id}`;
+      const editorAccount = await localAgencyAccount('Fixture warehouse inventory editor');
+      expect((await f.service.from('account_capabilities').update({ broker_id: f.agency, is_broker_staff: true,
+        agency_inventory: true, agency_status: 'active', agency_role: 'staff' }).eq('user_id', editorAccount.id)).error).toBeNull();
+      const editor = await open(editorAccount.email, 1440);
+      contexts.push(editor.context);
+      await editor.page.goto(edit);
+      await expect(editor.page.getByRole('region', { name: 'Warehouse specifications' })).toBeVisible();
+      const agencyEdit = await f.createListing('Agency warehouse edit', 'lease', f.city.id, false);
+      await editor.page.goto('/dashboard/broker');
+      const legacyRow = editor.page.locator('div.py-4').filter({ has: editor.page.getByRole('heading', { name: agencyEdit.title, exact: true }) });
+      await legacyRow.getByRole('link', { name: 'Edit listing', exact: true }).click();
+      await expect(editor.page).toHaveURL(new RegExp(`/dashboard/edit/${agencyEdit.id}$`));
+      await editor.page.getByLabel('Usable covered area', { exact: true }).fill('18500');
+      await editor.page.getByLabel('Chargeable area (sq ft)', { exact: true }).fill('19000');
+      editor.page.once('dialog', (dialog) => dialog.accept());
+      await editor.page.getByRole('button', { name: 'Save changes' }).click();
+      await expect(editor.page).toHaveURL(/\/dashboard\/broker$/);
+      const saved = await f.service.from('properties').select('status,warehouse_usable_sqft,chargeable_area_sqft,billing_period,asking_basis').eq('id', agencyEdit.id).single();
+      expect(saved.data).toEqual({ status: 'pending', warehouse_usable_sqft: 18500, chargeable_area_sqft: 19000, billing_period: null, asking_basis: null });
+      expect((await f.service.from('properties').update({ chargeable_area_sqft: 19000.125 }).eq('id', agencyEdit.id)).error).toBeNull();
+      await editor.page.goto(`/dashboard/edit/${agencyEdit.id}`);
+      await expect(editor.page.getByLabel('Chargeable area (sq ft)', { exact: true })).toHaveValue('19000.125');
+      await editor.page.getByLabel('Description', { exact: false }).fill('Synthetic description updated without changing legacy billed area.');
+      await editor.page.getByRole('button', { name: 'Save changes' }).click();
+      await expect(editor.page).toHaveURL(/\/dashboard\/broker$/);
+      const precision = await f.service.from('properties').select('chargeable_area_sqft').eq('id', agencyEdit.id).single();
+      expect(precision.data?.chargeable_area_sqft).toBe(19000.125);
+      for (const [actor, api] of [[first.page, firstApi], [(await open(f.outsider.email, 1440)).page, outsiderApi]] as const) {
+        if (actor !== first.page) contexts.push(actor.context());
+        await actor.goto('/dashboard/broker');
+        await expect(actor.locator(`a[href="${edit}"]`)).toHaveCount(0);
+        await actor.goto(edit);
+        await expect(actor.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
+        const denied = await api.from('properties').update({ details: { warehouse_spec: { docks: 3 } } }).eq('id', f.listing.id);
+        expect(denied.error?.code).toBe('42501');
+      }
+      const confirmed = await f.service.from('enquiries').select('confirmed_by,assignee_id').eq('id', original.id).single();
+      expect(confirmed.data).toEqual({ confirmed_by: f.first.id, assignee_id: null });
+      const stale = await tenant.context.newPage();
+      await stale.goto(url);
+      const staleForm = stale.getByRole('region', { name: 'Site visit or callback' });
+      await staleForm.getByRole('combobox', { name: /^Request type/ }).selectOption('callback');
+      await staleForm.locator('textarea').fill('Please confirm that this space is still available.');
+      await staleForm.getByRole('checkbox').check();
+      const warehouseRow = owner.page.locator('div.py-4').filter({ has: owner.page.getByRole('heading', { name: f.listing.title, exact: true }) });
+      owner.page.once('dialog', (dialog) => dialog.accept());
+      await warehouseRow.getByRole('button', { name: 'Mark as rented', exact: true }).click();
+      await expect(warehouseRow.getByText('Rented', { exact: true }).first()).toBeVisible();
+      await staleForm.getByRole('button', { name: 'Request a callback' }).click();
+      await expect(staleForm.getByRole('alert')).toHaveText('This listing is unavailable.');
+      await buyerDashboard.reload({ waitUntil: 'domcontentloaded' });
+      await expect(timeline.getByText('Cancelled', { exact: true }).first()).toBeVisible();
+      await listingPage.goto(url);
+      await expect(listingPage.locator('#enquiry-schedule-form')).toHaveCount(0);
+    }
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
   }

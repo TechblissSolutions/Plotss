@@ -38,6 +38,9 @@ export async function submitReportAction(
   if (!propertyId && !reportedUserId) {
     return { error: "Please specify what you are reporting (a listing or a user)." };
   }
+  if (["unavailable", "price_differs", "details_incorrect"].includes(category) && !propertyId) {
+    return { error: "Open this report from the listing you want to report." };
+  }
 
   const session = await getSession();
   const file = f.get("evidence");

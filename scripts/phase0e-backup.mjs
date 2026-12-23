@@ -24,8 +24,8 @@ async function readRows(service) {
     note: value(note, "Fixture review note is missing.") };
 }
 
-export async function rehearseComplaintBackup({ command, root, service, fingerprint, seed }) {
-  const parent = join(root, ".supabase-local", "phase0e");
+export async function rehearseComplaintBackup({ command, root, service, fingerprint, seed, backupWorkdir }) {
+  const parent = backupWorkdir ?? join(root, ".supabase-local", "phase0e");
   if (realpathSync(parent) !== parent) throw new Error("The backup folder must be the owned source workdir.");
   const path = join(parent, "complaint-rehearsal.json");
   const bucket = service.storage.from("complaint-evidence");

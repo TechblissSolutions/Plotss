@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { LIVE_ENABLED, liveServiceClient, localPublicClient, restrictLiveBrowser, signInLiveBrowser, TEST_PASSWORD } from './support/live-db';
 
-test.use({ storageState: path.join(__dirname, '.auth', 'buyer.json') });
+if (!LIVE_ENABLED) test.use({ storageState: path.join(__dirname, '.auth', 'buyer.json') });
 
 test.describe('buyer dashboard', () => {
   test('loads with the expected stat cards and sections', async ({ page }) => {
@@ -29,10 +29,10 @@ test.describe('buyer dashboard', () => {
     // Complete the navigation on a fresh document even if the browser cancelled an RSC stream.
     const detail = await context.newPage();
     await detail.goto(listingUrl, { waitUntil: 'domcontentloaded' });
-    await expect(detail.locator('#property-detail-page')).toBeVisible();
+    await expect(detail.locator('#property-detail-page:visible')).toBeVisible();
     await page.close();
 
-    const saveBtn = detail.getByRole('button', { name: /Save Plot|Saved to Dossier/ });
+    const saveBtn = detail.locator('#property-detail-page:visible').getByRole('button', { name: /Save Plot|Saved to Dossier/ });
     await expect(saveBtn).toHaveText('Save Plot');
     await saveBtn.click();
     await expect(saveBtn).toHaveText('Saved to Dossier');
@@ -41,7 +41,7 @@ test.describe('buyer dashboard', () => {
     // A fresh document in the same context must restore the guest's localStorage.
     const reopened = await context.newPage();
     await reopened.goto(listingUrl, { waitUntil: 'domcontentloaded' });
-    const reopenedSave = reopened.getByRole('button', { name: /Save Plot|Saved to Dossier/ });
+    const reopenedSave = reopened.locator('#property-detail-page:visible').getByRole('button', { name: /Save Plot|Saved to Dossier/ });
     await expect(reopenedSave).toHaveText('Saved to Dossier');
     await reopenedSave.click();
     await expect(reopenedSave).toHaveText('Save Plot');

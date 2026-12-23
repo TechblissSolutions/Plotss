@@ -59,8 +59,8 @@ export default async function BlogIndex({ searchParams }: Props) {
 
   return (
     <main>
-      <section className="bg-sand border-b border-line">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+      <section className="border-b border-line bg-ivory">
+        <div className="container-site max-w-6xl py-8 md:py-12">
           <nav aria-label="Breadcrumb" className="mb-4 text-xs text-stone"><Link href="/" className="hover:text-clay">Home</Link> / <span className="text-graphite">Market Insights</span></nav>
           <h1 className="font-serif-headline text-4xl font-bold md:text-5xl"><T k="blog.index.title">PLOTSS Market Insights</T></h1>
           <p className="mt-3 max-w-2xl text-lg text-stone"><T k="blog.index.subtitle">Guides and market notes for land buyers and owners in Ghaziabad, Noida and New Delhi.</T></p>
@@ -93,14 +93,14 @@ export default async function BlogIndex({ searchParams }: Props) {
           </nav>
         )}
 
-        <section className="paint-graphite mt-14 rounded-md p-8 text-ivory md:flex md:items-center md:justify-between md:gap-6">
+        <section className="mt-10 rounded-md border border-line bg-ivory p-4 md:flex md:items-center md:justify-between md:gap-5 md:p-6">
           <div>
-            <h2 className="font-serif-headline text-2xl font-bold" style={{ color: "var(--c-ivory)" }}><T k="blog.index.cta-title">Ready to look at real land?</T></h2>
+            <h2 className="market-heading"><T k="blog.index.cta-title">Ready to look at real land?</T></h2>
             <p className="mt-1 text-sm opacity-80"><T k="blog.index.cta-subtitle">Browse checked listings in Ghaziabad, Noida and New Delhi, or list your own land for free.</T></p>
           </div>
           <div className="mt-5 flex flex-wrap gap-3 md:mt-0">
-            <Link href="/search" className="paint-clay rounded-sm px-5 py-3 text-sm font-bold text-ivory"><T k="blog.index.cta-browse">Browse listings</T></Link>
-            <Link href="/post-listing" className="rounded-sm border border-ivory/40 px-5 py-3 text-sm font-bold text-ivory"><T k="blog.index.cta-post">Post a listing</T></Link>
+            <Link href="/search" className="market-primary"><T k="blog.index.cta-browse">Browse listings</T></Link>
+            <Link href="/post-listing" className="market-secondary"><T k="blog.index.cta-post">Post a listing</T></Link>
           </div>
         </section>
       </div>

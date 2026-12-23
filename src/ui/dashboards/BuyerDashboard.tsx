@@ -10,14 +10,17 @@ import type { buyerData } from '@/lib/db/dashboards';
 import type { Listing } from '../types';
 import { CATEGORY_LIST } from '../data/taxonomy';
 import { askingLabel, formatIndiaTime, listingTransactionLabel, visitLabels } from '@/lib/marketplace';
+import { WarehouseCosts } from '@/ui/components/WarehouseDecision';
+import { IndustrialLandCosts } from '@/ui/components/IndustrialLandDecision';
 import type { BuyerRequirement } from '@/lib/db/requirements';
 import { VisitControls } from './VisitControls';
 import { T } from '@/ui/content';
+import { AcceptCurrentQuote, AvailabilityLabel, AvailabilityRequestStatus, CheckAvailability } from '@/ui/components/PropertyVerification';
 
 type Data = Awaited<ReturnType<typeof buyerData>>;
 
-const card = 'bg-white rounded-md border border-line p-5';
-const field = 'w-full rounded-sm border border-line bg-white px-3 py-2.5 text-sm text-graphite';
+const card = 'rounded-md border border-line bg-white p-3.5 sm:p-5';
+const field = 'market-field';
 
 function Stat({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
   return (
@@ -41,6 +44,7 @@ function ListingCardMini({ l, children }: { l: Listing; children?: React.ReactNo
           <div className="text-xs text-stone">{l.city} · {l.areaDisplay.split(' (')[0]}</div>
           <div className="font-serif-headline line-clamp-2 font-bold leading-snug">{l.title}</div>
           <div className="font-tabular mt-2 font-bold">{listingTransactionLabel(l.listingType)} · {l.priceDisplay}</div>
+          {l.verification && <AvailabilityLabel value={l.verification.availability} compact />}
         </div>
       </Link>
       {children && <div className="mt-auto border-t border-line p-3">{children}</div>}
@@ -167,8 +171,13 @@ export function BuyerDashboard({ d }: { d: Data }) {
   const [q, setQ] = useState('');
   const [saved, setSavedListings] = useState(d.saved);
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="min-w-0 space-y-5">
+      <nav aria-label="Buyer tasks" className="flex flex-wrap gap-2">
+        <Link className="market-primary" href="/match">Match a requirement</Link>
+        <a className="market-secondary" href="#enquiries">Enquiries and visits{d.enquiries?.length ? ` (${d.enquiries.length})` : ''}</a>
+        <a className="market-secondary" href="#saved-h">Saved listings ({saved.length})</a>
+      </nav>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Stat label="Unlocks left today" value={<>{d.unlocksLeft}<span className="text-sm font-medium text-stone"> / {d.unlockLimit}</span></>} note="Resets every 24 hours" />
         <Stat label="Unlocked contacts" value={d.contacted.length} />
         <Stat label="Saved" value={saved.length} />
@@ -176,8 +185,16 @@ export function BuyerDashboard({ d }: { d: Data }) {
       </div>
 
       <RequirementCard d={d} />
+      <section aria-label="Property matching" className={card}>
+        <h3 className="font-serif-headline text-xl font-bold"><T k="match.dashboard-title">Property matching</T></h3>
+        <p className="mt-1 text-sm text-stone"><T k="match.dashboard-intro">Save different warehouse or industrial plot requirements and compare the facts.</T></p>
+        <div className="mt-3 flex flex-wrap gap-3 text-sm">
+          <Link className="font-semibold text-clay underline" href="/match"><T k="match.start">Open property matching</T></Link>
+          {d.hasRequirement && <Link className="text-clay underline" href="/match?legacy=1"><T k="match.refine-legacy">Preview a refinement of my requirement</T></Link>}
+        </div>
+      </section>
 
-      <section id="enquiries" aria-labelledby="buyer-enquiries-heading" className={card}>
+      <section id="enquiries" aria-labelledby="buyer-enquiries-heading" className={`${card} scroll-mt-4`}>
         <h3 id="buyer-enquiries-heading" className="font-serif-headline mb-4 text-xl font-bold"><T k="visit.my-enquiries">My enquiries and visits</T></h3>
         {d.enquiries === null ? <div role="alert" className="text-sm text-clay">
           Your enquiry history could not load. <button type="button" className="font-semibold underline" onClick={() => router.refresh()}>Retry</button>
@@ -186,13 +203,32 @@ export function BuyerDashboard({ d }: { d: Data }) {
           {d.enquiries?.map((item) => <li key={item.id} className="rounded-sm border border-line p-3">
             <h4 className="font-semibold">{item.available ? <Link href={`/listing/${item.slug}`}>{item.title}</Link> : item.title}</h4>
             <p className="text-xs text-stone">{item.type === 'callback' ? 'Callback' : item.type === 'visit' ? 'Site visit' : 'Earlier enquiry'} · {item.availability}</p>
+            {item.message && <div data-no-track className="mt-2 rounded-sm bg-ivory p-2.5 text-sm"><p className="font-semibold">Sent questions and notes</p>
+              <p className="mt-1 whitespace-pre-wrap break-words">{item.message}</p></div>}
             <p className="mt-2 text-sm">
               <T k="visit.original-terms">Original asking terms</T> {item.originalTerms ? askingLabel(item.originalTerms) : 'were not recorded'}
             </p>
-            {item.originalTerms && item.currentTerms && askingLabel(item.originalTerms) !== askingLabel(item.currentTerms) &&
-              <p className="text-sm"><T k="visit.current-terms">Current asking terms</T> {askingLabel(item.currentTerms)}</p>}
+            {item.originalTerms?.warehouse && <WarehouseCosts terms={item.originalTerms} facts={item.originalTerms.warehouse} />}
+            {item.originalTerms?.land && <IndustrialLandCosts facts={item.originalTerms.land} type={item.originalTerms.type} />}
+            {item.originalTerms && item.currentTerms && (askingLabel(item.originalTerms) !== askingLabel(item.currentTerms) ||
+              JSON.stringify(item.originalTerms.warehouse) !== JSON.stringify(item.currentTerms.warehouse) ||
+              JSON.stringify(item.originalTerms.land) !== JSON.stringify(item.currentTerms.land)) &&
+              <div><p className="text-sm"><T k="visit.current-terms">Current asking terms</T> {askingLabel(item.currentTerms)}</p>
+                {item.currentTerms.warehouse && <WarehouseCosts terms={item.currentTerms} facts={item.currentTerms.warehouse} />}
+                {item.currentTerms.land && <IndustrialLandCosts facts={item.currentTerms.land} type={item.currentTerms.type} />}</div>}
             <p className="text-xs text-stone"><T k="visit.last-change">Last change</T> {formatIndiaTime(item.changedAt)} IST</p>
             <VisitControls visit={item} buyer />
+            {item.freshness && <div className="mt-3 space-y-2 border-t border-line pt-3">
+              <AvailabilityLabel value={item.freshness} />
+              {item.canRequestAvailability ? <CheckAvailability enquiry={item.id} request={item.availabilityRequest} />
+                : item.availabilityRequest && <AvailabilityRequestStatus state={item.availabilityRequest.state} />}
+              {item.availabilityRequest?.answeredAt && <p className="text-xs text-stone">
+                {formatIndiaTime(item.availabilityRequest.answeredAt)} IST
+                {item.availabilityRequest.responseTerms && ` · ${askingLabel(item.availabilityRequest.responseTerms)}`}
+              </p>}
+              {item.canRequestAvailability && item.currentTerms && item.quoteUpdateRequired &&
+                <AcceptCurrentQuote enquiry={item.id} terms={item.currentTerms} />}
+            </div>}
             {item.history.length > 0 && <ol aria-label="Visit history" className="mt-3 space-y-1 border-t border-line pt-2 text-xs">
               {item.history.map((event) => <li key={event.version}>
                 {visitLabels[event.state]} · {formatIndiaTime(event.happened_at)} IST {event.reason}
@@ -242,7 +278,7 @@ export function BuyerDashboard({ d }: { d: Data }) {
         ) : <p className="text-sm text-stone">You have not unlocked any owner contact yet. <Link href="/search" className="font-semibold text-clay">Start searching</Link>.</p>}
       </section>
 
-      <section aria-labelledby="saved-h" className={card}>
+      <section aria-labelledby="saved-h" className={`${card} scroll-mt-4`}>
         <h3 id="saved-h" className="font-serif-headline mb-4 text-xl font-bold">Saved listings</h3>
         <SavedList items={saved} onRemoved={(id) => setSavedListings((current) => current.filter((item) => item.id !== id))} />
         {d.unavailableSaved.map((item) => <p key={item.id} className="mt-2 text-sm text-stone">{item.title} · Unavailable</p>)}

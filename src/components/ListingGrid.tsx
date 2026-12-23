@@ -82,7 +82,7 @@ export function ListingGrid({ listings }: { listings: Listing[] }) {
                 {(l.verified || l.aiScreened) && (
                   <div className="absolute left-2 top-2 flex items-center gap-1 rounded-[3px] border border-ink-2 paint-moss px-2 py-0.5 text-[11px] font-semibold text-ivory font-tabular shadow-sm">
                     <ShieldCheck className="h-3 w-3 text-signal" />
-                    {l.verified ? "DOCS VERIFIED" : "AI-SCREENED"}
+                    {l.verified ? "DOCUMENTS REVIEWED" : "AI-SCREENED"}
                   </div>
                 )}
                 <div className="absolute right-2 top-2 z-10 flex gap-1.5">

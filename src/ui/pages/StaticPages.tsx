@@ -7,8 +7,8 @@ import { T, useContent } from '../content';
 
 const Shell = ({ eyebrow, title, intro, children }: { eyebrow: React.ReactNode; title: React.ReactNode; intro?: React.ReactNode; children: React.ReactNode }) => (
   <main>
-    <section className="bg-sand border-b border-line">
-      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 md:py-16">
+    <section className="border-b border-line bg-ivory">
+      <div className="container-site max-w-5xl py-7 md:py-10">
         <nav aria-label="Breadcrumb" className="mb-4 text-xs text-stone">
           <Link href="/" className="hover:text-clay">Home</Link> <span aria-hidden>/</span> <span className="text-graphite">{eyebrow}</span>
         </nav>
@@ -16,7 +16,7 @@ const Shell = ({ eyebrow, title, intro, children }: { eyebrow: React.ReactNode; 
         {intro && <p className="mt-4 max-w-2xl text-lg text-stone">{intro}</p>}
       </div>
     </section>
-    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">{children}</div>
+    <div className="container-site max-w-5xl py-8">{children}</div>
   </main>
 );
 
@@ -30,8 +30,8 @@ export function ContactLink({ k, def, kind }: { k: string; def: string; kind: 'm
 
 const CTA = () => (
   <div className="mt-12 flex flex-wrap gap-3">
-    <a href="/search" className="paint-graphite rounded-sm px-5 py-3 text-sm font-semibold text-ivory"><T k="page.cta.browse">Browse listings</T></a>
-    <a href="/post-listing" className="rounded-sm border border-line px-5 py-3 text-sm font-semibold hover:border-clay"><T k="page.cta.post">Post a listing free</T></a>
+    <a href="/search" className="market-primary"><T k="page.cta.browse">Browse listings</T></a>
+    <a href="/post-listing" className="market-secondary"><T k="page.cta.post">Post a listing free</T></a>
   </div>
 );
 

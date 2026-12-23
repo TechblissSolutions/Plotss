@@ -3,7 +3,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { ExternalLink } from "lucide-react";
 import { SignOutButton } from "@/components/SignOutButton";
-import { ShaderBackground } from "@/components/ShaderBackground";
 import { requireAdmin } from "@/lib/auth";
 import { getSession } from "@/lib/session";
 import { AdminNav } from "./AdminNav";
@@ -19,10 +18,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const session = await getSession();
   const name = session?.name || "Admin";
   return (
-    <div className="admin-root min-h-screen bg-[#f8f9fb] text-slate-900" style={{ fontFamily: "'Inter var','Inter',-apple-system,'Segoe UI',sans-serif" }}>
+    <div className="admin-root corridor-admin min-h-screen text-slate-900">
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        .admin-root :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid #6366f1 !important; outline-offset: 2px !important; border-radius: 6px; }
+        .admin-root :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--corridor-admin-focus) !important; outline-offset: 2px !important; border-radius: 6px; }
         .admin-root :where(a, button, summary) { cursor: pointer; }
         .admin-root :where(h1, h2, h3, h4, h5) { font-family: inherit; }
         .admin-root button:disabled { cursor: not-allowed; }
@@ -31,10 +30,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         @media (hover: hover) and (pointer: fine) { .admin-nav-link:hover { background: rgba(255,255,255,0.07); } }
       `}</style>
       <a href="#admin-main" className="sr-only rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60]">Skip to main content</a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-[#0f1117] lg:flex">
+      <aside className="corridor-admin-sidebar fixed inset-y-0 left-0 z-30 hidden w-60 flex-col lg:flex">
         {/* Logo mark */}
         <div className="relative flex h-[60px] shrink-0 items-center gap-3 border-b border-white/[0.07] px-5 overflow-hidden">
-          <ShaderBackground opacity={0.10} className="absolute inset-0 w-full h-full" />
           <div className="relative z-10 flex items-center gap-2.5 w-full">
             <Image src="/logo-icon.png" alt="PLOTSS" width={32} height={32} className="h-8 w-8 object-contain shrink-0" />
             <div className="leading-tight">
@@ -61,8 +59,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </aside>
 
-      <div className="lg:pl-60">
-        <header role="banner" className="sticky top-0 z-20 flex h-[60px] items-center justify-between border-b border-slate-200/80 bg-white/95 px-5 backdrop-blur-md sm:px-8">
+      <div className="min-w-0 lg:pl-60">
+        <header role="banner" className="corridor-header sticky top-0 z-20 flex min-h-[60px] items-center justify-between gap-2 border-b border-slate-200 px-3 sm:px-8">
           <div className="flex items-center gap-3">
             <MobileNav signOut={<SignOutButton />} />
             <CurrentSection />
@@ -80,7 +78,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </Link>
           </div>
         </header>
-        <div id="admin-main" tabIndex={-1} className="px-6 py-6 outline-none sm:px-8 sm:py-8 max-w-[1400px] mx-auto">{children}</div>
+        <div id="admin-main" tabIndex={-1} className="mx-auto min-w-0 max-w-[1430px] px-3 py-5 outline-none sm:px-8 sm:py-7">{children}</div>
       </div>
     </div>
   );

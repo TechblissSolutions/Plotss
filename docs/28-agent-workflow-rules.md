@@ -23,6 +23,10 @@ The numbered 01-23 pack is the longer-form, human-facing documentation (PRD, use
 - Prefer small, verifiable increments. Every change in this codebase so far has been checked with `tsc --noEmit`, `eslint`, and (where relevant) `npm test` / a Playwright run before being called done — keep doing that.
 - Don't combine unrelated boundaries in one step: a UI change and an RLS/migration change are different steps even if they're for the same feature; a product-code authorization fix found while writing a test is worth calling out separately, not silently folded into "wrote the test."
 
+## GitHub handoff
+
+Commit and push each verified change or completed phase to the Plotss GitHub repository. Stage the scoped source and documentation after reviewing the changes for private configuration, test credentials, local database state and unrelated files. The `internal-plotss-verified` branch has Vercel automatic deployment disabled. Use it for handoffs that must stay local. Merge into a deployable branch only when deployment is explicitly authorized.
+
 ## When to split work
 
 Split if a change combines:

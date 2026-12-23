@@ -8,6 +8,7 @@ import { NCR_DEMO_LISTINGS } from "@/ui/data/demoNcr";
 import { cityMatches } from "./cities";
 import { getFeatures } from "@/lib/features";
 import { askingLabel, type AskingTerms } from "@/lib/marketplace";
+import { isWarehouseRental } from "@/lib/warehouse";
 import type { Features } from "@/lib/features-shared";
 import type { BrokerProfile, CityInfo, Listing, ListingCategory, VerificationDocument, ZoneType } from "@/ui/types";
 
@@ -19,7 +20,7 @@ export const hasServiceKey = () => Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY
 const db = () => (hasServiceKey() ? createServiceClient() : createPublicClient());
 
 const LISTING_TYPE = { sale: "Buy", lease: "Lease", rent: "Rent" } as const;
-const AREA_UNIT = { acre: "Acres", sqft: "Sq.Ft", sqm: "Sq.Ft" } as const;
+const AREA_UNIT = { acre: "Acres", sqft: "Sq.Ft", sqm: "Sq.Ft", sqyd: "Sq.Ft", hectare: "Sq.Ft", local: "Sq.Ft" } as const;
 const DOC_STATUS = new Set(["verified", "pending", "action_required"]);
 
 const SELECT =
@@ -28,11 +29,17 @@ const SELECT =
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = any;
 
-function rowToListing(r: Row): Listing {
+function rowToListing(r: Row, publicListing = false): Listing {
   const d = r.details ?? {};
+  const industrial = r.category?.slug === "industrial";
+  const industrialPlot = industrial && (publicListing ? d.industrialPlot === true : Boolean(d.land_spec));
+  const factReviewScope = industrialPlot || isWarehouseRental(r.category?.slug ?? "", r.listing_type);
+  const restricted = publicListing && (industrial || isWarehouseRental(r.category?.slug ?? "", r.listing_type));
+  const coordinate = (value: unknown) => value == null ? undefined : restricted ? Math.round(Number(value) * 100) / 100 : Number(value);
   const contact = Array.isArray(r.listing_contacts) ? r.listing_contacts[0] : r.listing_contacts;
   const price = Number(r.price ?? 0);
-  const area = Number(r.area_value ?? 0) * (r.area_unit === "sqm" ? 10.7639 : 1);
+  const area = r.area_unit === "local" ? Number(d.landAreaSqft ?? 0) : Number(r.area_value ?? 0) *
+    (r.area_unit === "sqm" ? 1 / 0.09290304 : r.area_unit === "sqyd" ? 9 : r.area_unit === "hectare" ? 10000 / 0.09290304 : 1);
   const unit = AREA_UNIT[r.area_unit as keyof typeof AREA_UNIT] ?? "Acres";
   const perAcre = r.area_unit === "acre" && area > 0 ? formatINR(Math.round(price / area)) + " / Acre" : "";
   const terms: AskingTerms = {
@@ -43,14 +50,14 @@ function rowToListing(r: Row): Listing {
     chargeable_sqft: r.chargeable_area_sqft == null ? null : Number(r.chargeable_area_sqft),
     version: Number(r.terms_version ?? -1),
   };
-  const docs: VerificationDocument[] = (r.verification_documents ?? []).map((v: Row) => ({
+  const docs: VerificationDocument[] = (publicListing && factReviewScope ? [] : r.verification_documents ?? []).map((v: Row) => ({
     id: v.id,
     name: v.doc_type ?? "Document",
     category: v.category ?? "Verification",
     status: DOC_STATUS.has(v.status) ? v.status : "pending",
     verifiedDate: v.verified_on ?? undefined,
-    documentRef: v.doc_ref ?? undefined,
-    description: v.description ?? "",
+    documentRef: publicListing ? undefined : v.doc_ref ?? undefined,
+    description: publicListing ? "" : v.description ?? "",
   }));
   return {
     id: r.id,
@@ -63,10 +70,12 @@ function rowToListing(r: Row): Listing {
     price,
     priceDisplay: r.listing_type === "sale" && terms.basis === "total" && terms.amount !== null
       ? formatINR(price) : askingLabel(terms),
-    pricePerUnit: r.listing_type === "sale" && terms.basis === "total" ? perAcre : "",
+    pricePerUnit: !industrialPlot && r.listing_type === "sale" && terms.basis === "total" ? perAcre : "",
     askingTerms: terms,
     area,
     areaUnit: unit,
+    ...(industrialPlot && { industrialPlot: true }),
+    ...(r.area_unit === "local" && d.landAreaSqft == null && { areaNeedsConversion: true }),
     areaDisplay: d.areaDisplay ?? `${area.toLocaleString("en-IN")} ${unit}`,
     city: d.cityLabel ?? r.city?.name ?? "",
     cityId: r.city_id ?? undefined,
@@ -80,10 +89,10 @@ function rowToListing(r: Row): Listing {
     farFsi: d.farFsi ?? "",
     aiMatchScore: d.aiMatchScore ?? 0,
     matchReasons: d.matchReasons ?? [],
-    verified: Boolean(r.is_verified),
+    verified: !(publicListing && factReviewScope) && Boolean(r.is_verified),
     verificationDate: d.verificationDate ?? "",
-    ownerMaskedName: contact ? maskName(contact.name) : "Owner",
-    ownerMaskedPhone: contact ? maskPhone(contact.phone) : "+91 ** *****",
+    ownerMaskedName: contact && !(publicListing && industrial) ? maskName(contact.name) : "Owner",
+    ownerMaskedPhone: contact && !(publicListing && industrial) ? maskPhone(contact.phone) : "+91 ** *****",
     ownerFullName: "", // never sent to the browser; see revealContact()
     ownerPhone: "",
     ownerType: (contact?.owner_type ?? "Direct Owner") as Listing["ownerType"],
@@ -94,8 +103,9 @@ function rowToListing(r: Row): Listing {
     connectivity: d.connectivity ?? { highway: "", expresswayDistance: "", portOrRailDistance: "", airportDistance: "" },
     nearbyClusters: d.nearbyClusters ?? [],
     documents: docs,
-    rawDescription: d.rawDescription,
-    aiDescription: r.ai_description ?? r.description ?? "",
+    rawDescription: restricted ? undefined : d.rawDescription,
+    aiDescription: publicListing && industrialPlot ? "Review the reported parcel, access, asking terms and documents before visiting."
+      : r.ai_description ?? r.description ?? "",
     priceHistory: d.priceHistory ?? [],
     status: r.status,
     viewsCount: r.views ?? 0,
@@ -104,8 +114,8 @@ function rowToListing(r: Row): Listing {
     realImageUrl: r.hero_image ?? undefined,
     galleryImages: r.gallery ?? [],
     aiScreened: d.ai_screen ? Number(d.ai_screen.risk) < 40 : false,
-    lat: r.lat != null ? Number(r.lat) : undefined,
-    lng: r.lng != null ? Number(r.lng) : undefined,
+    lat: coordinate(r.lat),
+    lng: coordinate(r.lng),
   };
 }
 
@@ -129,7 +139,7 @@ const maskedDemo = (l: Listing): Listing => ({
 async function fetchListings(build: (q: ReturnType<ReturnType<typeof db>["from"]>) => PromiseLike<{ data: Row[] | null; error: { message: string } | null }>) {
   const { data, error } = await build(db().from("properties") as never);
   if (error) throw new Error(error.message);
-  return (data ?? []).map(rowToListing);
+  return (data ?? []).map((row) => rowToListing(row));
 }
 
 /** A configured project's errors must reach the caller. */
@@ -147,15 +157,58 @@ export async function isDbReady(): Promise<boolean> {
   return ok;
 }
 
-export async function getLiveListings(brokerId?: string): Promise<Listing[]> {
+export async function getLiveListings(brokerId?: string, ids?: string[]): Promise<Listing[]> {
+  if (ids?.length === 0) return [];
   const f = await getFeatures();
   if (!(await isDbReady())) return NCR_DEMO_LISTINGS.filter((l) => !brokerId || l.brokerId === brokerId).map(maskedDemo).map((l) => publicView(l, f));
   const query = createServiceClient().rpc("marketplace_listings", {}, { get: true }).select(SELECT)
     .order("created_at", { ascending: false });
   if (brokerId) query.eq("broker_id", brokerId);
+  if (ids) query.in("id", ids);
   const { data, error } = await query;
   if (error) throw new Error("Could not load marketplace listings.");
-  return (data ?? []).map((row: Row) => publicView(rowToListing(row), f));
+  const listings = (data ?? []).map((row: Row) => publicView(rowToListing(row, true), f));
+  if (!ids) return listings;
+  const byId = new Map<string, Listing>(listings.map((listing: Listing) => [listing.id, listing]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+export async function getHomeInventory(cities: string[], categories: string[]) {
+  const limit = 3;
+  const features = await getFeatures();
+  if (!isSupabaseConfigured) {
+    const listings = await getLiveListings();
+    return { listings: listings.slice(0, limit), previewsAvailable: true, total: listings.length,
+      cityCounts: Object.fromEntries(cities.map((city) => [city, listings.filter((listing) => cityMatches(listing.city, city)).length])),
+      categoryCounts: Object.fromEntries(categories.map((category) => [category, listings.filter((listing) => listing.category === category).length])) };
+  }
+
+  const client = createServiceClient();
+  const all = () => client.rpc('marketplace_listings', {}, { get: true });
+  const counted = () => client.rpc('marketplace_listings', {}, { get: true, count: 'exact' }).select('id').limit(1);
+  async function exact(query: PromiseLike<{ count: number | null; error: unknown }>) {
+    const { count, error } = await query;
+    return !error && count !== null && Number.isSafeInteger(count) && count >= 0 ? count : null;
+  }
+  async function scopedCounts(refs: { id: string; name: string }[] | null, column: 'city_id' | 'category_id') {
+    const entries = await Promise.all((refs ?? []).map(async ({ id, name }) =>
+      [name, await exact(counted().eq(column, id))] as const));
+    return Object.fromEntries(entries.filter((entry): entry is readonly [string, number] => entry[1] !== null));
+  }
+  const [preview, total, cityRefs, categoryRefs] = await Promise.all([
+    all().select('id,slug,title,price,area_unit,area_value,asking_basis,billing_period,chargeable_area_sqft,terms_version,listing_type,zone_type,hero_image,micro_market,created_at,city_id,city:cities(name,state),category:categories(name,slug),details,road_width_ft,is_verified')
+      .order('created_at', { ascending: false }).order('id').limit(limit),
+    exact(counted()),
+    cities.length ? client.from('cities').select('id,name').in('name', cities) : null,
+    categories.length ? client.from('categories').select('id,name').in('name', categories) : null,
+  ]);
+  const [cityCounts, categoryCounts] = await Promise.all([
+    scopedCounts(cityRefs?.data ?? null, 'city_id'),
+    scopedCounts(categoryRefs?.data ?? null, 'category_id'),
+  ]);
+  const previewRows = !preview.error && Array.isArray(preview.data) ? preview.data : null;
+  const listings = (previewRows ?? []).map((row) => publicView(rowToListing(row, true), features));
+  return { listings, previewsAvailable: previewRows !== null, total, cityCounts, categoryCounts };
 }
 
 export const getListingBySlug = cache(async (slug: string): Promise<Listing | null> => {
@@ -167,7 +220,7 @@ export const getListingBySlug = cache(async (slug: string): Promise<Listing | nu
   const { data, error } = await createServiceClient().rpc("marketplace_listings", {}, { get: true }).select(SELECT)
     .eq("slug", slug).maybeSingle();
   if (error) throw new Error("Could not load the listing.");
-  return data ? publicView(rowToListing(data), f) : null;
+  return data ? publicView(rowToListing(data, true), f) : null;
 });
 
 export async function getRelatedListings(listing: Listing): Promise<Listing[]> {
@@ -190,7 +243,7 @@ export async function getRelatedListings(listing: Listing): Promise<Listing[]> {
     if (error) throw new Error("Could not load related marketplace listings.");
     rows.push(...(data ?? []));
   }
-  return rows.map((row: Row) => publicView(rowToListing(row), features));
+  return rows.map((row: Row) => publicView(rowToListing(row, true), features));
 }
 
 export async function getAvailableListingOwner(propertyId: string) {

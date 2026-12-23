@@ -1,7 +1,8 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
+import { createSessionClient } from "@/lib/supabase/server";
 import { notify, notifyMany } from "@/lib/notify";
-import type { PropertyStatus, Role } from "@/lib/types";
+import type { PropertyStatus, Role, Session } from "@/lib/types";
 import { isDbReady } from "./listings";
 import { activeAgencyStaffIds } from "./contacts";
 
@@ -24,16 +25,18 @@ const mapListing = (r: any): AdminListing => {
   };
 };
 
-export async function adminListings(status?: string): Promise<AdminListing[]> {
+export async function adminListings(status?: string, selectedId?: string): Promise<AdminListing[]> {
   if (!(await isDbReady())) return [];
   // The pending queue sorts oldest-first so the ones closest to breaching the verification SLA surface
   // at the top; every other tab is newest-first as before.
   let q = createServiceClient()
     .from("properties")
     .select("*, city:cities(name), category:categories(name), owner:profiles!properties_owner_id_fkey(full_name,phone), listing_contacts(name,phone), verification_documents(id,doc_type,status,doc_ref,file_url)")
+    .or("details->>seller_draft.is.null,details->>seller_draft.neq.true")
     .order("created_at", { ascending: status === "pending" })
     .limit(100); // safety cap — full pagination is P2-8
   if (status && status !== "all") q = q.eq("status", status);
+  if (selectedId) q = q.eq("id", selectedId);
   const { data, error } = await q;
   if (error) throw new Error(`Could not load the admin approval queue (${error.code || 'request failed'}).`);
   return (data ?? []).map(mapListing);
@@ -48,16 +51,24 @@ async function recomputeVerified(propertyId: string) {
   await svc.from("properties").update({ is_verified: verified }).eq("id", propertyId);
 }
 
-export async function setListingStatus(id: string, status: "live" | "rejected" | "draft" | "pending" | "sold", note?: string) {
+export async function setListingStatus(id: string, status: PropertyStatus, reviewer: Pick<Session, "id" | "brokerId">, note?: string) {
   const svc = createServiceClient();
-  const { data: cur } = await svc.from("properties").select("details,title,slug,owner_id,broker_id").eq("id", id).maybeSingle();
-  const details = { ...((cur?.details as Record<string, unknown> | null) ?? {}) };
+  const { data: cur, error: readError } = await svc.from("properties").select("details,title,slug,owner_id,broker_id,status,review_fact_revision,terms_version").eq("id", id).maybeSingle();
+  if (readError) throw new Error("Could not load the listing for review.");
+  if (!cur) return false;
+  const details = { ...((cur.details as Record<string, unknown> | null) ?? {}) };
+  if (details.seller_draft === true || ((status === "live" || status === "rejected") &&
+      (cur.owner_id === reviewer.id || (cur.broker_id !== null && cur.broker_id === reviewer.brokerId)))) return false;
   const reviewNote = (note ?? "").trim().slice(0, 500);
   if (status === "rejected") details.review_note = reviewNote || undefined; else delete details.review_note;
-  const { error } = await svc.from("properties").update({ status, details }).eq("id", id);
-  if (error) throw new Error(error.message);
+  const { data: updated, error } = await svc.from("properties").update({ status, details })
+    .eq("id", id).eq("status", cur.status).eq("review_fact_revision", cur.review_fact_revision).eq("terms_version", cur.terms_version)
+    .select("id").maybeSingle();
+  if (error) throw new Error("Could not save the listing decision.");
+  if (!updated) return false;
   if (status === "live") await recomputeVerified(id);
-  if (cur && (status === "live" || status === "rejected")) await notifyListingDecision(cur, status, reviewNote);
+  if (status === "live" || status === "rejected") await notifyListingDecision(cur, status, reviewNote);
+  return true;
 }
 
 /** Tells the seller (and, if the listing belongs to a client business, every staff member of that business). */
@@ -85,6 +96,11 @@ async function notifyListingDecision(
 }
 
 export async function setDocumentStatus(docId: string, status: "verified" | "rejected" | "pending", ref: string) {
+  const reviewed = await (await createSessionClient()).rpc("marketplace_review_listing_document", {
+    document: docId, outcome: status, reference: ref,
+  });
+  if (!reviewed.error) return;
+  if (reviewed.error.code !== "PGRST202") throw new Error("The document decision could not be saved.");
   const svc = createServiceClient();
   const { data, error } = await svc
     .from("verification_documents")
@@ -431,12 +447,6 @@ export async function analytics() {
     svc.from("profiles").select("role"),
   ]);
   return { props: props.data ?? [], enquiries: enq.data ?? [], users: users.data ?? [] };
-}
-
-/** Short-lived link to a privately stored document (admins only; never exposed to the public site). */
-export async function signedDocUrl(path: string): Promise<string | null> {
-  const { data } = await createServiceClient().storage.from("listing-docs").createSignedUrl(path, 600);
-  return data?.signedUrl ?? null;
 }
 
 /**

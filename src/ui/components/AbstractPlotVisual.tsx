@@ -17,8 +17,8 @@ interface AbstractPlotVisualProps {
 export const AbstractPlotVisual: React.FC<AbstractPlotVisualProps> = ({
   variant = 'card',
   geometryType = 'rectangular',
-  areaDisplay = '3.00 Acres',
-  roadWidth = '30m Arterial Road',
+  areaDisplay = 'Area not provided',
+  roadWidth = '',
   aiScore,
   className = '',
   interactive = false,
@@ -45,7 +45,6 @@ export const AbstractPlotVisual: React.FC<AbstractPlotVisualProps> = ({
   const graphite = 'var(--c-graphite)';
   const clay = 'var(--c-clay)';
   const lime = 'var(--c-signal)';
-  const moss = 'var(--c-moss)';
   const stone = 'var(--c-stone)';
 
   if (variant === 'hero') {
@@ -76,7 +75,7 @@ export const AbstractPlotVisual: React.FC<AbstractPlotVisualProps> = ({
           }}
         >
           {/* Ground Cadastral Plane */}
-          <svg width="680" height="460" viewBox="0 0 680 460" className="drop-shadow-sm overflow-visible">
+          <svg width="680" height="460" viewBox="0 0 680 460" aria-hidden="true" className="drop-shadow-sm overflow-visible">
             <defs>
               <pattern id="cadastral-grid" width="40" height="40" patternUnits="userSpaceOnUse">
                 <path d="M 40 0 L 0 0 0 40" fill="none" stroke={stone} strokeWidth="0.6" strokeOpacity="0.25" />
@@ -100,15 +99,10 @@ export const AbstractPlotVisual: React.FC<AbstractPlotVisualProps> = ({
             <path d="M 0,380 L 680,380" stroke={graphite} strokeWidth="24" strokeOpacity="0.08" />
             <path d="M 0,380 L 680,380" stroke={graphite} strokeWidth="1" strokeOpacity="0.3" />
             <path d="M 0,380 L 680,380" stroke={stone} strokeWidth="1" strokeDasharray="10 8" strokeOpacity="0.6" />
-            <text x="50" y="374" fill={stone} fontSize="10" fontFamily="Inter" letterSpacing="0.08em" className="font-tabular">
-              45M ARTERIAL INDUSTRIAL HIGHWAY CORRIDOR
-            </text>
 
             {/* Surrounding Adjacent Parcels (Thin Wireframes) */}
             <polygon points="60,90 220,70 200,220 50,210" fill="none" stroke={graphite} strokeWidth="1" strokeOpacity="0.2" />
             <polygon points="440,80 620,95 590,240 430,220" fill="none" stroke={graphite} strokeWidth="1" strokeOpacity="0.2" />
-            <text x="75" y="150" fill={stone} fontSize="9" opacity="0.5" fontFamily="Inter">PLOT #108 (3.2 AC)</text>
-            <text x="470" y="160" fill={stone} fontSize="9" opacity="0.5" fontFamily="Inter">PLOT #110 (4.8 AC)</text>
 
             {/* Featured Parcel - Raised High-Fidelity Geometry */}
             <polygon 
@@ -132,66 +126,27 @@ export const AbstractPlotVisual: React.FC<AbstractPlotVisualProps> = ({
             <line x1="160" y1="352" x2="400" y2="352" stroke={clay} strokeWidth="1.2" />
             <circle cx="160" cy="352" r="2.5" fill={clay} />
             <circle cx="400" cy="352" r="2.5" fill={clay} />
-            <text x="248" y="364" fill={clay} fontSize="10" fontWeight="600" fontFamily="Inter" className="font-tabular">
-              195 FT FRONTAGE
-            </text>
 
             <line x1="148" y1="140" x2="148" y2="340" stroke={stone} strokeWidth="1" />
             <circle cx="148" cy="140" r="2" fill={stone} />
             <circle cx="148" cy="340" r="2" fill={stone} />
-            <text x="78" y="244" fill={stone} fontSize="10" fontWeight="500" fontFamily="Inter" className="font-tabular">
-              670 FT DEPTH
-            </text>
 
             {/* Vertex Coordinate Pins */}
             <g transform="translate(180, 140)">
               <circle cx="0" cy="0" r="4" fill={graphite} />
               <circle cx="0" cy="0" r="1.5" fill="var(--c-ivory)" />
-              <text x="-8" y="-8" fill={graphite} fontSize="9" fontFamily="Inter" className="font-tabular">V1</text>
             </g>
             <g transform="translate(420, 120)">
               <circle cx="0" cy="0" r="4" fill={graphite} />
               <circle cx="0" cy="0" r="1.5" fill="var(--c-ivory)" />
-              <text x="8" y="-8" fill={graphite} fontSize="9" fontFamily="Inter" className="font-tabular">V2 (18.725°N, 73.813°E)</text>
             </g>
             <g transform="translate(400, 340)">
               <circle cx="0" cy="0" r="4" fill={graphite} />
               <circle cx="0" cy="0" r="1.5" fill="var(--c-ivory)" />
-              <text x="8" y="16" fill={graphite} fontSize="9" fontFamily="Inter" className="font-tabular">V3 (Road Access)</text>
             </g>
             <g transform="translate(160, 340)">
               <circle cx="0" cy="0" r="4" fill={graphite} />
               <circle cx="0" cy="0" r="1.5" fill="var(--c-ivory)" />
-              <text x="-60" y="16" fill={graphite} fontSize="9" fontFamily="Inter" className="font-tabular">V4 (Ingress)</text>
-            </g>
-
-            {/* Center Area Badge */}
-            <g transform="translate(265, 225)">
-              <rect x="-65" y="-18" width="130" height="36" rx="4" fill={graphite} stroke="var(--c-line)" strokeWidth="1" />
-              <text x="0" y="-1" textAnchor="middle" fill="var(--c-ivory)" fontSize="11" fontWeight="600" fontFamily="Inter" className="font-tabular">
-                PARCEL #109
-              </text>
-              <text x="0" y="12" textAnchor="middle" fill={lime} fontSize="9" fontWeight="600" fontFamily="Inter" className="font-tabular">
-                3.00 ACRES • CLEAR TITLE
-              </text>
-            </g>
-
-            {/* AI Match Overlay Pin */}
-            <g transform="translate(380, 190)">
-              <rect x="0" y="0" width="76" height="24" rx="4" fill={lime} stroke={graphite} strokeWidth="1" />
-              <text x="38" y="15" textAnchor="middle" fill={graphite} fontSize="10" fontWeight="700" fontFamily="Inter">
-                ★ 97% AI MATCH
-              </text>
-            </g>
-
-            {/* Power / Water Ingress Icons */}
-            <g transform="translate(160, 270)">
-              <rect x="-42" y="-10" width="36" height="20" rx="3" fill="var(--c-ivory)" stroke={graphite} strokeWidth="1" />
-              <text x="-24" y="4" textAnchor="middle" fill={graphite} fontSize="9" fontWeight="600">33 KV</text>
-            </g>
-            <g transform="translate(400, 270)">
-              <rect x="6" y="-10" width="36" height="20" rx="3" fill="var(--c-ivory)" stroke={moss} strokeWidth="1" />
-              <text x="24" y="4" textAnchor="middle" fill={moss} fontSize="9" fontWeight="600">Water Line</text>
             </g>
           </svg>
         </div>
@@ -329,7 +284,7 @@ export const AbstractPlotVisual: React.FC<AbstractPlotVisualProps> = ({
               setViewMode((prev) => (prev === 'real' ? 'cadastral' : 'real'));
             }}
             className="bg-graphite/90 hover:paint-graphite text-ivory text-[10px] font-semibold px-2 py-1 rounded-[3px] border border-ink-2 flex items-center gap-1.5 shadow-md cursor-pointer transition-colors"
-            title="Click to toggle between Drone Site Photo and 3D Cadastral Survey"
+            title="Switch between the photo and illustrated outline"
           >
             {viewMode === 'real' ? (
               <>
@@ -339,7 +294,7 @@ export const AbstractPlotVisual: React.FC<AbstractPlotVisualProps> = ({
             ) : (
               <>
                 <Layers className="w-3 h-3 text-clay" />
-                <span>3D Cadastral</span>
+                <span>Outline</span>
               </>
             )}
           </button>
@@ -356,10 +311,8 @@ export const AbstractPlotVisual: React.FC<AbstractPlotVisualProps> = ({
 
       {/* Bottom info strip */}
       <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-[10px] text-mist font-tabular pointer-events-none z-10">
-        <span className="bg-graphite/90 px-1.5 py-0.5 rounded-[3px] border border-ink-4 text-ivory">
-          {category || 'CAD-ID'}: PLT-{(areaDisplay.replace(/\D/g, '') || '300')}
-        </span>
-        <span className="text-moss bg-ivory font-bold px-1.5 py-0.5 rounded-[3px] flex items-center gap-1">
+        {category && <span className="bg-graphite/90 px-1.5 py-0.5 rounded-[3px] border border-ink-4 text-ivory">{category}</span>}
+        <span className="ml-auto text-moss bg-ivory font-bold px-1.5 py-0.5 rounded-[3px] flex items-center gap-1">
           <ShieldCheck className="w-3 h-3 text-moss" />
           <span>OUTLINE ONLY</span>
         </span>

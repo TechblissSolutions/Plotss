@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { adminListings, signedDocUrl } from "@/lib/db/admin";
+import { adminListings } from "@/lib/db/admin";
 import { createServiceClient } from "@/lib/supabase/service";
 import { formatINR } from "@/lib/format";
 import { getFeatures } from "@/lib/features";
@@ -8,6 +8,9 @@ import { slaStatus } from "@/lib/sla";
 import { decideDocument, decideListing, rerunScreenAction } from "../actions";
 import { Badge, btn, Card, PageHeader } from "../ui";
 import type { AdminListing } from "@/lib/db/admin";
+import { getFactReviewWorkspace } from "@/lib/db/verification";
+import { FactReviewForm } from "./FactReviewForm";
+import { normalizeUuid } from "@/lib/identity/contract";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Verification Center — Admin" };
@@ -119,22 +122,24 @@ export default async function VerificationCenter({
 }) {
   await requireAdmin();
   const sp = await searchParams;
-  const selectedId = sp.listing ?? null;
+  const selectedId = normalizeUuid(sp.listing);
   const query = (sp.q ?? "").trim().toLowerCase();
   const riskFilter = sp.risk ?? "";
 
-  const [pending, features] = await Promise.all([
+  const [pending, features, requested] = await Promise.all([
     adminListings("pending"),
     getFeatures(),
+    selectedId ? adminListings(undefined, selectedId) : [],
   ]);
 
   /* Compute SLA and doc progress for each listing */
-  const enriched = pending.map((p) => {
+  const enrich = (p: AdminListing) => {
     const sla = slaStatus(p.created_at);
     const docVerified = p.docs.filter((d) => d.status === "verified").length;
     const docTotal = p.docs.length;
     return { listing: p, sla, docProgress: { verified: docVerified, total: docTotal } };
-  });
+  };
+  const enriched = pending.map(enrich);
 
   /* Sort: overdue first, then by days left ascending */
   enriched.sort((a, b) => {
@@ -162,11 +167,10 @@ export default async function VerificationCenter({
   });
 
   /* Selected listing detail */
-  const selectedEntry = selectedId ? enriched.find((e) => e.listing.id === selectedId) : null;
+  const selectedEntry = requested[0] ? enrich(requested[0]) : null;
   const selected = selectedEntry?.listing ?? null;
 
-  /* Signed URLs and audit history for selected listing */
-  const signedLinks = new Map<string, string>();
+  /* Audit and fact review history for the selected listing */
   type AuditRow = {
     id: string;
     action: string;
@@ -174,8 +178,8 @@ export default async function VerificationCenter({
     admin_id: string | null;
     details: Record<string, unknown> | null;
   };
-  const auditHistory = selected
-    ? (await Promise.all([
+  const [auditHistory, factReview] = selected
+    ? await Promise.all([
       (async () => {
         const svc = createServiceClient();
         const { data: rows } = await svc
@@ -187,13 +191,9 @@ export default async function VerificationCenter({
         const history: AuditRow[] = rows ?? [];
         return history;
       })(),
-      ...selected.docs.map(async (d) => {
-        if (!d.file) return;
-        const url = await signedDocUrl(d.file);
-        if (url) signedLinks.set(d.id, url);
-      }),
-    ]))[0]
-    : [];
+      getFactReviewWorkspace(selected.id),
+    ])
+    : [[], null] as const;
   const adminNames = new Map<string, string>();
   const adminIds = [...new Set(auditHistory.map((r) => r.admin_id).filter((id): id is string => Boolean(id)))];
   if (adminIds.length > 0) {
@@ -330,7 +330,7 @@ export default async function VerificationCenter({
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-base font-semibold text-slate-900">{selected.title}</h2>
                       <Badge tone="amber">pending</Badge>
-                      {features.humanReview && selected.is_verified && <Badge tone="green">Verified</Badge>}
+                      {features.humanReview && selected.is_verified && <Badge tone="green">Documents reviewed</Badge>}
                       {(() => {
                         const sla = selectedEntry!.sla;
                         return sla.overdue
@@ -395,6 +395,7 @@ export default async function VerificationCenter({
                 </Card>
               )}
 
+              {factReview && <FactReviewForm listing={selected.id} review={factReview} />}
               {/* Document checklist */}
               {features.collectDocuments && (
                 <Card
@@ -407,7 +408,7 @@ export default async function VerificationCenter({
                 >
                   {selected.docs.length === 0 ? (
                     <p className="py-4 text-sm text-slate-500">
-                      The seller has not submitted any documents. You may still approve the listing — the Verified badge will not appear.
+                      The seller has not submitted an evidence file. Listing approval remains a separate decision.
                     </p>
                   ) : (
                     <ul className="divide-y divide-slate-100">
@@ -420,14 +421,14 @@ export default async function VerificationCenter({
                             </Badge>
                           </div>
 
-                          {signedLinks.get(doc.id) ? (
+                          {doc.file ? (
                             <a
-                              href={signedLinks.get(doc.id)}
+                              href={`/admin/verification/documents/${doc.id}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-block text-xs font-medium text-blue-600 hover:underline"
                             >
-                              Open file ↗ <span className="text-slate-400">(link expires in 10 min)</span>
+                              Open file ↗
                             </a>
                           ) : (
                             <span className="text-xs text-slate-400">No file attached</span>
@@ -500,14 +501,14 @@ export default async function VerificationCenter({
                     <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-amber-400 text-[10px] font-bold text-white">!</span>
                     <p className="text-sm text-amber-900">
                       <span className="font-medium">{unverifiedDocs.length} document{unverifiedDocs.length === 1 ? "" : "s"} not yet verified.</span>{" "}
-                      The listing can still be published, but the <strong>Verified badge</strong> will not appear until all documents are verified.
+                      Listing approval and individual document decisions are recorded separately.
                     </p>
                   </div>
                 )}
 
                 {!features.humanReview && (
                   <p className="mb-4 text-xs text-slate-500">
-                    Staff verification is off — the Verified badge feature is disabled. Listings can be approved without document review.
+                    The legacy document indicator is disabled. You can publish a listing without an evidence match.
                   </p>
                 )}
 
@@ -548,7 +549,7 @@ export default async function VerificationCenter({
                     <p className="mb-3 text-sm text-emerald-900">
                       This will make the listing <strong>publicly visible</strong> on the site.
                       {features.humanReview && !allDocsVerified && selected.docs.length > 0 && (
-                        <> The Verified badge will not appear until all documents are verified.</>
+                        <> Publishing preserves the current document decisions.</>
                       )}
                     </p>
                     <form action={decideListing}>

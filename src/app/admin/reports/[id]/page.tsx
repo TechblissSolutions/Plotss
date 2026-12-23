@@ -94,6 +94,7 @@ export default async function ReportDetailPage({
                 <div className="col-span-2">
                   <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Reported listing</dt>
                   <dd className="mt-1 text-slate-700">{report.property_title}</dd>
+                  {report.property_id && <Link className="text-sm underline" href={`/admin/verification?listing=${report.property_id}`}>Review the listing</Link>}
                 </div>
               )}
               {report.reported_user_name && (

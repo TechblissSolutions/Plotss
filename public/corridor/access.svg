@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 420" role="img" aria-label="Illustrative warehouse with a separate narrow approach">
+    <defs><pattern id="paper-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#bbb9aa" opacity=".45"/></pattern><linearGradient id="roof-falloff" x2="1" y2=".7"><stop stop-color="#e8e6d7"/><stop offset="1" stop-color="#bfcbc6"/></linearGradient></defs>
+    <path d="M18 20h614v374H18z" fill="url(#paper-grid)"/>
+    <path d="m59 283 273-167 255 102-276 164z" fill="#c5cbbd" stroke="#7d8d82" stroke-width="1.5"/>
+    <path d="m78 282 89 34 285-166-90-34zm184 64 63 24 245-149-53-21z" fill="#778991"/>
+    <path d="m81 284 82 32 258-150m-140 186 239-139" fill="none" stroke="#e5e9e3" stroke-width="2" stroke-dasharray="9 8"/>
+    <path d="m160 240 225-130 140 59-223 136z" fill="#12262b" opacity=".18"/>
+    <path d="M301 157v127l198-115V45z" fill="#5b7475" stroke="#42575c"/>
+    <path d="M161 96v126l140 62V157z" fill="#899a96" stroke="#42575c"/>
+    <path d="m161 96 204-116 134 65-198 112z" fill="url(#roof-falloff)" stroke="#42575c" stroke-width="2" transform="translate(0 19)"/>
+    <path d="m161 115 140 61 198-112v-19L301 157 161 96z" fill="#bac4be" stroke="#42575c"/>
+    <path d="m164 206 136 61M177 124l-.3 94m37-78v94m35-78v92m35-77v92m43-102v88m38-109v87m37-109v88m39-108v86m36-108v86" fill="none" stroke="#e3e8dc" opacity=".46"/>
+    <path d="m327 219 27-15v35l-27 16zm41-24 28-16v35l-28 16zm43-25 28-16v35l-28 17z" fill="#29474e" stroke="#a3b5aa"/>
+    <path d="m140 300 38-23m-43 15 11 13m27-35 11 13m279-25 27 10m-29-16-5 14m37-5-5 14" fill="none" stroke="#aa4b28" stroke-width="2"/>
+    <g font-family="sans-serif" font-size="16" fill="#78391f" font-weight="700"><text x="78" y="329">12 m road</text><text x="459" y="296">7.5 m pinch</text></g></svg>

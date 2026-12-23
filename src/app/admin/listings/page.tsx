@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { adminListings, signedDocUrl } from "@/lib/db/admin";
+import { adminListings } from "@/lib/db/admin";
 import { formatINR } from "@/lib/format";
 import { getFeatures } from "@/lib/features";
 import { decideDocument, decideListing, rerunScreenAction } from "../actions";
@@ -19,8 +19,6 @@ export default async function ApprovalQueue({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const status = TABS.includes(sp.status ?? "") ? sp.status! : "pending";
   const [list, features] = await Promise.all([adminListings(status), getFeatures()]);
-  const links = new Map<string, string>();
-  await Promise.all(list.flatMap((p) => p.docs).filter((d) => d.file).map(async (d) => { const u = await signedDocUrl(d.file!); if (u) links.set(d.id, u); }));
 
   return (
     <main className="mx-auto max-w-6xl space-y-4">
@@ -55,7 +53,7 @@ export default async function ApprovalQueue({ searchParams }: { searchParams: Pr
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-semibold text-slate-900">{p.title}</h3>
                 <Badge tone={STATUS_TONE[p.status as keyof typeof STATUS_TONE] ?? "gray"}>{p.status}</Badge>
-                {p.is_verified && features.humanReview && <Badge tone="green">Verified</Badge>}
+                {p.is_verified && features.humanReview && <Badge tone="green">Documents reviewed</Badge>}
                 {p.status === "pending" && (() => {
                   const sla = slaStatus(p.created_at);
                   return sla.overdue
@@ -98,7 +96,7 @@ export default async function ApprovalQueue({ searchParams }: { searchParams: Pr
                     <form key={d.id} action={decideDocument} className="mb-2 border-b border-slate-200 pb-2 last:mb-0 last:border-0 last:pb-0">
                       <input type="hidden" name="id" value={d.id} />
                       <div className="flex items-center justify-between text-sm"><span>{d.name}</span><Badge tone={d.status === "verified" ? "green" : d.status === "rejected" ? "red" : "gray"}>{d.status}</Badge></div>
-                      {links.get(d.id) ? <a href={links.get(d.id)} target="_blank" rel="noopener" className="text-xs text-blue-600 underline">Open file ↗ (link expires in 10 min)</a> : <span className="text-xs text-slate-500">No file attached</span>}
+                      {d.file ? <a href={`/admin/verification/documents/${d.id}`} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 underline">Open file ↗</a> : <span className="text-xs text-slate-500">No file attached</span>}
                       <input name="ref" defaultValue={d.ref ?? ""} placeholder="Document reference no." className="mt-1.5 w-full rounded-md border border-slate-300 px-2 py-1 text-xs" />
                       <div className="mt-1.5 flex gap-1.5">
                         <button name="status" value="verified" className="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white">Verify</button>
@@ -119,7 +117,7 @@ export default async function ApprovalQueue({ searchParams }: { searchParams: Pr
             {p.status === "live" && <button name="status" value="draft" className={btn.secondary}>Unpublish</button>}
             {p.status !== "rejected" && <button name="status" value="rejected" className={btn.danger}>Reject</button>}
             {p.status === "live" && <button name="status" value="sold" className={btn.secondary}>Mark sold</button>}
-            <span className="text-xs text-slate-500">{features.humanReview ? "The Verified badge appears only when every document is verified." : "Staff verification is off: this listing will not show a Verified badge."}</span>
+            <Link href={`/admin/verification?listing=${p.id}`} className="text-xs text-blue-600 underline">Open verification center</Link>
           </form>
         </Card>
       ))}

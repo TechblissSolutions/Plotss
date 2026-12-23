@@ -8,6 +8,8 @@ import { useClerkBrowserSession } from '@/components/PlotssAuthProvider';
 import { Header } from './components/Header';
 import { useData } from './data/DataProvider';
 import { loadSavedIds, mergeSaved, setSaved } from '@/app/(site)/saved-actions';
+import { continueEnquiry } from '@/app/(site)/enquiry-continuation-actions';
+import { removeTabContinuation } from '@/lib/enquiry-continuation';
 import { TrackingProvider } from './tracking/TrackingProvider';
 import { Footer } from './components/Footer';
 import { CompareTray } from './components/CompareTray';
@@ -132,6 +134,8 @@ export function AppShell({ session, children }: { session: Session | null; child
   const logout = useCallback(async () => {
     if (clerk) return clerk.signOut();
     if (isSupabaseBrowserConfigured) {
+      const held = removeTabContinuation();
+      if (held) await continueEnquiry(held, 'discard').catch(() => {});
       const { error } = await supabaseBrowser().auth.signOut();
       if (error) return;
     } else if (!(await fetch('/api/dev-login', { method: 'DELETE' })).ok) return;
@@ -148,6 +152,7 @@ export function AppShell({ session, children }: { session: Session | null; child
 
   return (
     <AppCtx.Provider value={value}>
+      <a href="#market-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-60 focus:rounded-sm focus:bg-white focus:p-3">Skip to content</a>
       <Header
         currentScreen={screenFromPath(pathname)}
         onNavigate={navigate}
@@ -157,7 +162,7 @@ export function AppShell({ session, children }: { session: Session | null; child
         onLogout={logout}
         savedCount={savedIds.length}
       />
-      <div className="flex-1">{children}</div>
+      <div id="market-content" tabIndex={-1} className="flex-1">{children}</div>
       <TrackingProvider features={features} signedIn={Boolean(session)} staff={session?.role === "admin"} />
       <Footer onNavigate={navigate} />
       <CompareTray

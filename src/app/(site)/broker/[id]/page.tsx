@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const [features, brokers] = await Promise.all([getFeatures(), getBrokers()]);
   const b = features.brokers ? brokers.find((x) => x.id === id) : null;
-  return b ? buildMetadata({ path: `/broker/${b.id}`, title: `${b.name} — verified land broker`, description: b.bio || `${b.name}, ${b.firmName}. Verified listings on PLOTSS.` })
+  return b ? buildMetadata({ path: `/broker/${b.id}`, title: `${b.name} — land broker`, description: b.bio || `${b.name}, ${b.firmName}. Listings on PLOTSS.` })
     : { title: "Broker not found", robots: { index: false, follow: false } };
 }
 

@@ -83,9 +83,15 @@ export async function createTeam(name: string, owner: string, admin: Awaited<Ret
 
 export async function warehouseEnquiry(owner: string, buyer: string, agency: string, message: string, buyerEmail?: string) {
   const service = agencyService();
+  const reviewPhase = ['phase1c', 'phase2', 'phase3'].includes(phase);
+  const category = reviewPhase ? (await service.from('categories').select('id').eq('slug', 'warehousing').single()).data : null;
+  if (reviewPhase && !category) throw new Error('Missing the owned warehouse category.');
+  const city = ['phase2', 'phase3'].includes(phase) ? (await service.from('cities').select('id').eq('slug', 'ghaziabad').single()).data : null;
   const listing = await service.from('properties').insert({
     title: 'Warehouse lease fixture', slug: 'phase0c-warehouse-' + randomUUID(), listing_type: 'lease',
     owner_id: owner, broker_id: agency, area_unit: 'acre', status: 'live',
+    ...(category && { category_id: category.id }),
+    ...(city && { city_id: city.id, micro_market: 'Provider matching district' }),
   }).select('id').single();
   if (!listing.data || listing.error) throw new Error('Could not seed a warehouse listing.');
   if (marketplacePhase && buyerEmail) {

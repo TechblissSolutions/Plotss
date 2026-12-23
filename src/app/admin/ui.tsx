@@ -33,7 +33,7 @@ export function PageHeader({
   );
 }
 
-/* ── AdminPageHeader — refined header with neumorphic accent bar ── */
+/* ── Shared admin page heading ── */
 export function AdminPageHeader({
   title,
   subtitle,
@@ -44,23 +44,18 @@ export function AdminPageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
       <div className="space-y-1.5">
         <div className="flex items-center gap-3">
-          <span
-            className="inline-block h-5 w-1 rounded-full"
-            style={{ background: "linear-gradient(180deg, #FF850B, #E66D00)" }}
-            aria-hidden
-          />
-          <h1 className="text-[22px] font-semibold tracking-[-0.02em] leading-7 text-slate-900">
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-slate-900">
             {title}
           </h1>
         </div>
         {subtitle && (
-          <p className="max-w-2xl pl-4 text-sm leading-6 text-slate-500">{subtitle}</p>
+          <p className="max-w-2xl text-sm leading-6 text-slate-700">{subtitle}</p>
         )}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -79,7 +74,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)] ${className}`}
+      className={`min-w-0 rounded-lg border border-slate-200 bg-white ${className}`}
       aria-label={title}
     >
       {title && (
@@ -88,7 +83,7 @@ export function Card({
           {note && <p className="mt-0.5 text-xs leading-5 text-slate-500">{note}</p>}
         </div>
       )}
-      <div className="p-5">{children}</div>
+      <div className="p-3.5 sm:p-5">{children}</div>
     </section>
   );
 }

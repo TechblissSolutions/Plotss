@@ -124,7 +124,7 @@ export function SellerDashboard({ listings, leads }: { listings: SellerListing[]
     return (
       <div className={`${card} py-12 text-center`}>
         <h3 className="font-serif-headline text-2xl font-bold">List your first piece of land</h3>
-        <p className="mx-auto mt-2 max-w-lg text-sm text-stone">It takes about 5 minutes and it is free. We check every listing before buyers see it. Have the location, size and price ready.</p>
+        <p className="mx-auto mt-2 max-w-lg text-sm text-stone">Have the location, measurements and asking terms ready. Submitted listings go through review before publication.</p>
         <Link href="/post-listing" className="paint-clay mt-5 inline-block rounded-sm px-6 py-3 text-sm font-bold text-ivory">Post a listing</Link>
       </div>
     );
@@ -144,7 +144,10 @@ export function SellerDashboard({ listings, leads }: { listings: SellerListing[]
           <h3 className="font-serif-headline text-lg font-bold">Needs your attention</h3>
           <ul className="mt-2 space-y-1.5 text-sm">
             {newLeads > 0 && <li>{newLeads} buyer{newLeads === 1 ? '' : 's'} waiting for a reply. <a href="#leads" className="font-semibold text-clay underline">Reply now</a></li>}
-            {rejected.map((l) => <li key={l.id}>&ldquo;{l.title}&rdquo; was not approved{l.reviewNote ? `: ${l.reviewNote}` : '.'}</li>)}
+            {rejected.map((l) => <li key={l.id} className="space-y-1 border-t border-line pt-2">
+              <strong>{l.title}</strong><p>{l.reviewNote || 'Review is required before this listing can go live.'}</p>
+              <Link href={`/dashboard/edit/${l.id}`} className="market-link">Open correction form</Link>
+            </li>)}
           </ul>
         </section>
       )}

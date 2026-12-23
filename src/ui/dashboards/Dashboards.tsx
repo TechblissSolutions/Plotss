@@ -1,5 +1,4 @@
 'use client';
-import React from 'react';
 import Link from 'next/link';
 import { saveBrokerProfile } from '@/app/(app)/actions';
 import { slaStatus } from '@/lib/sla';
@@ -9,22 +8,13 @@ import type { Listing } from '../types';
 import { AgencyTeam } from './AgencyWorkspace';
 import { CloseListingButton, closureLabel } from './CloseListingButton';
 import type { AgencyWorkspace } from '@/lib/db/agency';
+import { isWarehouseRental } from '@/lib/warehouse';
 
 const card = 'bg-white rounded-md border border-line p-5';
 const chip = 'text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm font-tabular';
 const STATUS: Record<string, string> = {
   live: 'paint-moss text-ivory', pending: 'bg-sand text-graphite', draft: 'bg-sand text-stone', sold: 'paint-graphite text-ivory', rejected: 'paint-clay text-ivory',
 };
-
-function Stat({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
-  return (
-    <div className={card}>
-      <div className="text-[11px] uppercase tracking-wider font-bold text-stone font-tabular">{label}</div>
-      <div className="text-3xl font-black font-tabular mt-1">{value}</div>
-      {note && <div className="text-[11px] text-stone mt-1">{note}</div>}
-    </div>
-  );
-}
 
 function ListingRow({ l }: { l: Listing }) {
   return (
@@ -53,6 +43,8 @@ function ListingRow({ l }: { l: Listing }) {
       <div className="flex items-center gap-6 text-xs font-tabular">
         <div><span className="text-stone block text-[11px] uppercase">Views</span><b className="text-base">{l.viewsCount}</b></div>
         <div><span className="text-stone block text-[11px] uppercase">Leads</span><b className="text-base text-clay">{l.enquiriesCount}</b></div>
+        {l.brokerId && l.status !== 'sold' && (l.industrialPlot || isWarehouseRental(l.category, l.listingType)) &&
+          <Link href={`/dashboard/edit/${l.id}`} className="rounded-sm border border-line px-3 py-1.5 font-semibold">Edit listing</Link>}
         {l.status === 'live' && <Link href={`/listing/${l.slug}`} target="_blank" className="paint-graphite text-ivory px-3 py-1.5 rounded-sm">View live ↗</Link>}
         {l.status === 'live' && <CloseListingButton listing={l} />}
       </div>
@@ -63,38 +55,44 @@ function ListingRow({ l }: { l: Listing }) {
 /* ------------------------------ BROKER ------------------------------ */
 type BrokerProfile = { id: string; name: string; firm_name: string | null; rera_number: string | null; verified: boolean } | null;
 
-export function BrokerDashboard({ listings, leads, profile, name, workspace }: { listings: Listing[]; leads: Lead[]; profile: BrokerProfile; name: string; workspace?: AgencyWorkspace }) {
-  const views = listings.reduce((a, l) => a + l.viewsCount, 0);
+export function BrokerDashboard({ listings, leads, profile, name, workspace, canPost }: {
+  listings: Listing[]; leads: Lead[]; profile: BrokerProfile; name: string; workspace?: AgencyWorkspace; canPost: boolean;
+}) {
+  const membership = workspace?.membership;
+  const open = leads.filter((lead) => lead.status === 'open').length;
   const stages = ['open', 'contacted', 'visit', 'closed'] as const;
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-5">
+      <section aria-label="Agency access" className="rounded-md border border-line bg-white p-4">
+        <h2 className="market-heading">{membership?.name || profile?.firm_name || profile?.name || 'Agency workspace'}</h2>
+        {membership && <p className="mt-1 text-sm text-stone">{membership.owner ? 'Agency owner' : membership.inventory ? 'Inventory and assigned enquiries' : 'Assigned enquiries only'} · <span className="capitalize">{membership.status}</span></p>}
+        <nav aria-label="Agency tasks" className="mt-2 flex flex-wrap gap-x-4">
+          <a href="#agency-enquiries" className="market-link">Enquiries{open > 0 ? ` (${open} need a reply)` : ''}</a>
+          <a href="#agency-inventory" className="market-link">Listings ({listings.length})</a>
+          {membership?.owner && <a href="#agency-team" className="market-link">Agency team</a>}
+          {workspace && <Link href="/dashboard/invitations" className="market-link">Invitations</Link>}
+        </nav>
+      </section>
       {!profile?.verified && (!workspace?.membership || workspace.membership.owner) && (
         <section className="border border-clay rounded-md p-5 bg-white">
           <h3 className="font-serif-headline text-lg font-bold">{profile ? 'Verification pending' : 'Complete your broker profile'}</h3>
           <p className="text-sm text-stone mt-1">Your public profile and Verified badge go live after our team checks your RERA / agency proof.</p>
           <form action={saveBrokerProfile} className="grid gap-3 md:grid-cols-2 mt-4 text-sm">
-            <input name="name" required placeholder="Your name" defaultValue={profile?.name ?? name} className="border border-line rounded-sm px-3 py-2" />
-            <input name="firm" placeholder="Firm / agency name" defaultValue={profile?.firm_name ?? ''} className="border border-line rounded-sm px-3 py-2" />
-            <input name="rera" placeholder="RERA registration number" defaultValue={profile?.rera_number ?? ''} className="border border-line rounded-sm px-3 py-2" />
-            <input name="cities" placeholder="Cities (comma separated)" className="border border-line rounded-sm px-3 py-2" />
-            <input name="years" type="number" placeholder="Years active" className="border border-line rounded-sm px-3 py-2" />
-            <textarea name="bio" rows={2} placeholder="Short bio" className="border border-line rounded-sm px-3 py-2 md:col-span-2" />
-            <button className="paint-graphite text-ivory rounded-sm px-4 py-2 font-semibold md:col-span-2 justify-self-start">{profile ? 'Update profile' : 'Submit for verification'}</button>
+            <label className="market-label">Your name<input name="name" required defaultValue={profile?.name ?? name} className="market-field" /></label>
+            <label className="market-label">Firm or agency name<input name="firm" defaultValue={profile?.firm_name ?? ''} className="market-field" /></label>
+            <label className="market-label">RERA registration number<input name="rera" defaultValue={profile?.rera_number ?? ''} className="market-field" /></label>
+            <label className="market-label">Cities (comma separated)<input name="cities" className="market-field" /></label>
+            <label className="market-label">Years active<input name="years" type="number" className="market-field" /></label>
+            <label className="market-label md:col-span-2">Short bio<textarea name="bio" rows={2} className="market-field" /></label>
+            <button className="market-primary justify-self-start md:col-span-2">{profile ? 'Update profile' : 'Submit for verification'}</button>
           </form>
         </section>
       )}
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Stat label="Listings" value={listings.length} />
-        <Stat label="Total views" value={views} />
-        <Stat label="Leads" value={leads.length} />
-        <Stat label="Conversion" value={views ? `${((leads.length / views) * 100).toFixed(1)}%` : '—'} note="Leads ÷ views" />
-      </div>
-      {workspace && <AgencyTeam workspace={workspace} />}
-      <section className={card}>
-        <div className="flex items-center justify-between pb-3 border-b border-line">
+      <section id="agency-inventory" className={`${card} scroll-mt-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
           <h3 className="font-serif-headline text-xl font-bold">Listings</h3>
           <div className="flex gap-2 text-xs">
-            <Link href="/post-listing" className="paint-clay text-ivory font-semibold px-4 py-2 rounded-sm">+ Add listing</Link>
+            {canPost && <Link href="/post-listing" className="market-primary">Add listing</Link>}
             {profile?.verified && <Link href={`/broker/${profile.id}`} target="_blank" className="border border-line px-4 py-2 rounded-sm">Public profile ↗</Link>}
           </div>
         </div>
@@ -103,18 +101,18 @@ export function BrokerDashboard({ listings, leads, profile, name, workspace }: {
           {!listings.length && <p className="py-8 text-center text-sm text-stone">No listings yet.</p>}
         </div>
       </section>
-      <section className={card}>
+      <section id="agency-enquiries" className={`${card} scroll-mt-4`}>
         <h3 className="font-serif-headline text-xl font-bold pb-3 border-b border-line mb-4">Lead pipeline</h3>
         <div className="grid gap-4 md:grid-cols-4 mb-6">
           {stages.map((s) => (
             <div key={s} className="bg-ivory border border-line rounded-sm p-3">
               <div className="text-[11px] uppercase font-bold text-stone font-tabular">{LEAD_LABEL[s]} · {leads.filter((l) => l.status === s).length}</div>
-              {leads.filter((l) => l.status === s).slice(0, 3).map((l) => <div key={l.id} className="text-xs mt-2 truncate">{l.buyerName}</div>)}
             </div>
           ))}
         </div>
         <LeadsInbox leads={leads} team={workspace?.membership?.owner ? workspace.team : undefined} />
       </section>
+      {workspace && <AgencyTeam workspace={workspace} />}
     </div>
   );
 }

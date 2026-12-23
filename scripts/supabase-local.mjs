@@ -12,37 +12,68 @@ import { createClient } from "@supabase/supabase-js";
 const root = realpathSync(fileURLToPath(new URL("../", import.meta.url)));
 const sourceDir = join(root, "supabase");
 const phase = process.env.PLOTSS_LOCAL_DB_PHASE ?? "phase0a";
-if (!["phase0a", "phase0b2", "phase0c", "phase0d", "phase0e", "phase0e-restore"].includes(phase)) throw new Error("Choose a supported disposable phase.");
+if (!["phase0a", "phase0b2", "phase0c", "phase0d", "phase0e", "phase0e-restore", "phase1a", "phase1b-baseline", "phase1b", "phase1c", "phase2", "phase3"].includes(phase)) throw new Error("Choose a supported disposable phase.");
 const work = join(root, ".supabase-local", phase);
 const generated = join(work, "supabase");
 const migrationDir = join(generated, "migrations");
 const marker = join(work, "plotss-local.json");
 const cliVersion = "2.75.0";
-const isPhase0e = phase === "phase0e" || phase === "phase0e-restore";
+const isPhase3 = phase === "phase3";
+const isPhase2 = phase === "phase2" || isPhase3;
+const isPhase1c = phase === "phase1c" || isPhase2;
+const isPhase1b = phase === "phase1b" || isPhase1c;
+const loopbackOnly = isPhase1b || phase === "phase1b-baseline";
+const isPhase1a = phase === "phase1a" || loopbackOnly;
+const isPhase0e = phase === "phase0e" || phase === "phase0e-restore" || isPhase1a;
 const marketplacePhase = phase === "phase0d" || isPhase0e;
 const agencyPhase = phase === "phase0c" || marketplacePhase;
-const offset = { phase0d: 100, phase0e: 200, "phase0e-restore": 300 }[phase] ?? 0;
+// Phase 3 uses the existing migration's exact local issuer after Phase 2 has stopped.
+// Independent workdir, project labels and health checks keep ownership separate.
+const offset = { phase0d: 100, phase0e: 200, "phase0e-restore": 300, phase1a: 400, "phase1b-baseline": 400, phase1b: 500, phase1c: 600, phase2: 700, phase3: 700 }[phase] ?? 0;
 const ports = [55430, 55431, 55432, 55433, 55434, 55437].map((port) => port + offset);
 const [, apiPort, dbPort] = ports;
-const appPort = { phase0d: 43223, phase0e: 43226, "phase0e-restore": 43228 }[phase] ?? 43220;
+const appPort = { phase0d: 43223, phase0e: 43226, "phase0e-restore": 43228, phase1a: 43231, "phase1b-baseline": 43232, phase1b: 43233, phase1c: 43234, phase2: 43235, phase3: 43236 }[phase] ?? 43220;
 const apiUrl = `http://127.0.0.1:${apiPort}`;
 const command = process.argv[2] ?? "check";
 const clerkMode = process.env.PLOTSS_AUTH_PROVIDER === "clerk";
 if (clerkMode && phase === "phase0a") throw new Error("Clerk requires an owned identity-enabled database.");
+const productionPreview = command === "preview";
 const appHost = clerkMode || (phase !== "phase0a" && command === "dev") ? "localhost" : "127.0.0.1";
 const appUrl = `http://${appHost}:${appPort}`;
-if (process.argv.length > 3 || !["check", "prepare", "start", "advance", "replay", "upgrade", "verify", "test", "browser", "release-browser", "journey-browser", "agency-browser", "agency-rollback", "clerk-agency", "clerk-agency-continuity", "clerk-browser", "rollback-browser", "clerk-continuity", "backup-fixture", "restore-fixture", "benchmark", "dev", "stop"].includes(command)) {
+if (process.argv.length > 3 || !["check", "prepare", "start", "advance", "replay", "upgrade", "verify", "test", "pilot", "browser", "release-browser", "warehouse-browser", "industrial-browser", "verification-browser", "matching-browser", "recovery-browser", "journey-browser", "agency-browser", "agency-rollback", "clerk-agency", "clerk-agency-continuity", "clerk-browser", "rollback-browser", "clerk-continuity", "backup-fixture", "restore-fixture", "benchmark", "dev", "preview", "stop"].includes(command)) {
   throw new Error("Choose a supported local stack or verification command without extra arguments.");
 }
 if (["advance", "agency-browser", "agency-rollback", "clerk-agency", "clerk-agency-continuity"].includes(command) && !agencyPhase) throw new Error("Select an owned agency project.");
 if (command === "journey-browser" && !marketplacePhase) throw new Error("Select an owned marketplace project.");
-if (command === "release-browser" && phase !== "phase0e") throw new Error("Select the owned Phase 0E project.");
-if ((command === "backup-fixture" && phase !== "phase0e") || (["restore-fixture", "benchmark"].includes(command) && phase !== "phase0e-restore")) {
+if (command === "release-browser" && phase !== "phase0e" && !isPhase1a) throw new Error("Select an owned release project.");
+if (command === "warehouse-browser" && !isPhase1a) throw new Error("Select the owned Phase 1A project.");
+if (command === "industrial-browser" && !isPhase1b) throw new Error("Select the owned Phase 1B project.");
+if (command === "verification-browser" && !isPhase1c) throw new Error("Select the owned Phase 1C project.");
+if (command === "matching-browser" && !isPhase2) throw new Error("Select the owned Phase 2 project.");
+const recoveryBrowser = command === "recovery-browser";
+const phase4Snapshot = isPhase3 && dirname(root) === realpathSync(tmpdir()) &&
+  /^plotss-phase4-synthetic-[a-f0-9]{32}$/.test(basename(root));
+if (command === "pilot" && (!phase4Snapshot || clerkMode)) {
+  throw new Error("The pilot requires the separate Phase 4 synthetic checkout and Supabase mode.");
+}
+if (productionPreview && (!phase4Snapshot || clerkMode)) {
+  throw new Error("The production preview requires the separate Phase 4 synthetic checkout and Supabase mode.");
+}
+if (recoveryBrowser && (!isPhase3 || dirname(root) !== realpathSync(tmpdir()) ||
+    (!/^plotss-phase31-synthetic-[a-f0-9]{32}$/.test(basename(root)) && !phase4Snapshot) || process.env.PLOTSS_LOCAL_RELEASE_SNAPSHOT)) {
+  throw new Error("Recovery browser checks require a separate synthetic checkout.");
+}
+if ((command === "backup-fixture" && phase !== "phase0e" && !phase4Snapshot) ||
+    (command === "restore-fixture" && phase !== "phase0e-restore" && !phase4Snapshot) ||
+    (command === "benchmark" && phase !== "phase0e-restore" && !isPhase1a)) {
   throw new Error("Select the dedicated Phase 0E source or restore project for the corresponding fixture command.");
+}
+if (command === "benchmark" && process.env.PLOTSS_BENCH_MODE === "candidate" && !phase4Snapshot) {
+  throw new Error("Candidate-only benchmarking requires the separate Phase 4 synthetic checkout.");
 }
 if (command === "upgrade" && phase === "phase0a") throw new Error("The upgrade rehearsal requires an owned Phase 0B.2 or 0C project.");
 const clerkBrowser = ["clerk-browser", "clerk-continuity", "clerk-agency", "clerk-agency-continuity"].includes(command);
-const supabaseBrowser = ["browser", "release-browser", "journey-browser", "rollback-browser", "agency-browser", "agency-rollback"].includes(command);
+const supabaseBrowser = recoveryBrowser || ["browser", "release-browser", "warehouse-browser", "industrial-browser", "verification-browser", "matching-browser", "journey-browser", "rollback-browser", "agency-browser", "agency-rollback"].includes(command);
 if (clerkBrowser && !clerkMode) throw new Error("Select the Clerk provider to run the Phase 0B.2 browser suite.");
 if (supabaseBrowser && clerkMode) throw new Error("Run the Supabase browser suite with PLOTSS_AUTH_PROVIDER=supabase.");
 if (command === "rollback-browser" && phase === "phase0a") throw new Error("Select an identity-enabled disposable project to verify rollback.");
@@ -63,8 +94,8 @@ function releaseAppRoot() {
   const path = process.env.PLOTSS_LOCAL_RELEASE_SNAPSHOT;
   if (!path) return root;
   const dir = realpathSync(path);
-  if (phase !== "phase0e" || (!supabaseBrowser && !clerkBrowser) ||
-      dirname(dir) !== realpathSync(tmpdir()) || !basename(dir).startsWith("plotss-phase0e-final-") ||
+  if ((phase !== "phase0e" && !isPhase1a) || (!supabaseBrowser && !clerkBrowser) ||
+      dirname(dir) !== realpathSync(tmpdir()) || !(isPhase3 ? /^plotss-phase3-(?:baseline|final)-[a-f0-9]{32}$/.test(basename(dir)) : basename(dir).startsWith(isPhase2 ? "plotss-phase2-final-" : isPhase1c ? "plotss-phase1c-final-" : isPhase1b ? "plotss-phase1b-final-" : isPhase1a ? "plotss-phase1a-final-" : "plotss-phase0e-final-")) ||
       !existsSync(join(dir, "candidate-files.txt")) || !existsSync(join(dir, "node_modules", "next", "package.json")) ||
       [".env", ".env.local", ".env.development", ".env.development.local", ".env.production", ".env.production.local", ".git"].some((name) => existsSync(join(dir, name)))) {
     throw new Error("Release browser checks require the isolated Phase 0E snapshot.");
@@ -109,7 +140,9 @@ function renderMigrations() {
   });
   if (originals.some((file) => !seen.has(file))) throw new Error("A source migration is missing from the fresh mapping.");
   const last = { phase0a: "20261218090017", phase0b2: "20261218090018", phase0c: "20261218090020", phase0d: "20261218090025",
-    phase0e: "20261218090027", "phase0e-restore": "20261218090027" }[phase];
+    phase0e: "20261218090027", "phase0e-restore": "20261218090027", phase1a: "20261218090032",
+    "phase1b-baseline": "20261218090032", phase1b: "20261218090037", phase1c: "20261218090043", phase2: "20261218090046",
+    phase3: phase4Snapshot ? "20261218090047" : "20261218090046" }[phase];
   return files.filter(({ version }) => version <= last);
 }
 
@@ -179,9 +212,17 @@ function cli(args) {
   const env = { ...process.env };
   delete env.SUPABASE_ACCESS_TOKEN;
   delete env.SUPABASE_DB_PASSWORD;
-  const result = spawnSync(process.execPath, [npm, "exec", "--yes", "--package=supabase@" + cliVersion,
-    "--", "supabase", ...args, "--workdir", work], { cwd: work, encoding: "utf8", env, maxBuffer: 16 * 1024 * 1024 });
-  if (result.status !== 0) throw new Error("Supabase CLI failed during " + args.slice(0, 2).join(" ") + ". CLI output is suppressed to protect local keys.");
+  const npmArgs = [npm, "exec", "--yes", "--package=supabase@" + cliVersion, "--", "supabase", ...args, "--workdir", work];
+  const cliArgs = loopbackOnly && ["start", "db"].includes(args[0])
+    ? [join(root, "scripts", "supabase-docker-loopback.mjs"), state().id, ports.join(","), ...npmArgs]
+    : npmArgs;
+  const result = spawnSync(process.execPath, cliArgs, { cwd: work, encoding: "utf8", env, maxBuffer: 16 * 1024 * 1024, windowsHide: true });
+  if (result.status !== 0) {
+    const status = String(result.stderr).match(/\b(?:HTTP(?: status)?|status (?:code)?)\D{0,5}(\d{3})\b/i)?.[1];
+    const binding = loopbackOnly && String(result.stderr).match(/Missing container host configuration|Unrecognized container name|Mismatched project label|Implicit or host networking was rejected|Unexpected published port (?:\d{1,5}|\(dynamic\))/)?.[0];
+    throw new Error("Supabase CLI failed during " + args.slice(0, 2).join(" ") +
+      (status ? " (HTTP " + status + ")." : ".") + (binding ? " " + binding + "." : "") + " CLI output is suppressed to protect local keys.");
+  }
   return result.stdout;
 }
 
@@ -197,7 +238,7 @@ function findContainer(info, service) {
 
 function runningDb(info) {
   const db = findContainer(info, "db");
-  if (!db?.running || !db.ports?.["5432/tcp"]?.some(({ HostPort }) => HostPort === String(dbPort))) {
+  if (!db?.running || !matchesPort(db.ports?.["5432/tcp"], dbPort)) {
     throw new Error("The expected disposable database project and port did not match.");
   }
   return db.id;
@@ -209,6 +250,46 @@ function ownedDb(info) {
   return id;
 }
 
+function matchesPort(bindings, port) {
+  return bindings?.some(({ HostPort }) => HostPort === String(port)) &&
+    (!loopbackOnly || bindings.every(({ HostIp, HostPort }) => HostIp === "127.0.0.1" && HostPort === String(port)));
+}
+
+function verifyLoopback(info) {
+  if (!loopbackOnly) return;
+  const listed = docker(["ps", "--filter", "label=com.supabase.cli.project=" + info.id, "--format", "{{.Names}}"]);
+  if (listed.status !== 0 || !listed.stdout.trim()) throw new Error("Could not inspect the owned Phase 1B containers.");
+  const published = new Set();
+  for (const name of listed.stdout.trim().split(/\r?\n/)) {
+    const svc = /^supabase_(\w+)_(plotss-(?:phase1(?:b(?:-baseline)?|c)|phase[23])-[a-f0-9]{12})$/.exec(name);
+    if (!svc || svc[2] !== info.id) throw new Error("Unexpected container on the Phase 1B stack.");
+    const container = findContainer(info, svc[1]);
+    for (const bindings of Object.values(container?.ports ?? {})) {
+      for (const { HostIp, HostPort } of bindings ?? []) {
+        if (HostIp !== "127.0.0.1" || !ports.includes(Number(HostPort))) throw new Error("Docker published a Phase 1B service outside loopback.");
+        published.add(HostPort);
+      }
+    }
+  }
+  for (const required of [apiPort, dbPort, ports[4]]) {
+    if (!published.has(String(required))) throw new Error("A required Phase 1B port is missing.");
+  }
+  const listening = new Set();
+  for (const family of ["tcp", "tcpv6"]) {
+    const host = spawnSync("netstat.exe", ["-an", "-p", family], { encoding: "utf8", windowsHide: true });
+    if (host.status !== 0) throw new Error("Could not inspect Windows IPv4 and IPv6 listeners.");
+    for (const line of host.stdout.split(/\r?\n/)) {
+      const [, address, , status] = line.trim().split(/\s+/);
+      const port = address?.split(":").at(-1);
+      if (status !== "LISTENING" || !published.has(port)) continue;
+      if (address !== "127.0.0.1:" + port) throw new Error("Windows has a non-loopback listener for a Phase 1B port.");
+      listening.add(port);
+    }
+  }
+  if (listening.size !== published.size) throw new Error("Windows loopback listeners did not match Docker publishing.");
+  console.log("Owned Docker and Windows IPv4/IPv6 verified loopback-only ports " + [...listening].sort().join(", ") + ".");
+}
+
 function recordDb(info) {
   info.container = runningDb(info);
   const nextMarker = `${marker}.${randomUUID()}.tmp`;
@@ -216,19 +297,35 @@ function recordDb(info) {
   renameSync(nextMarker, marker);
 }
 
-function reset(info, files) {
+function resetDatabase(info, version) {
   ownedDb(info);
-  cli(["db", "reset", "--local", "--no-seed"]);
-  // CLI 2.75 replaces the PostgreSQL 17 container during a local reset.
+  try {
+    cli(["db", "reset", "--local", "--no-seed", ...(version ? ["--version", version] : [])]);
+  } catch (error) {
+    // CLI 2.75 can replace PostgreSQL before reporting a later startup error.
+    const replacement = findContainer(info, "db");
+    if (replacement?.running && replacement.id !== info.container &&
+        replacement.ports?.["5432/tcp"]?.some(({ HostPort }) => HostPort === String(dbPort))) {
+      recordDb(info);
+      console.log("Recorded the replacement container for the same owned local project.");
+    }
+    throw error;
+  }
   recordDb(info);
+  if (loopbackOnly) verifyApi(info);
+}
+
+function reset(info, files) {
+  resetDatabase(info);
   return verify(info, files);
 }
 
 function verifyApi(info) {
   const api = findContainer(info, "kong");
-  if (!api?.running || !api.ports?.["8000/tcp"]?.some(({ HostPort }) => HostPort === String(apiPort))) {
+  if (!api?.running || !matchesPort(api.ports?.["8000/tcp"], apiPort)) {
     throw new Error("The expected disposable API project and port did not match.");
   }
+  verifyLoopback(info);
 }
 
 function localApiKeys() {
@@ -252,7 +349,7 @@ async function checkPorts(checkedPorts = ports) {
     await new Promise((resolve, reject) => {
       const socket = createServer();
       socket.once("error", () => reject(new Error("Local port " + port + " is occupied or unavailable.")));
-      socket.listen(port, "0.0.0.0", () => socket.close(resolve));
+      socket.listen(port, loopbackOnly ? "127.0.0.1" : "0.0.0.0", () => socket.close(resolve));
     });
   }
 }
@@ -316,7 +413,8 @@ try {
         recordDb(info);
       }
       verifyApi(info);
-      configureLocalIdentity(info);
+      configureLocalIdentity(info, isPhase2 && files.at(-1)?.version === "20261218090043" ? "http://127.0.0.1:56031"
+        : phase === "phase1c" && files.at(-1)?.version === "20261218090037" ? "http://127.0.0.1:55931" : apiUrl);
       console.log(`Verified local project on API port ${apiPort} and DB port ${dbPort}.`);
       verify(info, files);
     } else if (command === "replay") {
@@ -342,17 +440,31 @@ try {
       }
       if (marketplacePhase) console.log(psql(info, sql("phase0d-journeys.sql")));
       if (isPhase0e) console.log(psql(info, sql("phase0e-evidence.sql")));
+      if (isPhase1a) console.log(psql(info, sql("phase1a-warehouse.sql")));
+      if (isPhase1b) console.log(psql(info, sql("phase1b-land.sql")));
+      if (isPhase1c) console.log(psql(info, sql("phase1c-verification.sql")));
+      if (isPhase2) console.log(psql(info, sql("phase2-matching.sql")));
+    } else if (command === "pilot") {
+      verify(info, files);
+      verifyApi(info);
+      configureLocalIdentity(info);
+      const pilot = readFileSync(join(sourceDir, "scripts", "phase4-pilot.sql"), "utf8").replaceAll("http://127.0.0.1:55431", apiUrl);
+      console.log(psql(info, pilot));
     } else if (command === "upgrade") {
       ownedDb(info);
       verifyApi(info);
-      const previous = isPhase0e ? "20261218090025" : marketplacePhase ? "20261218090020" : phase === "phase0c" ? "20261218090018" : "20261218090017";
+      const previous = isPhase2 ? "20261218090043" : isPhase1c ? "20261218090037" : isPhase1b ? "20261218090032" : isPhase1a ? "20261218090027" : isPhase0e ? "20261218090025" : marketplacePhase ? "20261218090020" : phase === "phase0c" ? "20261218090018" : "20261218090017";
       if (agencyPhase && !clerkMode) throw new Error("Select Clerk mode for the identity upgrade fixture.");
-      cli(["db", "reset", "--local", "--no-seed", "--version", previous]);
-      recordDb(info);
+      resetDatabase(info, previous);
       verify(info, files.filter(({ version }) => version <= previous));
-      if (agencyPhase) configureLocalIdentity(info, isPhase0e ? "http://127.0.0.1:55531" : phase === "phase0d" ? "http://127.0.0.1:55431" : apiUrl);
-      const script = readFileSync(join(sourceDir, "scripts", isPhase0e ? "phase0e-upgrade.sql" : marketplacePhase ? "phase0d-upgrade.sql" :
-        phase === "phase0c" ? "phase0c-upgrade.sql" : "phase0b2-upgrade.sql"), "utf8").replaceAll("http://127.0.0.1:55431", apiUrl);
+      const previousApi = isPhase2 ? "http://127.0.0.1:56031" : isPhase1c ? "http://127.0.0.1:55931" : isPhase1b ? "http://127.0.0.1:55831" : isPhase1a ? "http://127.0.0.1:55731" :
+        isPhase0e ? "http://127.0.0.1:55531" : phase === "phase0d" ? "http://127.0.0.1:55431" : apiUrl;
+      if (agencyPhase) configureLocalIdentity(info, previousApi);
+      const fixture = (name) => readFileSync(join(sourceDir, "scripts", name), "utf8").replaceAll("http://127.0.0.1:55431", isPhase1b ? previousApi : apiUrl);
+      const script = fixture(isPhase0e ? "phase0e-upgrade.sql" : marketplacePhase ? "phase0d-upgrade.sql" :
+        phase === "phase0c" ? "phase0c-upgrade.sql" : "phase0b2-upgrade.sql") + (isPhase1a ? "\n" + fixture("phase1a-upgrade.sql") : "") +
+        (isPhase1b ? "\n" + fixture("phase1b-upgrade.sql") : "") + (isPhase1c ? "\n" + fixture("phase1c-upgrade.sql") : "") +
+        (isPhase2 ? "\n" + fixture("phase2-upgrade.sql") : "");
       psql(info, "\\set before_upgrade true\n" + script);
       const { privateKey } = localApiKeys();
       const service = createClient(apiUrl, privateKey, { auth: { persistSession: false } });
@@ -377,7 +489,14 @@ try {
       const { privateKey } = localApiKeys();
       const service = createClient(apiUrl, privateKey, { auth: { persistSession: false } });
       const { rehearseComplaintBackup } = await import("./phase0e-backup.mjs");
-      await rehearseComplaintBackup({ command, root, service, fingerprint, seed: (sql) => psql(info, sql) });
+      let backupWorkdir;
+      if (phase4Snapshot) {
+        const source = command === "backup-fixture" ? root : realpathSync(process.env.PLOTSS_LOCAL_PHASE4_BACKUP_SOURCE ?? "");
+        if (dirname(source) !== realpathSync(tmpdir()) || !/^plotss-phase4-synthetic-[a-f0-9]{32}$/.test(basename(source)) ||
+            (command === "restore-fixture" && source === root)) throw new Error("Restore requires a separate Phase 4 synthetic source.");
+        backupWorkdir = join(source, ".supabase-local", phase);
+      }
+      await rehearseComplaintBackup({ command, root, service, fingerprint, backupWorkdir, seed: (sql) => psql(info, sql) });
     } else if (command === "benchmark") {
       verify(info, files);
       verifyApi(info);
@@ -402,26 +521,32 @@ try {
         WHATSAPP_PROVIDER: "local-stub", RESEND_API_KEY: "", ZEPTO_API_KEY: "", ZOHO_CLIENT_ID: "",
         MSG91_API_KEY: "", TWILIO_ACCOUNT_SID: "", E2E_RUN_LIVE: clerkBrowser || supabaseBrowser ? "true" : "false",
         E2E_CONFIRM_NOT_PRODUCTION: "true", E2E_SUPABASE_URL: apiUrl, E2E_SUPABASE_SERVICE_ROLE_KEY: privateKey };
-      if (phase === "phase0e" && supabaseBrowser) {
+      if ((phase === "phase0e" || isPhase1a) && supabaseBrowser) {
         const inbox = findContainer(info, "inbucket");
-        if (!inbox?.running || !inbox.ports?.["8025/tcp"]?.some(({ HostPort }) => HostPort === "55634")) {
+        if (!inbox?.running || !inbox.ports?.["8025/tcp"]?.some(({ HostPort }) => HostPort === String(ports[4]))) {
           throw new Error("Phase 0E browser verification requires its owned local inbox.");
         }
-        env.E2E_PLOTSS_INBOX = "http://127.0.0.1:55634";
+        env.E2E_PLOTSS_INBOX = `http://127.0.0.1:${ports[4]}`;
       }
+      if (phase4Snapshot) env.E2E_PLOTSS_LISTING_DRAFTS = "1";
       if (clerkMode) Object.assign(env, localClerk.credentials, { PLOTSS_LOCAL_CLERK_ORIGIN: appUrl });
       env.PLOTSS_AGENCY_ROLLBACK = command === "agency-rollback" ? "1" : "0";
-      env.PLOTSS_LOCAL_BROWSER_OWN_FIXTURES = ["release-browser", "journey-browser", "agency-browser", "agency-rollback"].includes(command) ? "1" : "0";
-      const buildForBrowser = supabaseBrowser && env.PLOTSS_LOCAL_BROWSER_BUILD === "1";
+      const captureDesign = isPhase3 && supabaseBrowser && /^(before|after)$/.test(env.PLOTSS_PHASE3_CAPTURE ?? "");
+      const captureCorridor = phase4Snapshot && command === "browser" && env.PLOTSS_PHASE5B_CAPTURE === "1";
+      env.PLOTSS_LOCAL_BROWSER_OWN_FIXTURES = captureDesign || captureCorridor || recoveryBrowser || ["release-browser", "warehouse-browser", "industrial-browser", "verification-browser", "matching-browser", "journey-browser", "agency-browser", "agency-rollback"].includes(command) ? "1" : "0";
+      const buildForBrowser = productionPreview || (supabaseBrowser && (captureCorridor || env.PLOTSS_LOCAL_BROWSER_BUILD === "1" || (isPhase1a && command === "agency-rollback")));
       const appRoot = releaseAppRoot();
       env.PLOTSS_LOCAL_VERIFIED_APP_ROOT = appRoot;
       env.PLOTSS_LOCAL_BROWSER_BUILD = buildForBrowser ? "1" : "0";
       env.PLOTSS_LOCAL_WEB_DEV = buildForBrowser ? "0" : "1";
-      env.PLOTSS_CLERK_LOCAL_TURBOPACK = clerkBrowser && phase === "phase0e" ? "1" : "0";
+      env.PLOTSS_CLERK_LOCAL_TURBOPACK = clerkBrowser && (phase === "phase0e" || isPhase1a) ? "1" : "0";
       await checkPorts([appPort]);
       const webDir = buildForBrowser ? "web-build" : env.PLOTSS_CLERK_LOCAL_TURBOPACK === "1" ? "web-clerk-dev" : "web-dev";
+      const baselineApp = isPhase3 && basename(appRoot).startsWith("plotss-phase3-baseline-");
+      const webPhase = baselineApp ? "phase2" : phase;
+      env.PLOTSS_LOCAL_BASELINE_APPLICATION = baselineApp ? "1" : "0";
       const appState = join(appRoot, ".supabase-local");
-      const webWork = join(appState, phase);
+      const webWork = join(appState, webPhase);
       const tsconfig = join(webWork, `${webDir}-tsconfig.json`);
       if ([appState, webWork, tsconfig, join(webWork, webDir)].some((path) => existsSync(path) && realpathSync(path) !== path)) {
         throw new Error("The local web output cannot use filesystem links.");
@@ -433,23 +558,57 @@ try {
       }));
       if (buildForBrowser) {
         const build = spawnSync(process.execPath, [join(appRoot, "node_modules", "next", "dist", "bin", "next"),
-          "build", "--webpack"], { cwd: appRoot, env, stdio: "inherit" });
+          "build", "--webpack"], { cwd: appRoot, env: { ...env, PLOTSS_LOCAL_DB_PHASE: webPhase }, stdio: "inherit" });
         if (build.status !== 0) throw new Error("The isolated local database browser build failed.");
+      }
+      if (recoveryBrowser) {
+        env.PLOTSS_PHASE31_FAULT_STATE = join(work, "phase31-catalogue-fault.txt");
+        writeFileSync(env.PLOTSS_PHASE31_FAULT_STATE, "healthy");
+        const fixture = join(root, "e2e", "support", "phase31-catalogue-fault.cjs").replaceAll("\\", "/");
+        env.NODE_OPTIONS = `${env.NODE_OPTIONS ?? ""} --require="${fixture}"`.trim();
       }
       const playwright = join(root, "node_modules", "@playwright", "test", "cli.js");
       const clerkFilter = command === "clerk-agency" ? ["--grep", "staff invitation"]
         : command === "clerk-agency-continuity" ? ["--grep", "agency continuity"]
         : command === "clerk-continuity" ? ["--grep", "rollback continuity"]
         : env.PLOTSS_LOCAL_CLERK_CASE === "link" ? ["--grep", "link to the existing seller"] : ["--grep-invert", "rollback continuity"];
-      const browserSpec = { "release-browser": "phase0e-release.spec.ts", "journey-browser": "phase0d-journeys.spec.ts", "rollback-browser": "phase0b2-rollback.spec.ts", "agency-browser": "phase0c-agency.spec.ts", "agency-rollback": "phase0c-provider.spec.ts" }[command];
+      const browserSpec = { "release-browser": ["phase0e-release.spec.ts"], "warehouse-browser": ["phase1a-warehouse.spec.ts", "phase0d-journeys.spec.ts"],
+        "industrial-browser": ["phase1b-land.spec.ts"], "verification-browser": ["phase1c-verification.spec.ts"],
+        "matching-browser": isPhase3 ? ["phase2-matching.spec.ts", "phase3-acceptance.spec.ts"] : ["phase2-matching.spec.ts"],
+        "recovery-browser": phase4Snapshot ? ["phase4-startup.spec.ts", "phase31-recovery.spec.ts"] : ["phase31-recovery.spec.ts"],
+        "journey-browser": ["phase0d-journeys.spec.ts"], "rollback-browser": ["phase0b2-rollback.spec.ts"],
+        "agency-browser": ["phase0c-agency.spec.ts"],
+        "agency-rollback": isPhase1a ? ["phase0c-provider.spec.ts", "phase0d-journeys.spec.ts"] : ["phase0c-provider.spec.ts"] }[command];
+      const browserProjects = ["warehouse-browser", "industrial-browser"].includes(command) && !env.PLOTSS_LOCAL_BROWSER
+        ? ["--project=chromium", "--project=firefox"]
+        : [env.PLOTSS_LOCAL_BROWSER === "firefox" ? "--project=firefox" : "--project=chromium"];
       const args = clerkBrowser
         ? [playwright, "test", "--config", "playwright.clerk-local.config.ts", ...clerkFilter]
         : supabaseBrowser
-        ? [playwright, "test", ...(browserSpec ? [browserSpec] : env.PLOTSS_LOCAL_BROWSER_ALL === "1" ? [] : ["phase0a-database.spec.ts"]),
-          env.PLOTSS_LOCAL_BROWSER === "firefox" ? "--project=firefox" : "--project=chromium"]
-        : [join(root, "node_modules", "next", "dist", "bin", "next"), "dev", "--webpack", "--hostname", appHost, "--port", String(appPort)];
-      const app = spawnSync(process.execPath, args, { cwd: root, env, stdio: "inherit" });
-      process.exitCode = app.status ?? 1;
+          ? [playwright, "test", ...(captureCorridor ? ["phase5b-corridor.spec.ts"] : captureDesign ? ["phase3-visual.spec.ts"] : browserSpec ?? (env.PLOTSS_LOCAL_BROWSER_ALL === "1" ? [] : ["phase0a-database.spec.ts"])), ...browserProjects]
+          : [join(root, "node_modules", "next", "dist", "bin", "next"),
+            ...(productionPreview ? ["start"] : ["dev", "--webpack"]), "--hostname", appHost, "--port", String(appPort)];
+      if (productionPreview) console.log(`Verified local Phase 4 preview at ${appUrl} with Supabase Auth.`);
+      const restoreCaptureTheme = captureDesign && env.PLOTSS_PHASE3_CAPTURE === "after";
+      const previousTheme = restoreCaptureTheme
+        ? psql(info, "select encode(convert_to(to_jsonb(s)::text, 'UTF8'), 'hex') from public.site_settings s where key = 'theme';")
+        : "";
+      if (!/^(?:[0-9a-f]{2})*$/.test(previousTheme)) throw new Error("Could not snapshot the local visual fixture theme.");
+      try {
+        const app = spawnSync(process.execPath, args, { cwd: root, env, stdio: "inherit" });
+        process.exitCode = app.status ?? 1;
+      } finally {
+        if (restoreCaptureTheme) {
+          // Use the owned PostgreSQL connection for fixture cleanup. App roles do not have theme DELETE permission.
+          psql(info, previousTheme
+            ? `insert into public.site_settings (key, value, updated_at)
+               select key, value, updated_at
+               from jsonb_populate_record(null::public.site_settings, convert_from(decode('${previousTheme}', 'hex'), 'UTF8')::jsonb)
+               where key = 'theme'
+               on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at;`
+            : "delete from public.site_settings where key = 'theme';");
+        }
+      }
     }
   }
 } catch (error) {

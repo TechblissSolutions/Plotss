@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 420" role="img" aria-label="Plan of a 20,000 square foot billed floor and an 18,000 square foot usable portion">
+    <defs><pattern id="floor-hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#e7e2d2"/><path d="M0 1h12" stroke="#bfad88"/></pattern></defs>
+    <rect x="79" y="94" width="478" height="233" fill="url(#floor-hatch)" stroke="#3d5155" stroke-width="2"/><rect x="79" y="94" width="430" height="233" fill="#b8c9b3" stroke="#3d5155" stroke-width="2"/>
+    <path d="M79 65h478M79 53v24m478-24v24M59 94v233m-9 0h18m-18-233h18" stroke="#a64525" stroke-width="2"/>
+    <g fill="#243b37" text-anchor="middle" font-size="20" font-family="sans-serif"><text x="320" y="53">200 ft billed width</text><text x="294" y="214">18,000 sq ft usable</text><text x="315" y="366">20,000 sq ft billed</text></g></svg>

@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { ShaderBackground } from "@/components/ShaderBackground";
 import { markOnboardedAction, selfAddCapabilityAction } from "../self-actions";
 
 export const metadata = { title: "Welcome to PLOTSS", robots: { index: false, follow: false } };
@@ -11,13 +10,12 @@ export default async function OnboardingPage() {
   if (!s) redirect("/?login=1");
 
   return (
-    <main className="relative flex min-h-[100svh] items-center justify-center px-4 py-12 overflow-hidden">
-      <ShaderBackground opacity={0.05} className="absolute inset-0 w-full h-full" />
+    <main className="container-site flex min-h-[65svh] justify-center bg-ivory py-8">
 
       <div className="relative z-10 w-full max-w-md">
         {/* Card — subtle entrance via CSS animation, no JS required */}
         <div
-          className="rounded-2xl border border-line bg-white/95 backdrop-blur-sm p-8 shadow-sm"
+          className="rounded-md border border-line bg-white p-4 sm:p-6"
           style={{
             animation: 'onboard-in 0.55s cubic-bezier(0.23,1,0.32,1) both',
           }}

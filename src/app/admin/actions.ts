@@ -9,7 +9,7 @@ import { writeContent } from "@/lib/content/store";
 import { screenAndStore } from "@/lib/ai/screen";
 import { writeFeatures } from "@/lib/features";
 import { createServiceClient } from "@/lib/supabase/service";
-import type { Role } from "@/lib/types";
+import type { PropertyStatus, Role } from "@/lib/types";
 import type { ContentState } from "@/ui/content";
 
 const s = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max);
@@ -21,9 +21,9 @@ export async function decideListing(f: FormData) {
   const status = s(f, "status");
   if (!["live", "rejected", "draft", "pending", "sold"].includes(status)) return;
   const listingId = s(f, "id", 64);
-  await setListingStatus(listingId, status as "live", s(f, "note", 500));
   const session = await getSession();
-  if (session) {
+  if (!session) return;
+  if (await setListingStatus(listingId, status as PropertyStatus, session, s(f, "note", 500))) {
     const actionName = status === "live" ? "approve_listing" : status === "rejected" ? "reject_listing" : `set_listing_${status}`;
     await logAdminAction(session.id, actionName, "listing", listingId, { status, note: s(f, "note", 500) || undefined });
   }

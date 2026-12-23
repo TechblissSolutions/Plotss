@@ -1,5 +1,7 @@
 # 26. Agent UI Context
 
+Phase 5B uses the Industrial Corridor identity, with a pale masthead, cinematic discovery imagery, burnt orange `#A83C17` and Manrope headings. The panorama and inspection styles live in `src/app/corridor.css`. The editable defaults remain in `src/lib/theme/defaults.ts` and `src/app/globals.css`. See the [current design system](PLOTSS-DESIGN-SYSTEM.md) for tokens, shared controls and focus rules. The older palette below records the earlier design iteration.
+
 **Audience: AI coding agents.** Expands on [04 UX/UI design](04-ux-ui-design.md) with exact tokens and conventions.
 
 ## Theme

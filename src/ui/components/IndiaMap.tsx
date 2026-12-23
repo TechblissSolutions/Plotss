@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 
 /** leftPct/topPct are position-on-the-map-image percentages (0-100), not real lat/lng — see INDIA_PATH note below. */
-export type MapCity = { slug: string; name: string; state: string; leftPct: number; topPct: number; plotCount: number; comingSoon?: boolean };
+export type MapCity = { slug: string; name: string; state: string; leftPct: number; topPct: number; plotCount?: number; comingSoon?: boolean };
 
 /**
  * India outline as a single static SVG path (400x500 viewBox) with cities placed by pre-computed
@@ -35,8 +35,10 @@ export function IndiaMap({ cities, onSelectCity }: { cities: MapCity[]; onSelect
         <path d={INDIA_PATH} fill="url(#india-fill)" stroke="var(--c-line)" strokeWidth={1.5} strokeLinejoin="round" fillRule="evenodd" filter="url(#india-shadow)" />
       </svg>
 
-      {cities.map((city) => (
-        <button
+      {cities.map((city) => {
+        const detail = city.comingSoon ? 'Coming soon' : city.plotCount === undefined ? '' :
+          `${city.plotCount} ${city.plotCount === 1 ? 'listing' : 'listings'}`;
+        return <button
           key={city.slug}
           type="button"
           onMouseEnter={() => setHovered(city.slug)}
@@ -44,30 +46,26 @@ export function IndiaMap({ cities, onSelectCity }: { cities: MapCity[]; onSelect
           onMouseLeave={() => setHovered((h) => (h === city.slug ? null : h))}
           onBlur={() => setHovered((h) => (h === city.slug ? null : h))}
           onClick={() => { if (!city.comingSoon) onSelectCity(city); }}
-          aria-label={`${city.name} — ${city.comingSoon ? 'Coming soon' : `${city.plotCount} ${city.plotCount === 1 ? 'listing' : 'listings'}`}`}
+          aria-disabled={city.comingSoon || undefined}
+          aria-label={detail ? `${city.name} — ${detail}` : city.name}
           className={`group absolute -translate-x-1/2 -translate-y-1/2 focus:z-20 hover:z-20 ${city.comingSoon ? 'cursor-default' : 'cursor-pointer'}`}
           style={{ left: `${city.leftPct}%`, top: `${city.topPct}%` }}
         >
           <span className={`relative flex items-center justify-center ${city.comingSoon ? 'h-9 w-9' : 'h-11 w-11'}`}>
-            {!city.comingSoon && <span className="absolute inset-2 animate-ping rounded-full paint-clay opacity-35" />}
             <span
               className={`relative rounded-full shadow-[0_1px_4px_rgba(18,20,26,0.35)] transition-transform duration-150 group-hover:scale-110 ${
                 city.comingSoon ? 'h-2 w-2 border border-white/90 paint-stone' : 'h-3 w-3 border-2 border-white paint-clay'
               }`}
             />
           </span>
-          <span
-            className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 scale-95 whitespace-nowrap rounded-md border border-line bg-white px-2.5 py-1.5 text-[11px] shadow-md transition-all duration-150 ${
-              hovered === city.slug ? 'scale-100 opacity-100' : 'opacity-0'
-            }`}
+          {hovered === city.slug && <span aria-hidden="true"
+            className={`pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md border border-line bg-white px-2.5 py-1.5 text-xs shadow-card ${city.leftPct >= 50 ? 'right-3' : 'left-3'}`}
           >
             <span className="font-semibold text-graphite">{city.name}</span>
-            <span className="ml-1.5 text-clay">
-              {city.comingSoon ? 'Coming soon' : `${city.plotCount} ${city.plotCount === 1 ? 'listing' : 'listings'}`}
-            </span>
-          </span>
-        </button>
-      ))}
+            {detail && <span className="ml-1.5 text-clay">{detail}</span>}
+          </span>}
+        </button>;
+      })}
     </div>
   );
 }

@@ -3,6 +3,8 @@ import { getCities } from "@/lib/db/cities";
 import { getFeatures } from "@/lib/features";
 import { saveFeaturesAction, toggleCityAction } from "../actions";
 import { Badge, btn, Card, EmptyState, PageHeader } from "../ui";
+import { getAvailabilityPolicy } from "@/lib/db/verification";
+import { AvailabilityPolicyForm } from "../verification/FactReviewForm";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Launch settings" };
@@ -21,12 +23,13 @@ function Toggle({ name, label, help, checked }: { name: string; label: string; h
 
 export default async function SettingsPage() {
   await requireAdmin();
-  const [f, cities] = await Promise.all([getFeatures(), getCities(true)]);
+  const [f, cities, availabilityDays] = await Promise.all([getFeatures(), getCities(true), getAvailabilityPolicy()]);
   const active = cities.filter((c) => c.active);
   return (
     <main className="mx-auto max-w-4xl">
       <PageHeader title="Launch settings" subtitle="Switch features on in phases. Every change here applies to the live site right after you save." />
 
+      {availabilityDays !== null && <div className="mt-4"><AvailabilityPolicyForm days={availabilityDays} /></div>}
       <form action={saveFeaturesAction} className="space-y-6">
         <Card title="Verification" note="Suggested launch: documents off, AI screening on, staff review off.">
           <p className="mb-3 text-sm text-slate-600">

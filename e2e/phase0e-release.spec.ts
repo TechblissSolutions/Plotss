@@ -3,14 +3,14 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { agencyService, localAgencyAccount, userApi } from './support/agency';
-import { assertSafeToRunLive, LIVE_ENABLED, liveEndpoint, localPublicClient, phase, restrictLiveBrowser, signInLiveBrowser, TEST_PASSWORD } from './support/live-db';
+import { apiPort, assertSafeToRunLive, LIVE_ENABLED, liveEndpoint, localPublicClient, phase, restrictLiveBrowser, signInLiveBrowser, TEST_PASSWORD, warehousePhase } from './support/live-db';
 
-test.skip(!LIVE_ENABLED || phase !== 'phase0e', 'Requires the owned Phase 0E project.');
+test.skip(!LIVE_ENABLED || (phase !== 'phase0e' && !warehousePhase), 'Requires an owned release verification project.');
 test.setTimeout(120_000);
 
 async function inboxLink(address: string, type: 'signup' | 'recovery', app: string) {
   const inbox = process.env.E2E_PLOTSS_INBOX;
-  if (inbox !== 'http://127.0.0.1:55634' || liveEndpoint !== 'http://127.0.0.1:55631') {
+  if (inbox !== `http://127.0.0.1:${apiPort + 3}` || liveEndpoint !== `http://127.0.0.1:${apiPort}`) {
     throw new Error('The owned inbox and API configuration did not match.');
   }
   let result: URL | undefined;
@@ -85,8 +85,13 @@ test('local email confirmation and recovery complete through the application', a
       originMatches: location.hostname === '127.0.0.1', ready: document.readyState }));
     throw new Error(`Confirmed auth callback did not show onboarding. ${JSON.stringify({ callback, rendering })}`);
   }
-  await page.getByRole('button', { name: /Find land/ }).click();
-  await expect(page).toHaveURL(/\/search$/);
+  await Promise.all([
+    page.waitForRequest((request) => new URL(request.url()).pathname === '/onboarding' && request.method() === 'POST', { timeout: 15_000 }),
+    page.getByRole('button', { name: /Find land/ }).click(),
+  ]);
+  expect((await ordinary.auth.signInWithPassword({ email, password: TEST_PASSWORD })).error).toBeNull();
+  await expect.poll(async () => (await ordinary.from('profiles').select('onboarded_at').single()).data?.onboarded_at, { timeout: 15_000 }).toBeTruthy();
+  await expect(page).toHaveURL(/\/search$/, { timeout: 15_000 });
   await consumeLink(page, confirmation, baseURL, true);
   await page.goto('/dashboard/buyer', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Buyer dashboard' })).toBeVisible();
@@ -266,7 +271,7 @@ test('public broker profile shows only live agency inventory and uses listing en
     await expect(visitor.getByRole('heading', { name: liveTitle })).toBeVisible();
     const missing = await visitor.goto(`/broker/${randomUUID()}`, { waitUntil: 'domcontentloaded' });
     expect([200, 404]).toContain(missing?.status());
-    await expect(visitor.getByText('This page could not be found.')).toBeVisible();
+    await expect(visitor.getByRole('heading', { name: 'Page unavailable', exact: true })).toBeVisible();
     await expect(visitor.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
     await expect(visitor.locator('#broker-profile-page')).toHaveCount(0);
   } finally {
@@ -280,7 +285,7 @@ test('public broker profile shows only live agency inventory and uses listing en
           expect((await service.from('site_settings').upsert(original.data)).error).toBeNull();
         } else {
           assertSafeToRunLive();
-          const { container } = JSON.parse(readFileSync('.supabase-local/phase0e/plotss-local.json', 'utf8'));
+          const { container } = JSON.parse(readFileSync(`.supabase-local/${phase}/plotss-local.json`, 'utf8'));
           execFileSync('docker', ['exec', '-i', container, 'psql', '-XqAt', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'], {
             input: "delete from public.site_settings where key = 'features';",
             stdio: ['pipe', 'pipe', 'pipe'],

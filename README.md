@@ -8,21 +8,25 @@ Search in plain language, see exactly which documents were reviewed, unlock the 
 ## Quick start
 
 ```bash
-npm install
+npm ci
 cp .env.example .env      # fill in the values (see docs/13-deployment-and-operations.md)
 npm run dev               # http://localhost:3000
 ```
 
-Without Supabase keys the site runs on demo data so you can explore it.
+With all Supabase variables blank, the site runs on demo data. Use the development server for demo sign-in.
 
-## One-time database setup
+## Fresh local database setup
 
-In the Supabase SQL Editor run, in order:
+Use Node 24, npm and a running local Linux-container engine. The [local Supabase guide](supabase/README.md) covers the disposable migration chain, verified workdir, local Auth, access tests and existing installations.
 
-1. `supabase/migrations/0001_init.sql`
-2. `supabase/migrations/0002_listings_cms_seo.sql`
-
-Then (optional demo content): `npx tsx --env-file=.env scripts/seed-db.ts`
+```bash
+npm run supabase:local -- start
+npm run supabase:local -- replay
+npm run supabase:local -- test
+npx playwright install chromium
+npm run supabase:local -- browser
+npm run supabase:local -- dev
+```
 
 ## Checks
 

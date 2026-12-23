@@ -37,9 +37,6 @@ f = "src/ui/components/Footer.tsx";
 s = readFileSync(f, "utf8");
 s = rep(s, "import { T } from '../content';", "import { T, Show } from '../content';");
 const a = s.indexOf('            <div className="pt-2 flex flex-wrap gap-2 text-xs">');
-const b = s.indexOf("            </div>\n", s.indexOf("footer.tnrera-registered", a)) ;
-const b2 = s.indexOf("            </div>\n", b + 5) >= 0 ? b : b;
-const endIdx = s.indexOf("</div>", s.indexOf("</span>", s.indexOf("footer.tnrera-registered", a))) ;
 // wrap: from a to the closing </div> of that container
 const close = s.indexOf("            </div>", s.indexOf("footer.tnrera-registered", a)) + "            </div>".length;
 s = s.slice(0, a) + '            <Show k="footer.rera-badges">\n' + s.slice(a, close) + "\n            </Show>" + s.slice(close);

@@ -1,4 +1,12 @@
-# Plotss permissions through Phase 0D
+# Plotss permissions through Phase 2
+
+## Phase 4 listing drafts and moderation
+
+| Action | Authorized actors | Enforcement |
+| --- | --- | --- |
+| Save or edit a private listing draft | Existing personal seller or active agency member with inventory permission | The Plotss session identifies the actor. The service-only writer repeats inventory checks and atomically records the property, contact and validated staged files. Public reads and the listing review queue omit the seller draft. |
+| Submit a seller draft or correct a rejected listing | Existing authorized listing manager | The writer checks the current row and clears the private draft marker when moving the offer to pending. The original file references remain attached. |
+| Approve or reject a listing | Separate platform reviewer | The server rejects a decision on the reviewer's own personal or agency offer. The decision subsequently checks the row status and current review and asking revisions before recording a successful audit event. |
 
 Plotss resolves the signed-in provider identity to the same internal account UUID. One active or suspended team membership can hold an agency seat. Personal buyer and seller permissions stay on the account. A verified legacy owner needs both explicit agency ownership and a matching active capability before owning the team. Ambiguous legacy agency ownership goes to platform admin review.
 
@@ -25,3 +33,24 @@ Plotss resolves the signed-in provider identity to the same internal account UUI
 | Read lead and change a visit | Eligible personal seller, active agency owner or current assigned member | Session-scoped lookup checks current access and the visit and assignment versions. The buyer can revise or cancel their own visit. Agency staff retain existing inventory and Storage boundaries. |
 | Reassign a lead and return it to the owner queue | Active agency owner or authorized membership lifecycle operation | A future open visit stays assigned or returns to the owner queue even when its internal sales stage is closed. Visit state and history survive the handoff. |
 | Edit, moderate or permanently close inventory | Authorized personal or agency inventory holder for edits and closure. Platform moderation retains its own checks. | The guarded writer commits listing, contact and document references together. Closure makes the listing unavailable and cancels future visits with buyer-visible history. |
+
+## Phase 1C availability and evidence
+
+| Action | Authorized actors | Current database boundary |
+| --- | --- | --- |
+| See availability and applicable area review | Anyone with access to the public offer | Search and map use the same eligibility/freshness predicate before pagination. Public summaries contain attribution by seller or agency, statement time and the reviewed area, evidence category and decision date when applicable. |
+| Confirm, pause, restore or permanently close inventory | Active personal seller for their own listing, agency owner or active staff with inventory access | The availability mutation resolves the actor, locks the listing and requires the expected offer revision and last event. A prior confirmation cannot reopen a closed property. Restoring inventory leaves each appointment awaiting its separate confirmation. |
+| Ask for or accept an update | Active buyer with their own eligible enquiry | At most one pending request per buyer and listing. An existing enquiry and assignment are reused. Contact consent, unlocks and the original quote stay in their existing records. A new buyer starts an editable enquiry draft. |
+| See and coordinate a waiting enquiry | Personal seller, agency owner or currently assigned staff within their lead permissions | The inbox follows the current assignment. An assigned-only teammate may coordinate visits using existing visit permissions. Inventory actions stay restricted to the listing owner or agency inventory team. |
+| Attach, replace or detach area evidence | The same current personal or agency inventory holder | The attachment write checks the current document and exact Storage version. The private upload must belong to the actor's folder. Replacing or detaching evidence invalidates the affected public match and retains the historical decision. |
+| Review an area or get a new review download | An active platform admin without ownership or agency interest in the listing | Review and signing use the request session. A review verifies the current listing and evidence revisions under lock. Signed URLs have a five-minute lifetime. Complaint attachments have their separate review path. |
+| Submit a discrepancy or apply a correction | Visitors may report. Current admins review reports and moderate corrections. | Complaint records and notes are private. A discrepancy report leaves the public claim and the listing position unchanged until an authorized correction. |
+
+## Phase 2 matching
+
+| Action | Authorized actors | Current database boundary |
+| --- | --- | --- |
+| Preview an unsaved requirement | Visitors and signed-in users | The public preview validates a bounded criterion schema and evaluates current public inventory. It writes no requirements, lead or contact event. |
+| Read, save, change, pause or remove a named requirement | Active buyer who owns the requirement | Owner-only RLS and current buyer capability guard reads. A session RPC scopes mutations by account and checks the expected revision. The older generic requirement retains its original data contract. |
+| Read saved results, counts or comparisons | Active owner of the selected requirement | The database derives the current internal account from the session. The same check applies to viewport counts and selected listings. Agency access grants no authority over another buyer's requirements. |
+| Ask a question after matching | Active buyer through the existing enquiry flow | Drafting is an application step. The existing enquiry transaction requires explicit contact consent and current terms, reconciles retries and keeps the original appointment history. |
