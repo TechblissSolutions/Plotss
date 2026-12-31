@@ -4,13 +4,24 @@ import { normalizeUuid } from "@/lib/identity/contract";
 import { readViewport } from "@/lib/search-query";
 import type { MatchLocation, MatchMap, MatchQuery, MatchResults, SavedMatch } from "@/lib/matching";
 
+function savedRequirementQuery(client: Awaited<ReturnType<typeof createSessionClient>>) {
+  return client.from("buyer_match_requirements").select("id,name,spec,active,revision")
+    .order("updated_at", { ascending: false }).order("id").limit(20);
+}
+
+export async function savedMatchRequirements(): Promise<SavedMatch[]> {
+  if (!isSupabaseConfigured) return [];
+  const { data, error } = await savedRequirementQuery(await createSessionClient());
+  if (error) throw new Error("Could not load saved matching requirements.");
+  return data as SavedMatch[];
+}
+
 export async function matchingWorkspace(canSave: boolean) {
   if (!isSupabaseConfigured) return { locations: [] as MatchLocation[], saved: [] as SavedMatch[], enabled: false };
   const client = await createSessionClient();
   const [locations, saved] = await Promise.all([
     client.rpc("marketplace_match_locations"),
-    canSave ? client.from("buyer_match_requirements").select("id,name,spec,active,revision")
-      .order("updated_at", { ascending: false }).order("id").limit(20) : null,
+    canSave ? savedRequirementQuery(client) : null,
   ]);
   if (locations.error?.code === "PGRST202") return { locations: [], saved: [], enabled: false };
   if (locations.error || saved?.error) throw new Error("Could not load matching requirements.");

@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "internal-plotss-verified": false
+      "internal-plotss-verified": false,
+      "release/plotss-phase1": false
     }
   }
 }

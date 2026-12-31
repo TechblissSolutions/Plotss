@@ -1,0 +1,1256 @@
+{
+  "results": [
+    {
+      "engine": "chromium",
+      "name": "layout and fonts 360px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 430,
+          "ctaBottom": 481,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 430,
+          "ctaBottom": 481,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 446,
+          "ctaBottom": 497,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 446,
+          "ctaBottom": 497,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "chromium",
+      "name": "layout and fonts 390px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 431,
+          "ctaBottom": 482,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 431,
+          "ctaBottom": 482,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 446,
+          "ctaBottom": 497,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 446,
+          "ctaBottom": 497,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "chromium",
+      "name": "layout and fonts 768px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 629,
+          "ctaBottom": 685,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 629,
+          "ctaBottom": 685,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 629,
+          "ctaBottom": 685,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 629,
+          "ctaBottom": 685,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "chromium",
+      "name": "layout and fonts 954px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "chromium",
+      "name": "layout and fonts 1024px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 513,
+          "ctaBottom": 569,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 513,
+          "ctaBottom": 569,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 513,
+          "ctaBottom": 569,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 513,
+          "ctaBottom": 569,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "chromium",
+      "name": "layout and fonts 1280px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "chromium",
+      "name": "layout and fonts 1440px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 583,
+          "ctaBottom": 639,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 583,
+          "ctaBottom": 639,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 583,
+          "ctaBottom": 639,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 583,
+          "ctaBottom": 639,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "chromium",
+      "name": "layout and fonts 1920px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 679,
+          "ctaBottom": 735,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 679,
+          "ctaBottom": 735,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 679,
+          "ctaBottom": 735,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 679,
+          "ctaBottom": 735,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "chromium",
+      "name": "desktop keyboard, Discover, Escape, outside and Back",
+      "status": "pass"
+    },
+    {
+      "engine": "chromium",
+      "name": "mobile navigation and account review",
+      "status": "pass"
+    },
+    {
+      "engine": "chromium",
+      "name": "search, real gateway, missing photo, Cancel, Escape, Back",
+      "status": "pass"
+    },
+    {
+      "engine": "chromium",
+      "name": "empty, failed read, retry, clear, disabled category",
+      "status": "pass"
+    },
+    {
+      "engine": "chromium",
+      "name": "pending and interruption recovery",
+      "status": "pass"
+    },
+    {
+      "engine": "chromium",
+      "name": "first scroll and measurements, reduced motion, no JS",
+      "status": "pass"
+    },
+    {
+      "engine": "chromium",
+      "name": "touch tap and dismissal on mobile emulation",
+      "status": "pass"
+    },
+    {
+      "engine": "chromium",
+      "name": "axe accessibility, light and dark on homepage and results",
+      "status": "pass",
+      "detail": [
+        {
+          "route": "",
+          "passes": 26
+        },
+        {
+          "route": "?theme=night",
+          "passes": 26
+        },
+        {
+          "route": "search?category=Industrial",
+          "passes": 23
+        },
+        {
+          "route": "search?scenario=unavailable&theme=night",
+          "passes": 23
+        }
+      ]
+    },
+    {
+      "engine": "firefox",
+      "name": "layout and fonts 360px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 430,
+          "ctaBottom": 481,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 430,
+          "ctaBottom": 481,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 446,
+          "ctaBottom": 497,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 446,
+          "ctaBottom": 497,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "firefox",
+      "name": "layout and fonts 390px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 431,
+          "ctaBottom": 482,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 431,
+          "ctaBottom": 482,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 446,
+          "ctaBottom": 497,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 446,
+          "ctaBottom": 497,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "firefox",
+      "name": "layout and fonts 768px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 629,
+          "ctaBottom": 685,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 629,
+          "ctaBottom": 685,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 629,
+          "ctaBottom": 685,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 629,
+          "ctaBottom": 685,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "firefox",
+      "name": "layout and fonts 954px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "firefox",
+      "name": "layout and fonts 1024px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 513,
+          "ctaBottom": 569,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 513,
+          "ctaBottom": 569,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 513,
+          "ctaBottom": 569,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 513,
+          "ctaBottom": 569,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "firefox",
+      "name": "layout and fonts 1280px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "firefox",
+      "name": "layout and fonts 1440px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 583,
+          "ctaBottom": 639,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 583,
+          "ctaBottom": 639,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 583,
+          "ctaBottom": 639,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 583,
+          "ctaBottom": 639,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "firefox",
+      "name": "layout and fonts 1920px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 679,
+          "ctaBottom": 735,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 679,
+          "ctaBottom": 735,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 679,
+          "ctaBottom": 735,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 679,
+          "ctaBottom": 735,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "firefox",
+      "name": "desktop keyboard, Discover, Escape, outside and Back",
+      "status": "pass"
+    },
+    {
+      "engine": "firefox",
+      "name": "mobile navigation and account review",
+      "status": "pass"
+    },
+    {
+      "engine": "firefox",
+      "name": "search, real gateway, missing photo, Cancel, Escape, Back",
+      "status": "pass"
+    },
+    {
+      "engine": "firefox",
+      "name": "empty, failed read, retry, clear, disabled category",
+      "status": "pass"
+    },
+    {
+      "engine": "firefox",
+      "name": "pending and interruption recovery",
+      "status": "pass"
+    },
+    {
+      "engine": "firefox",
+      "name": "first scroll and measurements, reduced motion, no JS",
+      "status": "pass"
+    },
+    {
+      "engine": "webkit",
+      "name": "layout and fonts 360px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 430,
+          "ctaBottom": 481,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 430,
+          "ctaBottom": 481,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 446,
+          "ctaBottom": 497,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 446,
+          "ctaBottom": 497,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "webkit",
+      "name": "layout and fonts 390px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 431,
+          "ctaBottom": 482,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 431,
+          "ctaBottom": 482,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 446,
+          "ctaBottom": 497,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 446,
+          "ctaBottom": 497,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "webkit",
+      "name": "layout and fonts 768px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 629,
+          "ctaBottom": 685,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 629,
+          "ctaBottom": 685,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 629,
+          "ctaBottom": 685,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 629,
+          "ctaBottom": 685,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "webkit",
+      "name": "layout and fonts 954px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "webkit",
+      "name": "layout and fonts 1024px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 520,
+          "ctaBottom": 576,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 520,
+          "ctaBottom": 576,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 513,
+          "ctaBottom": 569,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 513,
+          "ctaBottom": 569,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "webkit",
+      "name": "layout and fonts 1280px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 574,
+          "ctaBottom": 630,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 574,
+          "ctaBottom": 630,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 530,
+          "ctaBottom": 586,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "webkit",
+      "name": "layout and fonts 1440px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 620,
+          "ctaBottom": 676,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 620,
+          "ctaBottom": 676,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 583,
+          "ctaBottom": 639,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 583,
+          "ctaBottom": 639,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "webkit",
+      "name": "layout and fonts 1920px × day/night, C1/C2",
+      "status": "pass",
+      "detail": [
+        {
+          "type": "c1",
+          "theme": "day",
+          "ctaY": 780,
+          "ctaBottom": 836,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c1",
+          "theme": "night",
+          "ctaY": 780,
+          "ctaBottom": 836,
+          "fonts": [
+            "Fraunces",
+            "Hanken"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "day",
+          "ctaY": 679,
+          "ctaBottom": 735,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        },
+        {
+          "type": "c2",
+          "theme": "night",
+          "ctaY": 679,
+          "ctaBottom": 735,
+          "fonts": [
+            "Instrument",
+            "Manrope"
+          ]
+        }
+      ]
+    },
+    {
+      "engine": "webkit",
+      "name": "desktop keyboard, Discover, Escape, outside and Back",
+      "status": "pass"
+    },
+    {
+      "engine": "webkit",
+      "name": "mobile navigation and account review",
+      "status": "pass"
+    },
+    {
+      "engine": "webkit",
+      "name": "search, real gateway, missing photo, Cancel, Escape, Back",
+      "status": "pass"
+    },
+    {
+      "engine": "webkit",
+      "name": "empty, failed read, retry, clear, disabled category",
+      "status": "pass"
+    },
+    {
+      "engine": "webkit",
+      "name": "pending and interruption recovery",
+      "status": "pass"
+    },
+    {
+      "engine": "webkit",
+      "name": "first scroll and measurements, reduced motion, no JS",
+      "status": "pass"
+    },
+    {
+      "engine": "http",
+      "name": "Phase 6 guarded query and preview noindex",
+      "status": "pass"
+    }
+  ],
+  "failures": []
+}

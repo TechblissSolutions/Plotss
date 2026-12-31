@@ -1,0 +1,22 @@
+# Bay 04 design choices and review
+
+The authoritative working reference is the local V2 export at revision `52df7eb9d44128d4ce413ff6018d99b15376c68f`. Its separate Bay 04 scene revision is `bec0e3de2d908e0e186514c60c3c6f142215ca05`. The earlier Plotss prototype and incumbent application provide context for the structural changes and actual comparison screenshots. The archived assets are used in a loopback-only review. Source checksums, the Three.js MIT notice and local font license files are retained with the implementation. Public media distribution still needs clearance of the individual assets.
+
+| Reference reviewed | Decision in Plotss |
+| --- | --- |
+| [Navbar Gallery architecture collection](https://www.navbar.gallery/style/architecture), including Aveon's rail, Skørd's dropdown and Mesh Architects' full-screen menu | A compact public navigation stays within the property journey. A capability-based rail and phone disclosure serve signed-in roles. Layout responds to available width when zoomed. |
+| [shadcn Sidebar composition and responsive modes](https://ui.shadcn.com/docs/components/radix/sidebar) | The existing Plotss Shell and native disclosure supply the necessary hierarchy and keyboard behavior without a second navigation framework. |
+| [Q Industrial case study](https://codewebbarcelona.com/en/industrial-web-design-q-industrial-3d/) | Industrial scale comes from the loading-bay composition and type. Search remains usable before the scene runtime loads. |
+| [Motion in Design editorial and reversible scroll examples](https://www.motionin.design/) | Use reversible camera chapters, stable copy and direct interaction on touch. Retain native document scroll, a static reduced-motion state and explicit scene activation. |
+
+The implementation uses original Plotss components and the supplied media. The examples above informed grouping, timing and fallback decisions. No external site assets or component packages were added. The existing Tailwind theme, forms, Image handling, routing and modal behavior meet the application requirements. The isolated archive stays outside the Next.js dependency tree. [Reuse contract](COMPONENT_REUSE_POLICY.md)
+
+Hallmark 2.0.0 guided the opening composition and task hierarchy. The 1440px opening retained a clear title, location and property action beside the Bay 04 numeral. At 390px the first crop lost the second numeral. The crop was shifted while preserving the text scrim and first search field. The actual review included the incumbent and Bay 04 contact sheets and the chapter captures.
+
+Hallmark's static sweep flagged repeated color literals, CSS theme placement, an initially hidden optional canvas and the italic second phrase. The palette now lives in shared tokens. The canvas is hidden only while an explicitly requested scene loads and the first poster stays visible. The italic phrase is a deliberate reference treatment for the entire second line. Hallmark's render subcommand reported that Puppeteer Core was unavailable. Installed Playwright supplied the actual browser screenshots, interaction proof and overflow review without another browser dependency.
+
+Impeccable 4.5.2 supplied the component context and interaction critique. The browser review found a desktop navigation overflow at 200 percent zoom, an image replacement that could show the preceding project study and a faded overlay still accessible during reverse scrolling. The code switches navigation based on actual width, remounts the selected study image inside a fixed frame and keeps hidden actions out of the accessibility tree. Existing app components and theme defaults supply the context for this scoped redesign.
+
+The actual 390px detector reported the italic editorial phrase and warm paper palette. Both come from the approved V2 direction. The mobile Studio capture showed that quote details occupied the space intended for the asset preview. The project now leads with the asset revision and keeps the quote directly after the file and review controls.
+
+The installed Unslop and Ponytail instructions guided the removal of the prototype role switcher, disconnected actions, unsourced figures and redundant libraries. The revised screens put a real action first. The scene adapter is isolated and the normal browsing route does not need its JavaScript. There are no new runtime or build dependencies. The drawer example at `shadcn.io` was unavailable on direct open, so the official Sidebar examples and the working Plotss disclosure were sufficient.

@@ -1,0 +1,17 @@
+# Phase 7A | Bay 04 local foundation
+
+The founder activated the five Phase 7 local tracks from the combined Bay 04 brief. The starting commit is `2581440`. Existing CI, application content registry, generated Next instructions and other local edits remain outside this work.
+
+The authoritative `Plotss-V2-Final.zip` was available at the repository root. It was extracted into the ignored reference work folder `.supabase-local/phase7-bay04-reference`. Every one of the 189 SHA-256 checks matched. The export contains all seven role views and 27 materialized images. The Bay 04 portion includes its editable React controller, the Three.js and Rolldown modules and ten WebP resources. The archive contains compiled scene source, with no separate scene authoring project.
+
+The existing owned Supabase project verified all 66 migrations at fingerprint `98aadf39e571e89090295576890d147634dec71095f4daebb62fbb416f29fb3c`. A production-mode Chromium capture passed on the incumbent build. It recorded home, catalogue, warehouse, industrial land, matching, comparison, consent, posting, buyer, agency and reviewer at both 390 and 1440 CSS pixels. One after-only case skipped as expected. Protected screenshots remain in the ignored runner under `docs/phase3-screenshots/before`.
+
+The guarded candidate reuses the local account boundaries, the native search and the existing broker pipeline. The added server-rendered opening is controlled separately from its optional camera island. Vendor bytes are pinned and served by the local asset allowlist. Window path, unsupported assets and normal deployment are handled by refusing the private route. The workspace rail only includes links the current session can already reach. The archive's prototype role switcher and fictional data never enter application routing.
+
+The cleanup path is to clear `PLOTSS_PHASE7_BAY04` and start the ordinary application candidate. There are no database migrations in this phase. The new look and camera remain private preview work. The export notice covers Three.js and the reused local fonts have OFL files. Public distribution of all reference scene assets still needs a rights record.
+
+The 565-input production candidate `4db59ff3fddc49e50cb158b9f741a063f2e51d4ac7a430adb5749cc4a5c11015` passed all five Chromium cases in 33.1 seconds. It submitted a real search without JavaScript, preserved a working scoped CRM queue and demonstrated resumption, reversible pre-rendered chapters and WebGL cleanup. The previous run had three passes and two failures. The group-level loading boundary kept ready HTML hidden until scripts ran, and the faded copy needed an explicit accessible hidden state. Loading feedback is now attached to the relevant form routes and the cinematic overlay updates both inert and accessibility state. The separate two-case visual run passed in 38.7 seconds and checked a saved alternate theme, 200 percent zoom, the mobile filter's Escape and focus return, and list recovery after an injected map error.
+
+The before and after desktop and 390-pixel mobile renders were inspected. The archived design supplied warm reflections, loading-bay lettering and the headline treatment. The implementation retained balanced image contrast and removed the original dependence on an interactive search form across the first view. The detached reference export was verified from source. The existing production app and candidate supplied the browser comparisons.
+
+[Route inventory](../bay04-route-inventory.md) · [Prior authorized baseline](../../../PLOTSS_PHASE_7A_REPORT.md)

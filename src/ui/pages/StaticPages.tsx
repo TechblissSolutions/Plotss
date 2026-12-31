@@ -20,49 +20,27 @@ const Shell = ({ eyebrow, title, intro, children }: { eyebrow: React.ReactNode; 
   </main>
 );
 
-/** A link whose target (email, phone, WhatsApp number) comes from the admin Content editor. */
-export function ContactLink({ k, def, kind }: { k: string; def: string; kind: 'mailto' | 'tel' | 'wa' }) {
-  const { texts } = useContent();
-  const v = (texts[k] || def).trim();
-  const href = kind === 'mailto' ? `mailto:${v}` : kind === 'tel' ? `tel:${v.replace(/[^+\d]/g, '')}` : `https://wa.me/${v.replace(/\D/g, '')}`;
-  return <a href={href} className="font-semibold text-clay underline-offset-2 hover:underline">{v}</a>;
-}
-
 const CTA = () => (
   <div className="mt-12 flex flex-wrap gap-3">
     <a href="/search" className="market-primary"><T k="page.cta.browse">Browse listings</T></a>
-    <a href="/post-listing" className="market-secondary"><T k="page.cta.post">Post a listing free</T></a>
+    <a href="/post-listing" className="market-secondary"><T k="page.cta.post">Post a listing</T></a>
   </div>
 );
 
 export function AboutPage() {
   const values: [string, string, string, string][] = [
-    ['about.v1.t', 'Clear information', 'about.v1.d', 'Every listing shows size, price, location and land use in plain words. No guessing.'],
-    ['about.v2.t', 'Direct contact', 'about.v2.d', 'Buyers reach owners without a long chain of middlemen. Contact details are shown only to signed-in buyers.'],
-    ['about.v3.t', 'Safety checks', 'about.v3.d', 'Each listing goes through an automatic risk screen and is reviewed before it goes live.'],
-  ];
-  const stats: [string, string, string, string][] = [
-    ['about.s1.n', '3', 'about.s1.l', 'Launch cities'],
-    ['about.s2.n', '100%', 'about.s2.l', 'Listings screened'],
-    ['about.s3.n', 'Free', 'about.s3.l', 'To post a listing'],
+    ['about.v1.t', 'Comparable property facts', 'about.v1.d', 'Compare reported usable area, truck access and asking terms. Ask the lister for any details that are missing.'],
+    ['about.v2.t', 'Enquiries with consent', 'about.v2.d', 'Review your message and the contact details you choose to share before sending an enquiry to the listing contact.'],
+    ['about.v3.t', 'Evidence with a scope', 'about.v3.d', 'Where review information is available, the listing identifies the reviewed fact and date. Check commercial terms and site conditions before committing.'],
   ];
   return (
-    <Shell eyebrow={<T k="about.crumb">About us</T>} title={<T k="about.title">About PLOTSS</T>} intro={<T k="about.intro">PLOTSS is a marketplace for land in India. We help owners list land and help buyers find it, starting with Ghaziabad, Noida and New Delhi.</T>}>
-      <div className="grid gap-10 md:grid-cols-5">
-        <div className="space-y-4 text-graphite md:col-span-3">
+    <Shell eyebrow={<T k="about.crumb">About us</T>} title={<T k="about.title">About Plotss</T>} intro={<T k="about.intro">Plotss is an industrial property marketplace for warehouses and industrial plots across Delhi NCR.</T>}>
+      <div className="max-w-3xl">
+        <div className="space-y-4 text-graphite">
           <h2 className="font-serif-headline text-2xl font-bold"><T k="about.story.h">Why we built it</T></h2>
-          <p><T k="about.story.p1">Buying land is one of the biggest decisions a family or a business makes. Yet the information is scattered, prices are unclear and it is hard to know who to trust.</T></p>
-          <p><T k="about.story.p2">PLOTSS puts land listings in one place, explains each one in simple language, and checks it for warning signs before buyers see it.</T></p>
-          <h2 className="font-serif-headline pt-4 text-2xl font-bold"><T k="about.mission.h">Our promise</T></h2>
-          <p><T k="about.mission.p">We will keep the process honest and simple, so that a buyer, an owner and a broker all know what is happening at each step.</T></p>
-        </div>
-        <div className="grid grid-cols-3 gap-3 md:col-span-2 md:grid-cols-1">
-          {stats.map(([nk, n, lk, l]) => (
-            <div key={nk} className="rounded-md border border-line bg-white p-5 text-center md:text-left">
-              <div className="font-serif-headline text-3xl font-bold text-clay"><T k={nk}>{n}</T></div>
-              <div className="mt-1 text-sm text-stone"><T k={lk}>{l}</T></div>
-            </div>
-          ))}
+          <p><T k="about.story.p1">A site visit is more useful when you already know the usable space, approach road and basis for the asking price.</T></p>
+          <p><T k="about.story.p2">Plotss brings these facts into the listing and comparison so you can decide what to ask before you travel.</T></p>
+          <p><Link href="/report" className="market-link"><T k="about.report">Report incorrect listing information</T></Link></p>
         </div>
       </div>
       <h2 className="font-serif-headline mt-14 text-2xl font-bold"><T k="about.values.h">What we stand for</T></h2>
@@ -80,42 +58,39 @@ export function AboutPage() {
 }
 
 export function ContactPage() {
+  const { texts } = useContent();
+  const email = texts['contact.email']?.trim() ?? '';
+  const phone = texts['contact.phone']?.replace(/[^+\d]/g, '') ?? '';
+  const whatsApp = texts['contact.whatsapp']?.replace(/\D/g, '') ?? '';
+  const contactChannels = [
+    { label: 'Email', text: email, href: /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(email) ? `mailto:${email}` : null },
+    { label: 'Phone', text: phone, href: /^\+[1-9]\d{7,14}$/.test(phone) && phone !== '+919000000000' ? `tel:${phone}` : null },
+    { label: 'WhatsApp', text: whatsApp, href: /^[1-9]\d{7,14}$/.test(whatsApp) && whatsApp !== '919000000000' ? `https://wa.me/${whatsApp}` : null },
+  ];
   return (
-    <Shell eyebrow={<T k="contact.crumb">Contact</T>} title={<T k="contact.title">Contact us</T>} intro={<T k="contact.intro">Questions about a listing, posting land or working with us? Write or call and we will get back within one working day.</T>}>
-      <div className="grid gap-5 md:grid-cols-3">
-        <div className="rounded-md border border-line bg-white p-6">
-          <div className="text-xs font-semibold uppercase tracking-wider text-clay"><T k="contact.email.h">Email</T></div>
-          <p className="mt-2"><ContactLink k="contact.email" def="hello@plotss.in" kind="mailto" /></p>
-        </div>
-        <div className="rounded-md border border-line bg-white p-6">
-          <div className="text-xs font-semibold uppercase tracking-wider text-clay"><T k="contact.phone.h">Phone</T></div>
-          <p className="mt-2"><ContactLink k="contact.phone" def="+91 90000 00000" kind="tel" /></p>
-        </div>
-        <div className="rounded-md border border-line bg-white p-6">
-          <div className="text-xs font-semibold uppercase tracking-wider text-clay"><T k="contact.wa.h">WhatsApp</T></div>
-          <p className="mt-2"><ContactLink k="contact.whatsapp" def="+91 90000 00000" kind="wa" /></p>
-        </div>
-      </div>
-      <div className="mt-8 rounded-md border border-line bg-sand p-6 text-sm text-graphite">
-        <h2 className="font-serif-headline text-xl font-bold"><T k="contact.hours.h">Office hours</T></h2>
-        <p className="mt-2"><T k="contact.hours.p">Monday to Saturday, 10 AM to 7 PM India time.</T></p>
-        <p className="mt-2"><T k="contact.area.p">Serving Ghaziabad, Noida and New Delhi.</T></p>
-      </div>
-      <p className="mt-6 text-sm text-stone"><T k="contact.listing.note">To ask about one specific listing, open it and use the Enquire button so the owner gets your message directly.</T></p>
+    <Shell eyebrow={<T k="contact.crumb">Contact</T>} title={<T k="contact.title">Contact Plotss</T>} intro={<T k="contact.intro">Send a property enquiry or report a problem with a listing.</T>}>
+      {contactChannels.some(channel => channel.href) && <div className="grid gap-5 md:grid-cols-3">{contactChannels.map(channel => channel.href && (
+        <section key={channel.label} className="rounded-md border border-line bg-white p-6">
+          <h2 className="text-sm font-semibold">{channel.label}</h2>
+          <a href={channel.href} className="mt-2 block break-words font-semibold text-clay hover:underline">{channel.text}</a>
+        </section>
+      ))}</div>}
+      <p className="mt-6 text-sm text-stone"><T k="contact.listing.note">For questions about a property, open its listing and send an enquiry to the listing contact.</T></p>
+      <Link href="/report" className="market-link mt-4 inline-block"><T k="contact.report">Report a listing or raise a complaint</T></Link>
       <CTA />
     </Shell>
   );
 }
 
 const FAQ: [string, string, string, string][] = [
-  ['faq.q1', 'Is it free to post a listing?', 'faq.a1', 'Yes. Posting a listing is free at launch. Every listing is checked before it goes live.'],
-  ['faq.q2', 'How do I get the owner contact details?', 'faq.a2', 'Open a listing, sign in with Google or your phone number, and choose Unlock contact. There is a daily limit to protect owners from spam.'],
-  ['faq.q3', 'What does AI-screened mean?', 'faq.a3', 'Our system reads the listing and flags warning signs such as unusual prices or missing details. It is a first check, not a legal guarantee.'],
-  ['faq.q4', 'Are the documents verified?', 'faq.a4', 'At launch we do not collect documents online. Documents are normally shared after a direct meeting. Always check title papers with a lawyer before paying.'],
-  ['faq.q5', 'Which cities do you cover?', 'faq.a5', 'We start with Ghaziabad, then Noida and New Delhi. More cities will follow.'],
-  ['faq.q6', 'Can brokers use PLOTSS?', 'faq.a6', 'Broker features are coming soon. Until then, please post as an owner or contact us.'],
-  ['faq.q7', 'How do I remove or change my listing?', 'faq.a7', 'Open your seller dashboard from the menu. You can see the status of each listing there. For changes, contact us and we will help.'],
-  ['faq.q8', 'Is my phone number safe?', 'faq.a8', 'Yes. Contact details are kept private and are shown only to signed-in buyers, with daily limits.'],
+  ['faq.q1', 'What is included in monthly warehouse rent?', 'faq.a1', 'Check the asking rent, billing area and billing period. Confirm maintenance, taxes, utilities, deposits and other costs with the lister if the offer leaves them open.'],
+  ['faq.q2', 'How is usable area different from billed area?', 'faq.a2', 'Usable area is the space you can operate in. Billed area is the area used to calculate rent. Compare both figures and confirm which spaces the billed area includes.'],
+  ['faq.q3', 'When was availability confirmed?', 'faq.a3', 'Check the last confirmation on the listing. If the date is missing or stale, ask the lister to confirm availability before you travel.'],
+  ['faq.q4', 'Can my truck reach the gate?', 'faq.a4', 'Compare the reported approach road and gate clearance with your vehicle. Ask about turning space, loading access and restrictions if these facts are missing.'],
+  ['faq.q5', 'Which areas does Plotss cover?', 'faq.a5', 'Plotss focuses on warehouses and industrial plots in Delhi NCR. Search shows the locations and transaction types with published offers.'],
+  ['faq.q6', 'What has been reviewed on a listing?', 'faq.a6', 'An evidence entry identifies the specific reviewed fact and date when available. Confirm commercial terms, title and permits before deciding.'],
+  ['faq.q7', 'Where can I manage my listing?', 'faq.a7', 'Open your seller dashboard to view your drafts and check listing status. Use the listing report link if a published fact needs correction.'],
+  ['faq.q8', 'What happens when I send an enquiry?', 'faq.a8', 'Review the recipient, message and contact-sharing choice before sending. Find the enquiry and any visit updates in your buyer dashboard.'],
 ];
 
 export function FaqPage() {

@@ -2,6 +2,7 @@ import "server-only";
 import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
 import { createPublicClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { siteCanIndex } from "./seo-indexing";
 
 export type Faq = { q: string; a: string };
 export type SeoRow = {
@@ -26,14 +27,18 @@ function siteOrigin(value: string) {
   return url.origin;
 }
 
+const appOrigin = siteOrigin(process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000");
+const environmentNoindex = !siteCanIndex({ origin: appOrigin, databaseReady: isSupabaseConfigured,
+  deployment: process.env.VERCEL_ENV, noindex: process.env.PLOTSS_NOINDEX === "1" });
+
 export const DEFAULT_GLOBAL: SeoGlobal = {
-  siteName: "PLOTSS",
-  titleTemplate: "%s | PLOTSS",
-  description: "Marketplace for industrial, commercial and residential land in Ghaziabad, Noida and New Delhi. Search in plain language and contact owners directly.",
-  ogImage: "/listings/midc-industrial.jpg",
+  siteName: "Plotss",
+  titleTemplate: "%s | Plotss",
+  description: "Find warehouses and industrial plots across Delhi NCR. Compare asking terms, reported property facts and availability before arranging a visit.",
+  ogImage: "/corridor/corridor.webp",
   twitter: "",
-  siteUrl: siteOrigin(process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000"),
-  orgName: "PLOTSS", orgLogo: "", orgPhone: "", orgEmail: "", sameAs: [], noindexAll: false,
+  siteUrl: appOrigin,
+  orgName: "Plotss", orgLogo: "", orgPhone: "", orgEmail: "", sameAs: [], noindexAll: environmentNoindex,
 };
 
 const str = (v: unknown, max = 300) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -50,10 +55,10 @@ export const getSeoGlobal = unstable_cache(async (): Promise<SeoGlobal> => {
       description: str(v.description, 320) || d.description,
       ogImage: str(v.ogImage, 500) || d.ogImage,
       twitter: str(v.twitter, 60),
-      siteUrl: (str(v.siteUrl, 200) || d.siteUrl).replace(/\/$/, ""),
+      siteUrl: environmentNoindex ? appOrigin : siteOrigin(str(v.siteUrl, 200) || d.siteUrl),
       orgName: str(v.orgName, 100) || d.orgName, orgLogo: str(v.orgLogo, 500), orgPhone: str(v.orgPhone, 30), orgEmail: str(v.orgEmail, 100),
       sameAs: Array.isArray(v.sameAs) ? v.sameAs.filter((x): x is string => typeof x === "string" && /^https?:\/\//.test(x)).slice(0, 10) : [],
-      noindexAll: Boolean(v.noindexAll),
+      noindexAll: d.noindexAll || Boolean(v.noindexAll),
     };
   } catch { return DEFAULT_GLOBAL; }
 }, ["seo-global"], { tags: ["seo"], revalidate: 300 });
@@ -79,7 +84,7 @@ export async function buildMetadata(i: Input): Promise<Metadata> {
   const description = row?.description || i.description || g.description;
   const image = row?.og_image || i.image || g.ogImage;
   const abs = (u: string) => (u.startsWith("http") ? u : `${g.siteUrl}${u.startsWith("/") ? "" : "/"}${u}`);
-  const canonical = row?.canonical || `${g.siteUrl}${i.path === "/" ? "" : i.path}`;
+  const canonical = (!environmentNoindex && row?.canonical) || `${g.siteUrl}${i.path === "/" ? "" : i.path}`;
   const noindex = g.noindexAll || row?.noindex || i.noindex || false;
   const full = title === g.siteName ? title : g.titleTemplate.replace("%s", title);
   return {

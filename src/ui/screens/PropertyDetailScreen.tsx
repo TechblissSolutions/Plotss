@@ -82,6 +82,8 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
   const hydrated = useHydrated();
   // Find current listing or fallback
   const listing = listingData ?? ALL_LISTINGS.find((p) => p.slug === slug) ?? ALL_LISTINGS[0];
+  const approach = land?.facts.approach ?? warehouse?.facts.approach;
+  const gate = land?.facts.gate ?? warehouse?.facts.gate;
 
   // Gallery view tabs
   const [activeGalleryTab, setActiveGalleryTab] = useState<'photos' | 'cadastral'>(
@@ -199,7 +201,7 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
       {/* Main Container */}
       <div className="container-site pt-8">
         
-        <div className="grid items-end gap-3 border-b border-line pb-4 lg:grid-cols-[1fr_auto]">
+        <div className="property-heading grid items-end gap-3 border-b border-line pb-4 lg:grid-cols-[1fr_auto]">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-stone">
               {listing.industrialPlot ? 'Industrial plot' : listing.category} · {listingTransactionLabel(listing.listingType)}
@@ -252,11 +254,15 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
             {(warehouse || land) && <SiteInspection kind={land ? 'plot' : 'warehouse'} onAsk={startQuestions} />}
           </div>
           <aside aria-label="Property decision and actions" className="min-w-0 space-y-3 lg:sticky lg:top-20">
-            <div className="space-y-2 rounded-md border border-line bg-white p-4">
+            <div className="property-visit-summary space-y-2 rounded-md border border-line bg-white p-4">
               {listing.verification && <AvailabilityLabel value={listing.verification.availability} />}
               {listing.verification?.fact && <FactReviewLabel fact={listing.verification.fact} />}
               {(!listing.verification && listing.verified) && <p className="text-sm text-moss">Documents reviewed</p>}
               <p className="text-sm font-semibold">{listing.areaDisplay} advertised</p>
+              {(land || warehouse) && <dl className="property-access grid grid-cols-2 gap-2 text-sm">
+                <div><dt className="text-stone">Reported approach</dt><dd>{approach ? `${approach.value} ${approach.unit}` : 'Ask the lister'}</dd></div>
+                <div><dt className="text-stone">Clear gate width</dt><dd>{gate ? `${gate.value} ${gate.unit}` : 'Ask the lister'}</dd></div>
+              </dl>}
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="market-primary" disabled={!hydrated} onClick={() => goEnquire()}>Plan a visit</button>
                 <button type="button" className="market-secondary" disabled={!hydrated} onClick={event => startQuestions(undefined, event.currentTarget)}>Ask for details</button>

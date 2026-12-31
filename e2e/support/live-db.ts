@@ -21,9 +21,13 @@ export const matchingPhase = phase === 'phase2' || phase === 'phase3';
 export const warehousePhase = phase === 'phase1a' || phase === 'phase1b-baseline' || phase === 'phase1b' || phase === 'phase1c' || matchingPhase;
 export const marketplacePhase = phase === 'phase0d' || phase === 'phase0e' || warehousePhase;
 export const agencyPhase = phase === 'phase0c' || marketplacePhase;
-export const apiPort = matchingPhase ? 56131 : phase === 'phase1c' ? 56031 : phase === 'phase1b' ? 55931 : warehousePhase ? 55831 : phase === 'phase0e' ? 55631 : phase === 'phase0d' ? 55531 : 55431;
+const parallelPhase6 = phase === 'phase3' && process.env.PLOTSS_PHASE6_LOCAL === '1';
+const parallelPhase8 = phase === 'phase3' && process.env.PLOTSS_PHASE8_LOCAL === '1';
+const continuation = parallelPhase8 && process.env.PLOTSS_LOCAL_CONTINUATION === '1';
+const fresh = continuation && process.env.PLOTSS_CONTINUATION_FRESH === '1';
+export const apiPort = fresh ? 55731 : continuation ? 55831 : parallelPhase8 ? 55931 : parallelPhase6 ? 56031 : matchingPhase ? 56131 : phase === 'phase1c' ? 56031 : phase === 'phase1b' ? 55931 : warehousePhase ? 55831 : phase === 'phase0e' ? 55631 : phase === 'phase0d' ? 55531 : 55431;
 export const dbPort = apiPort + 1;
-export const appPort = phase === 'phase3' ? 43236 : phase === 'phase2' ? 43235 : phase === 'phase1c' ? 43234 : phase === 'phase1b' ? 43233 : phase === 'phase1b-baseline' ? 43232
+export const appPort = fresh ? 43246 : continuation ? 43245 : parallelPhase8 ? 43243 : parallelPhase6 ? 43237 : phase === 'phase3' ? 43236 : phase === 'phase2' ? 43235 : phase === 'phase1c' ? 43234 : phase === 'phase1b' ? 43233 : phase === 'phase1b-baseline' ? 43232
   : phase === 'phase1a' ? 43231 : phase === 'phase0e' ? 43226 : phase === 'phase0d' ? 43223 : 43220;
 export const liveEndpoint = `http://127.0.0.1:${apiPort}`;
 

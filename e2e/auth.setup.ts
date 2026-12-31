@@ -1,4 +1,4 @@
-import { test as setup } from '@playwright/test';
+import { expect, test as setup } from '@playwright/test';
 import path from 'node:path';
 
 /**
@@ -9,6 +9,28 @@ import path from 'node:path';
  * e2e/global-setup.ts and e2e/README.md for the live-DB tier that does.
  */
 const ROLES = ['buyer', 'seller', 'broker', 'admin'] as const;
+const isolatedDemo = process.env.PLOTSS_ISOLATED_DEMO === '1';
+
+if (isolatedDemo) {
+  setup.describe.configure({ mode: 'serial' });
+  setup('wait for isolated demo routes', async ({ page }) => {
+    setup.setTimeout(300_000);
+    for (const route of ['/', '/login', '/register', '/search']) {
+      const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
+      if (!response?.ok()) throw new Error(`The isolated demo did not serve ${route}.`);
+    }
+    const listing = await page.locator('[id^="search-card-"] h3 a').first().getAttribute('href');
+    if (!listing?.startsWith('/listing/')) throw new Error('The isolated demo did not serve its listing fixture.');
+    if (!(await page.goto(listing, { waitUntil: 'domcontentloaded' }))?.ok()) throw new Error('The isolated demo listing could not start.');
+    for (const [role, routes] of [['admin', ['/admin/listings', '/admin/clients', '/admin/users']], ['buyer', ['/dashboard/buyer']], ['seller', ['/dashboard/seller', '/post-listing']]] as const) {
+      if (!(await page.request.post('/api/dev-login', { data: { role } })).ok()) throw new Error('The isolated demo identity fixture could not start.');
+      for (const route of routes) {
+        const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
+        if (!response?.ok() || new URL(page.url()).pathname !== route) throw new Error(`The isolated demo did not serve ${route}.`);
+      }
+    }
+  });
+}
 
 for (const role of ROLES) {
   setup(`authenticate as ${role} (demo mode)`, async ({ page, baseURL }) => {
@@ -25,7 +47,9 @@ for (const role of ROLES) {
         `If you're running against a live-configured server, use the live tier (E2E_RUN_LIVE=true) instead.`
       );
     }
-    await page.goto(`${baseURL}/`);
+    const home = await page.goto(`${baseURL}/`, { waitUntil: 'domcontentloaded' });
+    expect(home?.ok()).toBe(true);
+    await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
     await page.context().storageState({ path: path.join(__dirname, '.auth', `${role}.json`) });
   });
 }

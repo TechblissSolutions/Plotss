@@ -1,0 +1,260 @@
+{
+  "source": "Verified Plotss-V2-Final runtime, deterministic 121-frame camera sweep",
+  "camera": {
+    "from": 0,
+    "to": 1,
+    "count": 121
+  },
+  "profiles": [
+    {
+      "name": "wide",
+      "width": 768,
+      "height": 448,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+      "name": "portrait",
+      "width": 384,
+      "height": 640,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+  ],
+  "sources": {
+    "/runtime/tour-BI5FjodD.js": "2a2a7debd9dc28565e8c990c98b99609fadb762679a2d37316bde6b4b44f9ab6",
+    "/runtime/three.module-erFUsa1Z.js": "213429800e58e03778c606423668f02eb83388f692cb44ccc4ffd0ce388e889c",
+    "/runtime/rolldown-runtime-hePW80VL.js": "580ad8c58061a4dde99bde0a56905e382f0568516ee2f5b84dbfb52085709021",
+    "/tour/floor-arm.webp": "93743005846a129de5dcface872d3b739a7aedf6460bceb34d84cccd48498e1e",
+    "/tour/floor-Diffuse.webp": "fa90aaffacfcb6794a3acc4a4d7f964766a2801ec583ae8e8be892a1283c76b7",
+    "/tour/floor-nor_gl.webp": "381ce11d6fa47136dc657b520bf7a7b975c35f5f3b8d8f48832745aea8dd2cc1",
+    "/tour/metal-Diffuse.webp": "27b6f80cd9382d126a5122b95f3dfbe03dea2ab423e43c0a76d88da368babf82",
+    "/tour/metal-nor_gl.webp": "32ee008a62e4c53b7c735f5f38132d510256199dd3f0f5c6c76f564905f181a4",
+    "/tour/qwantani_dusk_2_puresky.webp": "cfa6a4a9584e536ecf032a96293194235b319f519fdfb51f36628a9fbdcbd55c",
+    "/tour/wall-Diffuse.webp": "69181b14e3d4f8aef6777e6a71ac556575968e10deb07ef025c9fb56d6054140"
+  },
+  "sheets": [
+    {
+      "file": "bay04-r1-wide-00.webp",
+      "firstFrame": 0,
+      "frames": 8,
+      "bytes": 214212,
+      "sha256": "6a03166503179ed9aeabf7c771c581e864a7612557fcf65758f7ab5216bdc38a"
+    },
+    {
+      "file": "bay04-r1-wide-01.webp",
+      "firstFrame": 8,
+      "frames": 8,
+      "bytes": 222836,
+      "sha256": "3b16290fddffe4a4b711e2fe047bb9d54ce755abe944b946662252e933c3dba1"
+    },
+    {
+      "file": "bay04-r1-wide-02.webp",
+      "firstFrame": 16,
+      "frames": 8,
+      "bytes": 227264,
+      "sha256": "80d975358d0372326205f48ee4283d9b9107d6ca85d7417f40ba16c73f1ffc93"
+    },
+    {
+      "file": "bay04-r1-wide-03.webp",
+      "firstFrame": 24,
+      "frames": 8,
+      "bytes": 249994,
+      "sha256": "e3edc65117356fc6ade8330e5d5825cc7969942ad6a10c6739d2c0bd82976fb3"
+    },
+    {
+      "file": "bay04-r1-wide-04.webp",
+      "firstFrame": 32,
+      "frames": 8,
+      "bytes": 261880,
+      "sha256": "4ad72f3046addaf007cf351e2d4369473ca2b9cf140fd0976a5bd8e6f2dcbad1"
+    },
+    {
+      "file": "bay04-r1-wide-05.webp",
+      "firstFrame": 40,
+      "frames": 8,
+      "bytes": 271752,
+      "sha256": "f21b8609631c7e086591f964e316099d53b55156566fc00b7d7a2bea89943ff6"
+    },
+    {
+      "file": "bay04-r1-wide-06.webp",
+      "firstFrame": 48,
+      "frames": 8,
+      "bytes": 324232,
+      "sha256": "718eb1d995799957ee30cc8da1409310b14ea1f1e0a823d6b71ca2519ca935a3"
+    },
+    {
+      "file": "bay04-r1-wide-07.webp",
+      "firstFrame": 56,
+      "frames": 8,
+      "bytes": 350312,
+      "sha256": "fa8c19d816ffd95020a69985525095c3e5857ca0a2f12b3816d6b043ea5a4448"
+    },
+    {
+      "file": "bay04-r1-wide-08.webp",
+      "firstFrame": 64,
+      "frames": 8,
+      "bytes": 364906,
+      "sha256": "e6ca762b21d2f2e6de5996f1e49eceb67ad5646cc0f9e5b4e02494741ee3da68"
+    },
+    {
+      "file": "bay04-r1-wide-09.webp",
+      "firstFrame": 72,
+      "frames": 8,
+      "bytes": 375682,
+      "sha256": "91c2d9c86f78acf46504bcfeb4633dc3285d95b3d72b85b71986aac880984c6b"
+    },
+    {
+      "file": "bay04-r1-wide-10.webp",
+      "firstFrame": 80,
+      "frames": 8,
+      "bytes": 405260,
+      "sha256": "dabe030063d8afecbf034d9521b9ce744dd08b3dddb672dc3a38e3de9799993b"
+    },
+    {
+      "file": "bay04-r1-wide-11.webp",
+      "firstFrame": 88,
+      "frames": 8,
+      "bytes": 410924,
+      "sha256": "acffb8f998b6b1b8790aa3923eba50a8f9329ff5c122a257b1e8e7435c670704"
+    },
+    {
+      "file": "bay04-r1-wide-12.webp",
+      "firstFrame": 96,
+      "frames": 8,
+      "bytes": 386296,
+      "sha256": "62e09f4c2fac18e7c73a8030ba231524cad1b346351c9277eed18c205c53a132"
+    },
+    {
+      "file": "bay04-r1-wide-13.webp",
+      "firstFrame": 104,
+      "frames": 8,
+      "bytes": 322764,
+      "sha256": "2eb2a51ba2d395364eafb19d5a9097f02ab43c0955a9618e09ec6d1ae35977d8"
+    },
+    {
+      "file": "bay04-r1-wide-14.webp",
+      "firstFrame": 112,
+      "frames": 8,
+      "bytes": 252652,
+      "sha256": "ba6c5a849a99cdbd34d1e0116bec85afc432a4851ea705ed33973efc2d8b37f7"
+    },
+    {
+      "file": "bay04-r1-wide-15.webp",
+      "firstFrame": 120,
+      "frames": 1,
+      "bytes": 28606,
+      "sha256": "cd4e0b90b52d03ba94f92582af3f2ee27e1f5a59ad80dc4a2edc6aab7b28572d"
+    },
+    {
+      "file": "bay04-r1-portrait-00.webp",
+      "firstFrame": 0,
+      "frames": 8,
+      "bytes": 147976,
+      "sha256": "8eab264f52428be44d63d1f7040b2bc22f5e020e5f3ea178ab3e1db3a1687d66"
+    },
+    {
+      "file": "bay04-r1-portrait-01.webp",
+      "firstFrame": 8,
+      "frames": 8,
+      "bytes": 153218,
+      "sha256": "b92b0e5244c0620633fc6912db38fb30777057f6461894c3a2301254dc9ed770"
+    },
+    {
+      "file": "bay04-r1-portrait-02.webp",
+      "firstFrame": 16,
+      "frames": 8,
+      "bytes": 164466,
+      "sha256": "384b03cbedd288883843c57be62d0a70516c8eb3f85735b01d3a7db2013f3a85"
+    },
+    {
+      "file": "bay04-r1-portrait-03.webp",
+      "firstFrame": 24,
+      "frames": 8,
+      "bytes": 181396,
+      "sha256": "5c9522881153797be80b51793519b1d561cfc5e4f886133cbe88480b31f2e6ba"
+    },
+    {
+      "file": "bay04-r1-portrait-04.webp",
+      "firstFrame": 32,
+      "frames": 8,
+      "bytes": 206486,
+      "sha256": "69840e2ba65fcecce0e8b1140b00596f2c37d5b1b2329d96f4903dc592f87646"
+    },
+    {
+      "file": "bay04-r1-portrait-05.webp",
+      "firstFrame": 40,
+      "frames": 8,
+      "bytes": 233812,
+      "sha256": "0ee62225222efd35738a9fd19103f4eb67ec9f4294c0b484df9ccb33efea75cc"
+    },
+    {
+      "file": "bay04-r1-portrait-06.webp",
+      "firstFrame": 48,
+      "frames": 8,
+      "bytes": 259544,
+      "sha256": "78854aa66e53fb10b0ab89db120c9a2e0960f02f03855029d52a94f96f5f8dd7"
+    },
+    {
+      "file": "bay04-r1-portrait-07.webp",
+      "firstFrame": 56,
+      "frames": 8,
+      "bytes": 278586,
+      "sha256": "28b4f2b72c5f97febc997a16ba6a9435ee88a6124b912f17b6419a6a47227455"
+    },
+    {
+      "file": "bay04-r1-portrait-08.webp",
+      "firstFrame": 64,
+      "frames": 8,
+      "bytes": 258142,
+      "sha256": "d0f2053a91e9caf94d6af8f437a8d8d1d954b1bd1ac6400824a2076bb1939d7b"
+    },
+    {
+      "file": "bay04-r1-portrait-09.webp",
+      "firstFrame": 72,
+      "frames": 8,
+      "bytes": 274228,
+      "sha256": "2fefa188bccef2c7a86852502b30b8cdd317f247bd728faf2a45d3e8f11d7bae"
+    },
+    {
+      "file": "bay04-r1-portrait-10.webp",
+      "firstFrame": 80,
+      "frames": 8,
+      "bytes": 295508,
+      "sha256": "34807ebfe8bfa50817b80a3d8b567d1e2624446d62624bf2436f8877203c0ad7"
+    },
+    {
+      "file": "bay04-r1-portrait-11.webp",
+      "firstFrame": 88,
+      "frames": 8,
+      "bytes": 291896,
+      "sha256": "49df353415a39a931e1bdd795744fdf5c892015ef570ac380f150e6834b7f0eb"
+    },
+    {
+      "file": "bay04-r1-portrait-12.webp",
+      "firstFrame": 96,
+      "frames": 8,
+      "bytes": 257692,
+      "sha256": "fc74a15759e296060759350dafb4f7cd2b02d0fe830726ce0868139f98e241b2"
+    },
+    {
+      "file": "bay04-r1-portrait-13.webp",
+      "firstFrame": 104,
+      "frames": 8,
+      "bytes": 214864,
+      "sha256": "5de0788abe7dde8280cff3d4f6faa86acb96b7d9435eeb6ed24017cab11882f9"
+    },
+    {
+      "file": "bay04-r1-portrait-14.webp",
+      "firstFrame": 112,
+      "frames": 8,
+      "bytes": 181662,
+      "sha256": "5c28160d9deb9c6f249c8fc1acb6c35f352b9c3c1469fab5584e234af4b7d27e"
+    },
+    {
+      "file": "bay04-r1-portrait-15.webp",
+      "firstFrame": 120,
+      "frames": 1,
+      "bytes": 21742,
+      "sha256": "198cf4f0f227f88f30174fa336b5ef913446689e984d5871459e66aaa83a4e2a"
+    }
+  ]
+}

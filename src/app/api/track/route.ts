@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 
 // First-party event collector. Receives small batches from the browser (sendBeacon) and stores them server-side.
 export async function POST(req: Request) {
+  if (process.env.VERCEL_ENV === "preview") return new NextResponse(null, { status: 204 });
   const ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
   if (!rateLimit(`track-ip:${ip}`, 600, 60_000)) return new NextResponse(null, { status: 429 });
 

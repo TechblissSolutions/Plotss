@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { bay04Presentation } from "@/lib/bay04-preview";
 import { aiProviderName } from "@/lib/ai/llm";
 import { loadEvents } from "@/lib/analytics/load";
 import { buildReport } from "@/lib/analytics/report";
@@ -83,8 +85,9 @@ function FunnelRow({ label, sessions, max }: { label: string; sessions: number; 
 }
 
 /* ── page ── */
-export default async function AdminHome() {
+export default async function AdminHome({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const name = await requireAuthAdminName();
+  if (bay04Presentation() && (await searchParams).view !== "overview") redirect("/admin/verification");
   const refreshedAt = new Date();
 
   /* Independent fetches — each failure is isolated */

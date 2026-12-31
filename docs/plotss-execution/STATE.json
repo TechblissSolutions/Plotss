@@ -1,0 +1,1135 @@
+{
+  "commit": "25814400962fb70ddd90ab95ed3f2e5d6aa1364c",
+  "runtimeDigest": "ad4a10e5b00a955f04d7e04536cdf7b6b235e588a02fae19825551aebc1f5324",
+  "runtimeInputs": 571,
+  "automaticProgression": true,
+  "activeHolds": [
+    "External design projects",
+    "Staging and production",
+    "Hosted providers, payments, notifications, ads and DNS"
+  ],
+  "phases": {
+    "2": {
+      "goal": "Intelligent matching",
+      "requires": [
+        "1C"
+      ],
+      "status": "PASS",
+      "promptDigest": "5ac735c32fe529d017f6729f33c07266284029b465fe6b9996fbd8d97c112c5a",
+      "next": "Preserve deterministic ranking and private requirements.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Phase 8A matching SQL and Chromium"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "3": {
+      "goal": "UI foundations",
+      "requires": [],
+      "status": "PASS",
+      "promptDigest": "42e40792dddb223209b0eb33983e5dc302aec5086cbb08ce31fcae69eaabe195",
+      "next": "Keep previous visual and CMS evidence.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Existing route inventory and prior device-width captures"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "4": {
+      "goal": "Functional rehearsal",
+      "requires": [
+        "0E",
+        "2"
+      ],
+      "status": "PASS",
+      "promptDigest": "47d200d77ba6f64b4cd9d0a4ecde1f6997355709a0d141cf9c9460c7418626c5",
+      "next": "Keep guarded marketplace workflow evidence as baseline.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Phase 8A Chromium 34 pass, 33 skips"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "11": {
+      "goal": "Payments and recurring billing",
+      "requires": [
+        "10B"
+      ],
+      "status": "PASS",
+      "promptDigest": "771b79325d5b88882143f989736ebf0bd57996d56e72114e8e5bb860b51bbc5f",
+      "next": "Keep settlement sandboxed. Reconcile a future provider and Studio entitlements only under separately approved scope.",
+      "owner": "Codex",
+      "backend": "PERSISTENT SANDBOX BILLING IMPLEMENTED",
+      "frontend": "LOCAL BILLING API; DASHBOARD DEFERRED",
+      "integration": "SANDBOX ONLY",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_11.md",
+      "artifacts": [
+        "docs/plotss-execution/continuation-evidence.md"
+      ],
+      "tests": [
+        "Idempotent invoice and payment records",
+        "Exact AED and USD totals, out-of-order, credit and refund limits",
+        "57-version Chromium recurring invoice and duplicate payment event"
+      ],
+      "sourceCommit": "8e876e64c1dbd46abe8694b1470ff849089fefbe",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 3,
+      "architecture": "LOCAL CONTRACT VERIFIED",
+      "database": "DURABLE LOCAL SQL PASS",
+      "testing": "AED/USD SQL, IDEMPOTENCY AND CHROMIUM PASS",
+      "hosted": "HOLD"
+    },
+    "12": {
+      "goal": "Agency CRM and sales",
+      "requires": [
+        "0D",
+        "8C"
+      ],
+      "status": "PASS",
+      "promptDigest": "14aa444508f758d699461b2e7f6059c9fdfa9554eb75e20fcf9a6f09fd78949a",
+      "next": "Keep the CRM workspace local and carry results into the release regression.",
+      "owner": "Codex",
+      "backend": "PERSISTENT CRM API IMPLEMENTED",
+      "frontend": "ACCESSIBLE LOCAL PIPELINE AND ACCOUNT-SCOPED FILTERS WIRED",
+      "integration": "EXISTING AGENCY LEAD MODEL",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_12.md",
+      "artifacts": [
+        "docs/plotss-execution/continuation-evidence.md"
+      ],
+      "tests": [
+        "Actor scoped notes, reconciled counts, stale assignment and assignment revocation"
+      ],
+      "sourceCommit": "3fd834c09b4ff2c3aaa4e7c5e321b6baeefc080d",
+      "inputDigest": "2e43c751b2072529027bef9175438c998c7247f725942db61bbfba9b8f186e87",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 8,
+      "architecture": "LOCAL CONTRACT VERIFIED",
+      "database": "PERSISTED FILTER AND TIMELINE SQL PASS",
+      "testing": "DEDICATED CHROMIUM PASS AND POPULATED SQL PASS",
+      "hosted": "HOLD"
+    },
+    "13": {
+      "goal": "Communication and notifications",
+      "requires": [
+        "12"
+      ],
+      "status": "PASS",
+      "promptDigest": "94afe057e7c544abfac147caf7e882266c7cdc6ea5826ae04839bc5f2cccddc9",
+      "next": "External messaging remains held. Retain the supervised local runbook and synthetic sinks.",
+      "owner": "Codex",
+      "backend": "BOUNDED LEASED WORKER AND LOCAL SINKS",
+      "frontend": "ACCOUNT-SCOPED CHANNEL SETTINGS",
+      "integration": "IN-APP AND LOCAL TEST SINKS",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_13.md",
+      "artifacts": [
+        "docs/plotss-execution/post-8-evidence.md"
+      ],
+      "tests": [
+        "Leased claims, dead letter and requeue, reassignment, private inbox, opt-out and quiet time"
+      ],
+      "sourceCommit": "3fd834c09b4ff2c3aaa4e7c5e321b6baeefc080d",
+      "inputDigest": "2e43c751b2072529027bef9175438c998c7247f725942db61bbfba9b8f186e87",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 10,
+      "architecture": "LOCAL CONTRACT VERIFIED",
+      "database": "66 migrations on populated upgrade and two empty replays with identical fingerprints",
+      "testing": "ACTUAL DUE EVENT, TWO WORKER ROUNDS AND 140-ASSERTION SQL RUN",
+      "hosted": "HOLD"
+    },
+    "14": {
+      "goal": "AI assistance",
+      "requires": [
+        "2",
+        "8C"
+      ],
+      "status": "PASS",
+      "promptDigest": "614f36cda88a8cfcb6412a900c593788691462896993e61a2b45c538a3888648",
+      "next": "Keep provider AI disabled. Apply the same approval boundary if a future UI is activated.",
+      "owner": "Codex",
+      "backend": "AUTHENTICATED DETERMINISTIC PROPOSAL API",
+      "frontend": "EDITABLE PROPOSED DIFF CONNECTED TO EXISTING REQUIREMENT EDITOR",
+      "integration": "PENDING",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_14.md",
+      "artifacts": [
+        "docs/plotss-execution/continuation-evidence.md"
+      ],
+      "tests": [
+        "Area conflict, pricing uncertainty, sensitive source omission, and deterministic reasons",
+        "Real account proposal returns editable criteria without raw source text"
+      ],
+      "sourceCommit": "3fd834c09b4ff2c3aaa4e7c5e321b6baeefc080d",
+      "inputDigest": "2e43c751b2072529027bef9175438c998c7247f725942db61bbfba9b8f186e87",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 9,
+      "architecture": "LOCAL CONTRACT VERIFIED",
+      "database": "OWNED MATCH WRITER REUSED",
+      "testing": "DETERMINISTIC UNIT AND EXPLICIT SAVE CHROMIUM PASS",
+      "hosted": "HOLD"
+    },
+    "15": {
+      "goal": "Maps and location intelligence",
+      "requires": [
+        "8C",
+        "2"
+      ],
+      "status": "PASS",
+      "promptDigest": "87befb9f378a1de1528c7a6cb0924db38edd4c8f72bbc8435e781a5604bab393",
+      "next": "Retain public location coarsening and the guarded map while external map work remains held.",
+      "owner": "Codex",
+      "backend": "FULL CATALOGUE GEOMETRY BEFORE PAGINATION",
+      "frontend": "ISOLATED REUSED MAP AND LIST WIRED",
+      "integration": "PENDING",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_15.md",
+      "artifacts": [
+        "docs/plotss-execution/continuation-evidence.md"
+      ],
+      "tests": [
+        "Boundary, projection, missing point and coarse current-page scope"
+      ],
+      "sourceCommit": "3fd834c09b4ff2c3aaa4e7c5e321b6baeefc080d",
+      "inputDigest": "2e43c751b2072529027bef9175438c998c7247f725942db61bbfba9b8f186e87",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 8,
+      "architecture": "LOCAL CONTRACT VERIFIED",
+      "database": "EXISTING MARKETPLACE SEARCH REUSED",
+      "testing": "26-RECORD GEOMETRY, MAP FAILURE FALLBACK AND COUNT PARITY BROWSER PASS",
+      "hosted": "HOLD"
+    },
+    "16": {
+      "goal": "Advertising sandbox",
+      "requires": [
+        "8C",
+        "12"
+      ],
+      "status": "PASS",
+      "promptDigest": "f1b5aef71cff9f319a092e94ae77b8774b90934f777a21cc79d393fe9e4676f2",
+      "next": "Keep the preview synthetic and ads serving disabled outside the owned test instance.",
+      "owner": "Codex",
+      "backend": "ADMIN AND OWNER APPROVAL WITH CAPPED ATOMIC SPEND",
+      "frontend": "LOCAL LABELLED SPONSORED PREVIEW",
+      "integration": "PENDING",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_16.md",
+      "artifacts": [
+        "docs/plotss-execution/post-8-evidence.md"
+      ],
+      "tests": [
+        "Distinct viewers, budget exhaustion, unapproved and exact replay denial",
+        "Separate endpoint excluded from the organic search graph"
+      ],
+      "sourceCommit": "3fd834c09b4ff2c3aaa4e7c5e321b6baeefc080d",
+      "inputDigest": "2e43c751b2072529027bef9175438c998c7247f725942db61bbfba9b8f186e87",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 10,
+      "architecture": "LOCAL CONTRACT VERIFIED",
+      "database": "66 migrations on populated upgrade and two empty replays with identical fingerprints",
+      "testing": "EXACT ORGANIC RESPONSE PARITY AND CONCURRENT DUPLICATE BROWSER PASS",
+      "hosted": "HOLD"
+    },
+    "17": {
+      "goal": "SEO and editorial system",
+      "requires": [
+        "8C"
+      ],
+      "status": "TODO",
+      "promptDigest": "db05b8d796a255e4b3665271f8fb5f6ac65933f002d8fed74790b7e7621e66e8",
+      "next": "Approved translations are required for additional language alternatives. Keep existing India canonicals and preview exclusions.",
+      "owner": "Codex",
+      "backend": "EXISTING PREVIEW INDEX EXCLUSION KEPT",
+      "frontend": "ACTIVE CITY TRANSACTION CANONICALS AND INDEX EXCLUSIONS WIRED",
+      "integration": "PENDING",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_17.md",
+      "artifacts": [
+        "docs/plotss-execution/continuation-evidence.md"
+      ],
+      "tests": [
+        "Private workspace X-Robots and no-store policies",
+        "Prior rendered noindex and robots/sitemap verification"
+      ],
+      "sourceCommit": "3fd834c09b4ff2c3aaa4e7c5e321b6baeefc080d",
+      "inputDigest": "2e43c751b2072529027bef9175438c998c7247f725942db61bbfba9b8f186e87",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 12,
+      "architecture": "LOCAL CONTRACT VERIFIED",
+      "database": "ACTIVE REGIONAL EDITORIAL DATA PENDING",
+      "testing": "SUPPORTED AND EXCLUDED ROUTES PASS IN THE LOCAL CHROMIUM AND FIREFOX TIERS",
+      "hosted": "HOLD"
+    },
+    "18": {
+      "goal": "Media and Blender integration",
+      "requires": [
+        "8A"
+      ],
+      "status": "PASS",
+      "promptDigest": "1f7d735ed769f5a99114ee9f92902ce3cd77e8a1a6a60ad7bba728c55c4b5d0d",
+      "next": "Retain the local media contract and await the separate approved Blender and hardware handoff.",
+      "owner": "Codex",
+      "backend": "VERSIONED MEDIA METADATA AND PRIVATE ASSET STORAGE",
+      "frontend": "EXTERNAL VISUAL ASSETS DEFERRED",
+      "integration": "SYNTHETIC DECODE PASS; FINAL ASSET AND HARDWARE PENDING",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_18.md",
+      "artifacts": [
+        "docs/plotss-execution/continuation-evidence.md"
+      ],
+      "tests": [
+        "Prior decode and allocation fixtures",
+        "Actual local Studio private file-byte equality"
+      ],
+      "sourceCommit": "3fd834c09b4ff2c3aaa4e7c5e321b6baeefc080d",
+      "inputDigest": "2e43c751b2072529027bef9175438c998c7247f725942db61bbfba9b8f186e87",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 11,
+      "architecture": "LOCAL CONTRACT VERIFIED",
+      "database": "STUDIO ASSET VERSIONS PERSIST",
+      "testing": "33 MEDIA CHECKS AND 20 ACTUAL WEBGL CYCLES PASS WITH ZERO CANVASES REMAINING",
+      "hosted": "HOLD"
+    },
+    "20": {
+      "goal": "Mobile product and native decision",
+      "requires": [
+        "7D",
+        "8C"
+      ],
+      "status": "TODO",
+      "promptDigest": "f67994ddaa67e79539fe21bd21e60579004298059d28b9c5f45f568d3729639e",
+      "next": "Continue responsive web. Physical workflow evidence and separate mobile scope remain open.",
+      "owner": "Codex",
+      "backend": "EXISTING SCOPED APIS WITH NO-STORE",
+      "frontend": "RESPONSIVE WEB LOCAL PILOT; DEVICE ACCEPTANCE OPEN",
+      "integration": "PENDING",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_20.md",
+      "artifacts": [
+        "docs/plotss-execution/continuation-evidence.md"
+      ],
+      "tests": [
+        "Scope no-store, account isolation and reconnect test in final suite",
+        "Production-mode Studio reads failed offline and resumed online in a 390-pixel viewport"
+      ],
+      "sourceCommit": "25814400962fb70ddd90ab95ed3f2e5d6aa1364c",
+      "inputDigest": "05cd8c2830db39ef090832514e45669a7642584c1110cd86ef2fcd3b2b69f791",
+      "inputScope": "Bay 04 sealed local application (574 inputs), with runner-only evidence recorded separately",
+      "attempts": 11,
+      "architecture": "LOCAL CONTRACT VERIFIED",
+      "database": "NO OFFLINE PRIVATE RECORD CACHE",
+      "testing": "NARROW OFFLINE, RECONNECT, KEYBOARD AND PHONE EMULATION VERIFIED LOCALLY",
+      "hosted": "HOLD"
+    },
+    "0A": {
+      "goal": "Database foundation",
+      "requires": [],
+      "status": "PASS",
+      "promptDigest": "bbb31012b9d96bed10090576c825e5acab5b1d84a22410061509eb75d5e7c141",
+      "next": "Keep original history and recheck any future forward migration.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Phase 6 two matching replays and synthetic upgrade",
+        "Phase 8A 48 versions and fresh SQL"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "0B": {
+      "goal": "Authentication baseline",
+      "requires": [
+        "0A"
+      ],
+      "status": "PASS",
+      "promptDigest": "d4b41c54a5f4c64ee3443eee55c52c0ce2951549bead27c3deb841181ac839eb",
+      "next": "Verify hosted provider only after 9B approval.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Real Supabase local mail recovery",
+        "Prior Clerk and Supabase rollback reports"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "0C": {
+      "goal": "Roles and agencies",
+      "requires": [
+        "0B"
+      ],
+      "status": "PASS",
+      "promptDigest": "edf67b606474bd3781a600b9c753b568720649960d009cb2e7469f4cfe5aec69",
+      "next": "Retest if role or tenant contracts change.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Phase 8A agency SQL and Chromium",
+        "Prior independent agencies and Clerk continuity"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "0D": {
+      "goal": "Marketplace workflows",
+      "requires": [
+        "0C"
+      ],
+      "status": "PASS",
+      "promptDigest": "cf3d0dafebb2314feedd629f7903fca90e2d71a51dfa24a61868ba5a14e81003",
+      "next": "Reuse consent, price revisions and appointment history.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Phase 8A SQL and Chromium"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "0E": {
+      "goal": "Reliability baseline",
+      "requires": [
+        "0D"
+      ],
+      "status": "PASS",
+      "promptDigest": "a582608d47a0c9c7dcb16fb3f25d0385615f5e722b41be4e32c17b9c256db131",
+      "next": "Reuse prior recovery evidence and retain incident 44564995.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Phase 8A SQL and Chromium",
+        "Later focused Firefox"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "1A": {
+      "goal": "Warehouse data",
+      "requires": [
+        "0D"
+      ],
+      "status": "PASS",
+      "promptDigest": "74ff50cc1dc94ecf2634876a028e116c18c5c59c60d1db25194d56fb350a99e0",
+      "next": "Preserve current warehouse asking and area semantics.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Phase 8A warehouse SQL and Chromium"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "1B": {
+      "goal": "Industrial land",
+      "requires": [
+        "0D"
+      ],
+      "status": "PASS",
+      "promptDigest": "60cc09f5b87b11f02e8bb622dec565684ca08c6e47871c709a263ec9413b8aab",
+      "next": "Preserve historical tenure, measurements and quote privacy.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Phase 8A industrial land SQL and Chromium"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "1C": {
+      "goal": "Availability and evidence",
+      "requires": [
+        "1A",
+        "1B"
+      ],
+      "status": "PASS",
+      "promptDigest": "a7afe3c36512aa89a69f94ee230038369dfaeafe8eca0b0d6c3418e23ef36678",
+      "next": "Recheck model evidence when property facts change.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Phase 8A verification SQL and Chromium"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "5A": {
+      "goal": "Design history",
+      "requires": [
+        "3"
+      ],
+      "status": "PASS",
+      "promptDigest": "035de723ac1fb27d2ba6dc9402a94c83b5a8591d45d9324406214d4cd2c23e95",
+      "next": "Archived concept proof only.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Existing Phase 5A gallery and provenance"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "5B": {
+      "goal": "Inspection and Smart Ask",
+      "requires": [
+        "4",
+        "5A"
+      ],
+      "status": "PASS",
+      "promptDigest": "26ddeeb87939c7426909bc6671dab6e2e643fc3dfac9ece907b3b5e68d17ee5c",
+      "next": "Keep earlier inspection and Smart Ask evidence.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Phase 5B.1 and 5C browser evidence"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "5C": {
+      "goal": "Performance evidence",
+      "requires": [
+        "5B"
+      ],
+      "status": "PASS",
+      "promptDigest": "8b89925fffe8c5aac26663bcac75ebdd1b38724119557f9bb2617905efe698b8",
+      "next": "Retain original measured timing gaps for 6R.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Scoped previous timing samples and recovery checks"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "6A": {
+      "goal": "Local security and functional reconciliation",
+      "requires": [
+        "4",
+        "5C"
+      ],
+      "status": "PASS",
+      "promptDigest": "f9c33896e7f2f8d0b2639763ac831ce7a589685f72612378a63d199dd4fb33d2",
+      "next": "Use 19A for the next exact release and recovery candidate.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "HISTORICAL OR EXISTING REGRESSION",
+      "integration": "LOCAL EVIDENCE",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/historical-reconciliation.md",
+      "artifacts": [],
+      "tests": [
+        "Prior Phase 6A full local release rehearsal",
+        "Phase 8A schema parity"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "historical evidence and current Phase 8A reconciliation",
+      "attempts": 1
+    },
+    "6R": {
+      "goal": "Realistic model timing",
+      "requires": [
+        "5C"
+      ],
+      "status": "FAIL",
+      "promptDigest": "d0d693f0bf23378d506c67934b0a2670507fbab3d3f90e84b0ef9a5d1b7756a8",
+      "next": "Keep Realistic disabled for release. The 33.3 ms threshold remains open on both matched widths and desktop confirmation.",
+      "owner": "Codex",
+      "backend": "NOT APPLICABLE",
+      "frontend": "REALISTIC REQUIRES EXPLICIT BUILD OPT-IN",
+      "integration": "NO HARDWARE VERDICT",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_6R.md",
+      "artifacts": [],
+      "tests": [
+        "Phase 6 realistic p95 exceeded 33.3ms"
+      ],
+      "sourceCommit": "3fd834c09b4ff2c3aaa4e7c5e321b6baeefc080d",
+      "inputDigest": "2e43c751b2072529027bef9175438c998c7247f725942db61bbfba9b8f186e87",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 6,
+      "testing": "30 MATCHED SWIFTSHADER RUNS, CAMERA P95 50.1 MS / 183.4 MS, DESKTOP CONFIRMATION 183.3 MS"
+    },
+    "6B": {
+      "goal": "Protected staging execution",
+      "requires": [
+        "6A",
+        "19A"
+      ],
+      "status": "BLOCKED",
+      "promptDigest": "58077f4c373eceae7a3835879da4f1ce5d3ffb9f2e7dede2f03913ada676d883",
+      "next": "External approval and prerequisite evidence",
+      "owner": "Codex"
+    },
+    "6C": {
+      "goal": "Production readiness decision",
+      "requires": [
+        "6B",
+        "9B",
+        "19B"
+      ],
+      "status": "BLOCKED",
+      "promptDigest": "bcf2cbda401b44b74096cd40a46dbdb3e2aa01863e7dfd010c17bc169cdda0eb",
+      "next": "External approval and prerequisite evidence",
+      "owner": "Codex"
+    },
+    "7A": {
+      "goal": "Architectural Hybrid prototype",
+      "requires": [
+        "3"
+      ],
+      "status": "PASS",
+      "promptDigest": "95b72341c0b0efa027c30127a5906e355d02319f1e0f3886a4ab0ce9ed628cbd",
+      "next": "Keep the reference available for private founder review.",
+      "owner": "Codex",
+      "hosted": "HOLD",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_7A.md",
+      "artifacts": [],
+      "tests": [],
+      "sourceCommit": "25814400962fb70ddd90ab95ed3f2e5d6aa1364c",
+      "inputDigest": "ad4a10e5b00a955f04d7e04536cdf7b6b235e588a02fae19825551aebc1f5324",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 3,
+      "testing": "FIVE GUARDED CHROMIUM AND TWO VISUAL CASES PASS",
+      "frontend": "VERIFIED V2 REFERENCE, GUARDED ROUTE AND SHARED TYPOGRAPHY"
+    },
+    "7B": {
+      "goal": "Full homepage prototype",
+      "requires": [
+        "7A"
+      ],
+      "status": "PASS",
+      "promptDigest": "dbefb34a47583b8077b4d442d4372a824aa0a2b89b587e883e638e29efecd00c",
+      "next": "Retain the static opening by default. Require hardware timing and media rights before release.",
+      "owner": "Codex",
+      "hosted": "HOLD",
+      "release": "HOLD",
+      "artifacts": [],
+      "tests": [
+        "80 paired cold browser measurements on 261 offers",
+        "Home LCP 448 to 360 ms at 390 px and 420 to 384 ms at 1366 px",
+        "25 SwiftShader intervals at 116.7 ms p95 against the 33.3 ms target",
+        "Final broad SwiftShader p95 133.3 ms, 400 ms worst, 25 intervals"
+      ],
+      "sourceCommit": "25814400962fb70ddd90ab95ed3f2e5d6aa1364c",
+      "inputDigest": "05cd8c2830db39ef090832514e45669a7642584c1110cd86ef2fcd3b2b69f791",
+      "inputScope": "Bay 04 sealed local application (574 inputs), with runner-only evidence recorded separately",
+      "attempts": 3,
+      "report": "docs/plotss-execution/reports/PHASE_7B.md",
+      "frontend": "LOCAL BAY 04 POSTER, NATIVE SEARCH AND OPT-IN CAMERA",
+      "testing": "SIX FOCUSED CHROMIUM CASES PASS; SOFTWARE 3D TIMING GATE FAILS"
+    },
+    "7C": {
+      "goal": "Public marketplace pages",
+      "requires": [
+        "7B",
+        "2"
+      ],
+      "status": "PASS",
+      "promptDigest": "789e5ac8be78279c22871befc3becf5275534d18afc3e39238cda64aee564e32",
+      "next": "Keep language alternatives under their existing approval gate.",
+      "owner": "Codex",
+      "hosted": "HOLD",
+      "release": "HOLD",
+      "artifacts": [],
+      "tests": [
+        "Final live comparison retained three offers through refresh and blocked a fourth",
+        "Keyboard dismissal, focus recovery and mobile search"
+      ],
+      "sourceCommit": "25814400962fb70ddd90ab95ed3f2e5d6aa1364c",
+      "inputDigest": "05cd8c2830db39ef090832514e45669a7642584c1110cd86ef2fcd3b2b69f791",
+      "inputScope": "Bay 04 sealed local application (574 inputs), with runner-only evidence recorded separately",
+      "attempts": 3,
+      "frontend": "MARKETPLACE, SAVED MATCHING AND THREE-OFFER COMPARISON",
+      "testing": "PUBLIC AND PROTECTED ROUTES EXERCISED WITH LIVE SYNTHETIC INVENTORY",
+      "report": "docs/plotss-execution/reports/PHASE_7C.md"
+    },
+    "7D": {
+      "goal": "Role workspaces",
+      "requires": [
+        "7C",
+        "0C"
+      ],
+      "status": "PASS",
+      "promptDigest": "1e4049aaa8981c043acb8f5b97905c74e3d2056da7ebe80c27d4958fed336528",
+      "next": "Keep Developer reservations and unsupported Studio terms out of the workspace.",
+      "owner": "Codex",
+      "hosted": "HOLD",
+      "release": "HOLD",
+      "artifacts": [],
+      "tests": [
+        "Live role dashboards captured at 390 and 1440 CSS pixels",
+        "Fresh Chromium Studio asset, session isolation and organization revocation"
+      ],
+      "sourceCommit": "25814400962fb70ddd90ab95ed3f2e5d6aa1364c",
+      "inputDigest": "05cd8c2830db39ef090832514e45669a7642584c1110cd86ef2fcd3b2b69f791",
+      "inputScope": "Bay 04 sealed local application (574 inputs), with runner-only evidence recorded separately",
+      "attempts": 3,
+      "frontend": "SIX LOCAL WORKSPACES WITH DEVELOPER DESIGN EXAMPLE",
+      "testing": "REAL SCOPED WORKSPACES AND STUDIO REVIEWER PRIVATE ACCESS VERIFIED",
+      "report": "docs/plotss-execution/reports/PHASE_7D.md"
+    },
+    "7E": {
+      "goal": "Super Admin and design handoff",
+      "requires": [
+        "7D"
+      ],
+      "status": "PASS",
+      "promptDigest": "cc9c5d4cc3bf0a0e49105e7952a6e672e75021964ca52387c8842121f6d72955",
+      "next": "Review the local gallery. Keep staging, production and physical device gates held.",
+      "owner": "Codex",
+      "hosted": "HOLD",
+      "release": "HOLD",
+      "artifacts": [
+        ".supabase-local/continuation/bay04-founder-review/index.html",
+        ".supabase-local/continuation/PLOTSS-BAY04-FOUNDER-REVIEW.zip"
+      ],
+      "tests": [
+        "Broad Chromium current and stale review case pass",
+        "Fresh TOTP and Firefox private complaint evidence pass",
+        "62 gallery screenshots and three local recordings"
+      ],
+      "sourceCommit": "25814400962fb70ddd90ab95ed3f2e5d6aa1364c",
+      "inputDigest": "05cd8c2830db39ef090832514e45669a7642584c1110cd86ef2fcd3b2b69f791",
+      "inputScope": "Bay 04 sealed local application (574 inputs), with runner-only evidence recorded separately",
+      "attempts": 3,
+      "frontend": "RESPONSIVE ADMIN QUEUE WITH VERSION-BOUND DECISIONS AND FOUNDER GALLERY",
+      "testing": "CURRENT APPROVAL, STALE DENIAL AND MFA VERIFIED",
+      "report": "docs/plotss-execution/reports/PHASE_7E.md"
+    },
+    "8A": {
+      "goal": "Global architecture audit first",
+      "requires": [],
+      "status": "PASS",
+      "promptDigest": "57068f002eecfd660a3ded721f2a3a66623d3a47e2e08f54764cfcb7aac5466c",
+      "next": "Phase 8A founder-accepted for its archived local scope. Continue using the current architecture decision and release ledger.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "EXISTING REGRESSION PASS",
+      "integration": "LOCAL PASS",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_8A.md",
+      "artifacts": [
+        "docs/plotss-execution/verification-summary.md",
+        "docs/plotss-execution/architecture-inventory.json"
+      ],
+      "tests": [
+        "184 unit checks on 8A",
+        "34 Chromium passed and 33 skipped",
+        "Eight guarded SQL suites",
+        "Production Webpack build passed",
+        "8 simultaneous probes reduced to 1",
+        "Direct import boundary test passed"
+      ],
+      "sourceCommit": "273cbd86103bb547a3b35d540e2bf19dc05e20c1",
+      "inputDigest": "c5e083e49981ef39b3032c969aecf247fbe3cee1eb0809ae8c9399e9ab70eaea",
+      "inputScope": "founder-accepted archived Phase 8A evidence",
+      "attempts": 6,
+      "architecture": "FOUNDER-ACCEPTED LOCAL AUDIT",
+      "testing": "ARCHIVED 8A LOCAL PROOF; CURRENT CONTINUATION EVIDENCE TRACKED SEPARATELY",
+      "hosted": "HOLD"
+    },
+    "8B": {
+      "goal": "Regional configuration and property taxonomy",
+      "requires": [
+        "8A"
+      ],
+      "status": "PASS",
+      "promptDigest": "39a90bfa0a34596e14e11c0f6c6c6214d53a075443d274ae2a2df26d404596b9",
+      "next": "Keep UAE/US fixtures private while reviewing the next regional product features.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "EXTERNAL DESIGN DEFERRED",
+      "integration": "LOCAL PREVIEW PASS",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_8B.md",
+      "artifacts": [],
+      "tests": [
+        "Four catalogue region and taxonomy unit cases"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputs": [
+        "src/modules/catalogue/regions.ts",
+        "src/modules/catalogue/taxonomy.ts",
+        "tests/catalogue-regions.test.ts"
+      ],
+      "inputDigest": "11c8b3a6d8782d9ebf2af53e8d7aab74292fde1a6f1fbd77983cf4f1df46a752",
+      "inputScope": "listed runtime paths",
+      "attempts": 1
+    },
+    "8C": {
+      "goal": "Feature availability and rollout controls",
+      "requires": [
+        "8B"
+      ],
+      "status": "PASS",
+      "promptDigest": "bb7e3cf7de07b3c3394c5f47830f3f54ca479547cb21da79384392b4f072bd42",
+      "next": "Review persistence and cache invalidation before connecting production admin settings.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "EXTERNAL DESIGN DEFERRED",
+      "integration": "LOCAL PREVIEW PASS",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_8C.md",
+      "artifacts": [
+        "docs/plotss-execution/preview-verification.json"
+      ],
+      "tests": [
+        "Four capability unit checks, including unknown roles and invalid admin claims",
+        "24 direct HTTP filter and projection checks"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputs": [
+        "src/modules/catalogue/rollout.ts",
+        "src/modules/catalogue/regions.ts",
+        "src/modules/catalogue/taxonomy.ts",
+        "tests/catalogue-rollout.test.ts"
+      ],
+      "inputDigest": "6c5be5ca9b7c69a13009345fd48583ceceb8278fe3ebc6c1f6180a851cccc320",
+      "inputScope": "listed runtime paths",
+      "attempts": 2
+    },
+    "9A": {
+      "goal": "Identity integration readiness",
+      "requires": [
+        "0C",
+        "8C"
+      ],
+      "status": "PASS",
+      "promptDigest": "7023e618e4482169d69a3b22900ab0ecd3805d5595916d88a1d5acf3bc1d76cc",
+      "next": "Retain scoped local Supabase account controls. Hosted linking and irreversible erasure remain held.",
+      "owner": "Codex",
+      "backend": "SESSION CONTROLS AND PER-SESSION AGENCY CONTEXT IMPLEMENTED",
+      "frontend": "EXISTING SETTINGS AND AGENCY WORKSPACE WIRED",
+      "integration": "LOCAL",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_9A.md",
+      "artifacts": [
+        "docs/plotss-execution/post-8-evidence.md"
+      ],
+      "tests": [
+        "Actual Supabase TOTP and independent AAL2 admission",
+        "Actor-scoped export and closure SQL",
+        "Real session revocation after reactivation with stable UUID",
+        "Corrected agency and suspension notice passed in targeted and broad Chromium"
+      ],
+      "sourceCommit": "3fd834c09b4ff2c3aaa4e7c5e321b6baeefc080d",
+      "inputDigest": "2e43c751b2072529027bef9175438c998c7247f725942db61bbfba9b8f186e87",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 13,
+      "architecture": "LOCAL CONTRACT VERIFIED",
+      "database": "66 migrations on populated upgrade and two empty replays with identical fingerprints",
+      "testing": "REAL FRESH TOTP, STABLE IDENTITY, EXPORT ISOLATION, REVOCATION AND MULTI-AGENCY BROWSER PASS",
+      "hosted": "HOLD"
+    },
+    "9B": {
+      "goal": "Hosted provider verification",
+      "requires": [
+        "6B",
+        "9A"
+      ],
+      "status": "BLOCKED",
+      "promptDigest": "63be68bb4f2199b9b80a0ae019479beaf64e0c273c35a1fd6f7ebb9d2b8d3477",
+      "next": "External approval and prerequisite evidence",
+      "owner": "Codex"
+    },
+    "10A": {
+      "goal": "Studio portfolio and pilot pricing",
+      "requires": [
+        "8A"
+      ],
+      "status": "PASS",
+      "promptDigest": "63f6dd6c3c705d413729a44c7358c0ca44a738d885bb1e89c060a032c37f0364",
+      "next": "Connect Studio project contracts to an authorized persistent local workspace.",
+      "owner": "Codex",
+      "backend": "LOCAL PASS",
+      "frontend": "ISOLATED PORTFOLIO PASS",
+      "integration": "LOCAL PROOF PASS",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_10A.md",
+      "artifacts": [
+        "docs/plotss-execution/preview-verification.json"
+      ],
+      "tests": [
+        "Six mobile and desktop route visits",
+        "One portfolio unit case"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputs": [
+        "src/modules/studio/portfolio.ts",
+        "tests/studio-portfolio.test.ts"
+      ],
+      "inputDigest": "0fb6197185155e7cf1928b3576b023a7a23d72b24ef1a47b0ca2b936686ec4d9",
+      "inputScope": "listed runtime paths",
+      "attempts": 1
+    },
+    "10B": {
+      "goal": "Studio production workflow",
+      "requires": [
+        "10A",
+        "8C",
+        "0C"
+      ],
+      "status": "PASS",
+      "promptDigest": "0ccd1e916aed8bd726431dd34fa8c8bd4f3af0fad4d5a0c30b35c68325850a34",
+      "next": "Use the scoped Studio APIs for the approved dashboard handoff.",
+      "owner": "Codex",
+      "backend": "PERSISTENT STUDIO API IMPLEMENTED",
+      "frontend": "APP ENDPOINTS WIRED; VISUAL HANDOFF DEFERRED",
+      "integration": "LOCAL",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_10B.md",
+      "artifacts": [
+        "docs/plotss-execution/continuation-evidence.md"
+      ],
+      "tests": [
+        "54-version local Chromium Studio workflow",
+        "Actual private Storage byte equality across authenticated sessions",
+        "Scoped PostgreSQL transitions and rollback-only fixtures on durable tables",
+        "57-version Chromium workflow and independent Next.js restart proof"
+      ],
+      "sourceCommit": "8e876e64c1dbd46abe8694b1470ff849089fefbe",
+      "inputDigest": "a0342903f5ea45b29c020cd58f32b37928dfbadeb2dac71e4ff246da42cc6a73",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 4,
+      "architecture": "LOCAL CONTRACT VERIFIED",
+      "database": "DURABLE LOCAL SQL PASS",
+      "testing": "SQL, PRIVATE BYTES, INDEPENDENT SESSIONS AND APP RESTART PASS",
+      "hosted": "HOLD"
+    },
+    "10C": {
+      "goal": "Property mini-site engine",
+      "requires": [
+        "10B"
+      ],
+      "status": "PASS",
+      "promptDigest": "4e552583060c9451ff5d4badece5b623424c31b991809e2b84a1bc269369c989",
+      "next": "Keep external domains and Lovable design held. Retain the scoped publication and restart tests.",
+      "owner": "Codex",
+      "backend": "PERSISTENT MINI-SITE API IMPLEMENTED",
+      "frontend": "DRAFT AND APPROVED LOCAL PUBLICATION ROUTES WIRED",
+      "integration": "PRIVATE LOCAL API",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_10C.md",
+      "artifacts": [
+        "docs/plotss-execution/continuation-evidence.md"
+      ],
+      "tests": [
+        "Versioned publication and rollback, stale preview, slug collision and actor scope"
+      ],
+      "sourceCommit": "3fd834c09b4ff2c3aaa4e7c5e321b6baeefc080d",
+      "inputDigest": "2e43c751b2072529027bef9175438c998c7247f725942db61bbfba9b8f186e87",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 11,
+      "architecture": "LOCAL CONTRACT VERIFIED",
+      "database": "DURABLE LOCAL SQL PASS",
+      "testing": "APPROVED PUBLICATION, PRIVATE BYTES, PREVIEW REVOCATION AND SEPARATE PROCESS REOPEN PASS",
+      "hosted": "HOLD"
+    },
+    "19A": {
+      "goal": "Local release engineering",
+      "requires": [
+        "6A",
+        "8C",
+        "9A"
+      ],
+      "status": "PASS",
+      "promptDigest": "3a4987bab78bfd4b122b0619834604761c3f4e29e9da0144745188006ef65426",
+      "next": "Keep current device, incident and protected staging gates open.",
+      "owner": "Codex",
+      "backend": "OWNED 66-MIGRATION LOCAL STACK AND SEALED BUILD",
+      "frontend": "SEALED CHROMIUM LIVE AND DEMO MATRIX PASS; FOCUSED FIREFOX PASS",
+      "integration": "LOCAL APP, DATABASE, BROWSER AND SCOPED BACKUP/RESTORE PASS; RELEASE GATE OPEN",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_19A.md",
+      "artifacts": [
+        "PLOTSS_PHASE_7_BAY04_REPORT.md",
+        "docs/plotss-execution/post-8-evidence.md"
+      ],
+      "tests": [
+        "Next.js production build, TypeScript, ESLint and 214 Vitest cases pass",
+        "66 migrations, matching database fingerprints and eight historic SQL suites",
+        "Broad Chromium 51 pass, 35 skip and one HTTP 0 fixture failure; fresh focused retry 3 pass",
+        "Fresh Chromium 10 pass and 2 skip; Firefox release 4 pass and fault recovery 7 pass",
+        "Credential-free demo retry 18 pass and 73 skipped; first cold setup timed out",
+        "Archived scoped restore, isolated Studio restart and 20 technical inspection cycles"
+      ],
+      "sourceCommit": "25814400962fb70ddd90ab95ed3f2e5d6aa1364c",
+      "inputDigest": "05cd8c2830db39ef090832514e45669a7642584c1110cd86ef2fcd3b2b69f791",
+      "inputScope": "Bay 04 sealed local application (574 inputs), with runner-only evidence recorded separately",
+      "attempts": 14,
+      "architecture": "LOCAL CONTRACT VERIFIED",
+      "database": "UPGRADED AND FRESH FINGERPRINT MATCH; HISTORICAL SQL SUITES PASS",
+      "testing": "51 BROAD PASS, ONE FIXTURE FAILURE; FOCUSED 3/3 RETRY; 18 DEMO PASS; 11 FIREFOX PASS",
+      "hosted": "HOLD"
+    },
+    "19B": {
+      "goal": "Hosted operations and recovery",
+      "requires": [
+        "6B"
+      ],
+      "status": "BLOCKED",
+      "promptDigest": "06a528e3a1c49f560f492b340c8d0bd82148af70f72ee9bfbd7258a5595610c3",
+      "next": "External approval and prerequisite evidence",
+      "owner": "Codex"
+    },
+    "21A": {
+      "goal": "Dubai first three clients preparation",
+      "requires": [
+        "10A"
+      ],
+      "status": "PASS",
+      "promptDigest": "4e253c005d7e8e4534b9e84643baa778637622193765a6b3ea7a768ceda42436",
+      "next": "Keep contact and commercial actions on hold until explicitly approved.",
+      "owner": "Codex",
+      "backend": "LOCAL DRAFT PASS",
+      "frontend": "THREE LOCAL DEMOS PASS",
+      "integration": "FOUNDER-ONLY",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_21A.md",
+      "artifacts": [
+        "docs/studio/DUBAI_PILOT_SALES_KIT.md",
+        "docs/studio/DUBAI_PROSPECT_TEMPLATE.csv"
+      ],
+      "tests": [
+        "Three demo routes at two widths",
+        "Scope and synthetic funnel review"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 1
+    },
+    "21B": {
+      "goal": "Commercial pilot and expansion review",
+      "requires": [
+        "21A",
+        "6C"
+      ],
+      "status": "BLOCKED",
+      "promptDigest": "482baf9746e27523126b8e9699f1f0430a9734a78ca95f7051b10dd6e6a3db96",
+      "next": "Await authorization and consented, actual pilot outcomes.",
+      "owner": "Codex",
+      "backend": "FRAMEWORK ONLY",
+      "frontend": "NOT APPLICABLE",
+      "integration": "EXTERNAL HOLD",
+      "release": "HOLD",
+      "report": "docs/plotss-execution/reports/PHASE_21B.md",
+      "artifacts": [],
+      "tests": [
+        "Independent decision framework drafted"
+      ],
+      "sourceCommit": "16b464a3000c53ff669289724a22b285c18e83a2",
+      "inputDigest": "4e724b9c31ff9b1c7a004e55e4354fd6de6295b63a6768128ee17b1bb2ecf79b",
+      "inputScope": "runtime-manifest.txt",
+      "attempts": 1
+    }
+  }
+}

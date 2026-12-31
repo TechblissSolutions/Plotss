@@ -8,12 +8,12 @@ test.setTimeout(150_000);
 
 test('two agencies enforce real invites, an enquiry handoff, revocation and private Storage', async ({ browser, baseURL }) => {
   const service = agencyService();
-  const [owner, secondOwner, first, second, peer, buyer, seller, admin] = await Promise.all([
-    localAgencyAccount('Fixture Alpha owner'), localAgencyAccount('Fixture Bravo owner'),
-    localAgencyAccount('Fixture Alpha One'), localAgencyAccount('Fixture Alpha Two'),
-    localAgencyAccount('Fixture Bravo staff'), localAgencyAccount('Fixture personal buyer'),
-    localAgencyAccount('Fixture personal seller'), localAgencyAccount('Fixture platform admin'),
-  ]);
+  const accounts = [];
+  for (const name of ['Fixture Alpha owner', 'Fixture Bravo owner', 'Fixture Alpha One', 'Fixture Alpha Two',
+    'Fixture Bravo staff', 'Fixture personal buyer', 'Fixture personal seller', 'Fixture platform admin']) {
+    accounts.push(await localAgencyAccount(name));
+  }
+  const [owner, secondOwner, first, second, peer, buyer, seller, admin] = accounts;
   const adminRole = await service.from('profiles').update({ role: 'admin' }).eq('id', admin.id);
   expect(adminRole.error?.code ?? null).toBeNull();
   const adminApi = await userApi(admin.email);

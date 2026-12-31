@@ -1,0 +1,3 @@
+﻿# Phase 21A | Founder pilot portfolio and sales preparation
+
+**Local preparation PASS.** The founder kit provides three working local demo links, editable service scope and milestones, contribution sensitivity, a partnership proposal, showreel outline, draft outreach messages, a blank CRM and a 30-day plan. The support model separates setup, recurring service, extra revisions, optional capture and domain work. The five funnel figures and all cost examples are hypotheses. The work is local and requires approvals before any external action. [Sales kit](../../studio/DUBAI_PILOT_SALES_KIT.md) · [Blank CRM](../../studio/DUBAI_PROSPECT_TEMPLATE.csv) · [Demo evidence](../preview-verification.json)

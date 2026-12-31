@@ -3,7 +3,8 @@ import { requireAdmin } from "@/lib/auth";
 import { adminListings } from "@/lib/db/admin";
 import { formatINR } from "@/lib/format";
 import { getFeatures } from "@/lib/features";
-import { decideDocument, decideListing, rerunScreenAction } from "../actions";
+import { decideCurrentListing, decideDocument, decideListing, rerunScreenAction } from "../actions";
+import { bay04Presentation } from "@/lib/bay04-preview";
 import { Badge, btn, Card, PageHeader } from "../ui";
 import { slaStatus } from "@/lib/sla";
 
@@ -19,6 +20,7 @@ export default async function ApprovalQueue({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const status = TABS.includes(sp.status ?? "") ? sp.status! : "pending";
   const [list, features] = await Promise.all([adminListings(status), getFeatures()]);
+  const bay04 = bay04Presentation();
 
   return (
     <main className="mx-auto max-w-6xl space-y-4">
@@ -110,7 +112,7 @@ export default async function ApprovalQueue({ searchParams }: { searchParams: Pr
             </div>
           </div>
 
-          <form action={decideListing} className="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+          <form action={bay04 ? decideCurrentListing.bind(null, p.version) : decideListing} className="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
             <input type="hidden" name="id" value={p.id} />
             {p.status !== "rejected" && <input name="note" aria-label={`Reason if you reject "${p.title}"`} placeholder="Reason (shown to the seller if you reject)" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm sm:max-w-xs" />}
             {p.status !== "live" && <button name="status" value="live" className={btn.success}>Publish</button>}

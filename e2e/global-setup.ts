@@ -25,7 +25,7 @@ async function captureStorageState(browser: Browser, baseURL: string, email: str
     await page.getByPlaceholder('your@email.com', { exact: true }).fill(email);
     await page.getByPlaceholder('Your password').fill(TEST_PASSWORD);
     await page.getByRole('button', { name: 'Login', exact: true }).click();
-    const destinations = role === 'admin' ? ['/admin']
+    const destinations = role === 'admin' ? [process.env.PLOTSS_PHASE7_BAY04 === '1' ? '/admin/verification' : '/admin']
       : role.startsWith('broker-') ? ['/dashboard/broker', '/dashboard/buyer']
       : [`/dashboard/${role}`];
     await page.waitForURL((url) => url.origin === baseURL && destinations.includes(url.pathname), {

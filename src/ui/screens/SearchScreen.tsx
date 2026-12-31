@@ -430,7 +430,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   const visibleChips = selectedChips.filter(([, label]) => label);
 
   return <main id="search-page-root" className="min-h-screen bg-ivory pb-24 text-graphite">
-    <div className="border-b border-line bg-white">
+    <div className="catalogue-heading border-b border-line bg-white">
       <div className="container-site grid gap-3 py-5 sm:py-6">
         <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-1">
           <div>
@@ -516,7 +516,8 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
               return <article key={plot.id} id={'search-card-' + plot.id} className={'corridor-card group relative isolate min-w-0 overflow-hidden rounded-md border border-line bg-white ' +
                 (viewMode === 'list' ? 'sm:grid sm:grid-cols-[minmax(130px,1fr)_2.1fr]' : '')}>
                 <ListingPhoto src={plot.realImageUrl} sizes={viewMode === 'list' ? '(min-width: 640px) 30vw, 100vw' : '(min-width: 680px) 38vw, 100vw'}
-                  className={viewMode === 'list' ? 'aspect-[1.9] sm:aspect-auto sm:min-h-40' : 'aspect-[1.9]'} eager={index === 0} />
+                  className={viewMode === 'list' ? 'aspect-[1.9] sm:aspect-auto sm:min-h-40' : 'aspect-[1.9]'}
+                  eager={index === 0 || (viewMode === 'grid' && index === 1)} />
                 <div className="min-w-0 p-3.5 sm:p-4">
                   <p className="flex items-start gap-1.5 text-sm text-stone"><MapPin aria-hidden="true" size={15} className="mt-0.5 shrink-0" />
                     <span>{[plot.city, plot.microMarket].filter(Boolean).join(' · ')}</span>

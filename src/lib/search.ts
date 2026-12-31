@@ -19,8 +19,9 @@ export function parseQueryRules(input: string): Filters {
     if (new RegExp(`\\b${alias}\\b`).test(text)) { f.city = slug; break; }
   }
 
-  if (/\b(industrial|factory|manufacturing|midc|riico|gidc|sipcot|upsidc|gnida|dsiidc)\b/.test(text)) f.category = "industrial";
-  else if (/\b(commercial|warehouse|warehousing|showroom|office|godown)\b/.test(text)) f.category = "commercial";
+  if (/\b(warehouse|warehousing|godown)\b/.test(text)) f.category = "warehousing";
+  else if (/\b(industrial|factory|manufacturing|midc|riico|gidc|sipcot|upsidc|gnida|dsiidc)\b/.test(text)) f.category = "industrial";
+  else if (/\b(commercial|showroom|office)\b/.test(text)) f.category = "commercial";
   else if (/\b(residential|housing|home|villa)\b/.test(text)) f.category = "residential";
 
   if (/\b(lease|leasing)\b/.test(text)) f.listing_type = "lease";

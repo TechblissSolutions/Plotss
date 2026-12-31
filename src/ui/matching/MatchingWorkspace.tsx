@@ -16,6 +16,7 @@ import { ListingsMap } from "@/ui/components/ListingsMap";
 import { AvailabilityLabel, CheckAvailability } from "@/ui/components/PropertyVerification";
 import { VisitRequestForm } from "@/ui/components/VisitRequestForm";
 import { MatchBuilder, matchButton } from "./MatchBuilder";
+import { RequirementAssistant } from "./RequirementAssistant";
 import { MatchReasons, matchValue, reasonSummary } from "./MatchReasons";
 import { MarketDialog } from "@/ui/components/MarketDialog";
 import { ArrowRight, X } from "lucide-react";
@@ -45,28 +46,29 @@ function MatchingEnquiry({ item, discard, accountId }: { item: Draft; discard: (
   </div>;
 }
 
-export function MatchingWorkspace({ locations, initialSaved, legacy, canSave }: {
-  locations: MatchLocation[]; initialSaved: SavedMatch[]; legacy: MatchSpec | null; canSave: boolean;
+export function MatchingWorkspace({ locations, initialSaved, legacy, canSave, assistance = false, initial }: {
+  locations: MatchLocation[]; initialSaved: SavedMatch[]; legacy: MatchSpec | null; canSave: boolean; assistance?: boolean;
+  initial?: { selected: SavedMatch; query: MatchQuery; results?: MatchResults };
 }) {
   const hydrated = useHydrated();
   const app = useApp();
   const [saved, setSaved] = useState(initialSaved);
-  const [current, setCurrent] = useState<SavedMatch | undefined>();
-  const [spec, setSpec] = useState(legacy ?? emptyMatch);
-  const [name, setName] = useState(legacy ? "Refined requirement" : "");
+  const [current, setCurrent] = useState(initial?.selected);
+  const [spec, setSpec] = useState(initial?.selected.spec ?? legacy ?? emptyMatch);
+  const [name, setName] = useState(initial?.selected.name ?? (legacy ? "Refined requirement" : ""));
   const [hasPreview, setHasPreview] = useState(false);
-  const [results, setResults] = useState<MatchResults>();
+  const [results, setResults] = useState(initial?.results);
   const [selection, setSelection] = useState<{ id: string; title: string }[]>([]);
   const [compare, setCompare] = useState<MatchOffer[]>();
   const [draft, setDraft] = useState<Draft>();
   const [map, setMap] = useState(false);
-  const [group, setGroup] = useState<MatchGroup>("meets");
+  const [group, setGroup] = useState<MatchGroup>(initial?.query.group ?? "meets");
   const [ordering, setOrdering] = useState<"recommended" | "newest">("recommended");
   const [editor, setEditor] = useState<{ spec: MatchSpec; name: string }>();
   const [relaxedFrom, setRelaxedFrom] = useState<{ spec: MatchSpec; query: MatchQuery }>();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const query = useRef<MatchQuery>(null);
+  const [message, setMessage] = useState(initial && !initial.results ? "We could not load matches. Select the saved requirement to try again." : "");
+  const query = useRef<MatchQuery | null>(initial?.query ?? null);
   const serial = useRef(0);
   const detailSerial = useRef(0);
   const enquiryOpener = useRef<HTMLElement>(null);
@@ -208,14 +210,21 @@ export function MatchingWorkspace({ locations, initialSaved, legacy, canSave }: 
 
   const openEditor = () => setEditor({ spec, name });
   const atCapacity = canSave && !current && saved.length >= 20;
-  const builder = <MatchBuilder spec={editor?.spec ?? spec} name={editor?.name ?? name}
-    setSpec={(value) => { if (editor) setEditor({ ...editor, spec: value }); else { clearResults(); setSpec(value); } }}
+  function editSpec(value: MatchSpec) {
+    if (editor) setEditor({ ...editor, spec: value });
+    else { clearResults(); setSpec(value); }
+  }
+  const builder = <div className="space-y-3">
+    {assistance && canSave && <RequirementAssistant key={current?.id ?? "new"} spec={editor?.spec ?? spec} locations={locations} apply={editSpec} disabled={!hydrated || busy} />}
+    <MatchBuilder spec={editor?.spec ?? spec} name={editor?.name ?? name}
+    setSpec={editSpec}
     setName={(value) => { if (editor) setEditor({ ...editor, name: value }); else setName(value); }} locations={locations}
     preview={() => {
       const draft = editor?.spec ?? spec;
       if (editor) { setSpec(draft); setName(editor.name); }
       clearResults(); setEditor(undefined); setRelaxedFrom(undefined); void request({ draft, ordering });
-    }} save={() => void save("save")} previewed={!editor && hasPreview} canSave={canSave} atCapacity={atCapacity} disabled={!hydrated || busy} />;
+    }} save={() => void save("save")} previewed={!editor && hasPreview} canSave={canSave} atCapacity={atCapacity} disabled={!hydrated || busy} />
+  </div>;
 
   return <div className={`grid min-w-0 items-start gap-5 ${results ? "lg:grid-cols-[minmax(220px,280px)_minmax(0,1fr)]" : "max-w-4xl"}`} data-no-track>
    <aside className="min-w-0 space-y-3">

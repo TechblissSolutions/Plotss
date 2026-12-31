@@ -16,6 +16,9 @@ import type { BuyerRequirement } from '@/lib/db/requirements';
 import { VisitControls } from './VisitControls';
 import { T } from '@/ui/content';
 import { AcceptCurrentQuote, AvailabilityLabel, AvailabilityRequestStatus, CheckAvailability } from '@/ui/components/PropertyVerification';
+import { ListingPhoto } from '@/ui/components/ListingPhoto';
+import { MatchReasons, reasonSummary } from '@/ui/matching/MatchReasons';
+import type { MatchOffer } from '@/lib/matching';
 
 type Data = Awaited<ReturnType<typeof buyerData>>;
 
@@ -166,17 +169,53 @@ function SavedList({ items, onRemoved }: { items: Listing[]; onRemoved: (id: str
   );
 }
 
-export function BuyerDashboard({ d }: { d: Data }) {
+type RankedOffer = { offer: MatchOffer; listing: Listing | null };
+
+export function BuyerDashboard({ d, showTaskLinks = true, shortlist }: { d: Data; showTaskLinks?: boolean; shortlist?: RankedOffer[] | null }) {
   const router = useRouter();
   const [q, setQ] = useState('');
   const [saved, setSavedListings] = useState(d.saved);
+  const [changing, startChanging] = useTransition();
+  const [saveError, setSaveError] = useState(false);
+
+  function toggleShortlist(listing: Listing, next: boolean) {
+    setSaveError(false);
+    startChanging(async () => {
+      try {
+        if (!(await setSaved(listing.id, next)).ok) { setSaveError(true); return; }
+        setSavedListings(current => next ? [...current.filter(item => item.id !== listing.id), listing] : current.filter(item => item.id !== listing.id));
+      } catch { setSaveError(true); }
+    });
+  }
+
   return (
     <div className="min-w-0 space-y-5">
-      <nav aria-label="Buyer tasks" className="flex flex-wrap gap-2">
+      {shortlist !== undefined && <section className="bay04-decision-list" aria-labelledby="buyer-ranked-heading">
+        <h2 id="buyer-ranked-heading" className="market-heading"><T k="bay04.ranked-shortlist">Ranked shortlist</T></h2>
+        {saveError && <p role="alert" className="text-sm text-clay"><T k="bay04.shortlist-save-error">Could not update the saved listing. Try again.</T></p>}
+        {shortlist === null ? <p role="status">Matching results are temporarily unavailable.</p> : !shortlist.length ? <p className="text-sm text-stone">No current offer meets all required criteria.</p> :
+          <ol className="bay04-ranked-list">{shortlist.map(({ offer, listing }) => {
+            const reason = offer.reasons.find(item => item.priority === 'required' && item.status === 'met') ?? offer.reasons.find(item => item.status === 'met');
+            const isSaved = saved.some(item => item.id === offer.id);
+            return <li key={offer.id} className="bay04-ranked-row">
+              {listing?.realImageUrl ? <ListingPhoto src={listing.realImageUrl} sizes="128px" className="bay04-ranked-photo" />
+                : <span className="bay04-ranked-photo bay04-ranked-photo-empty">No listing photo</span>}
+              <div className="bay04-ranked-copy">
+                <p><Link className="market-link" href={`/listing/${offer.slug}`}>{offer.title}</Link> · {offer.city}</p>
+                {listing && <p className="text-sm font-medium">{listing.askingTerms ? askingLabel(listing.askingTerms) : listing.priceDisplay}</p>}
+                <p className="text-sm text-stone">{reason ? reasonSummary(reason) : 'Eligible for the selected location and transaction.'}</p>
+                {offer.reasons.length > 0 && <details className="pt-2"><summary className="market-link">Review the facts and cost exclusions</summary><MatchReasons offers={[offer]} /></details>}
+              </div>
+              {listing && <button type="button" className="market-secondary" aria-pressed={isSaved} disabled={changing}
+                onClick={() => toggleShortlist(listing, !isSaved)}>{isSaved ? 'Saved' : 'Save'}</button>}
+            </li>;
+          })}</ol>}
+      </section>}
+      {showTaskLinks && <nav aria-label="Buyer tasks" className="flex flex-wrap gap-2">
         <Link className="market-primary" href="/match">Match a requirement</Link>
         <a className="market-secondary" href="#enquiries">Enquiries and visits{d.enquiries?.length ? ` (${d.enquiries.length})` : ''}</a>
         <a className="market-secondary" href="#saved-h">Saved listings ({saved.length})</a>
-      </nav>
+      </nav>}
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Stat label="Unlocks left today" value={<>{d.unlocksLeft}<span className="text-sm font-medium text-stone"> / {d.unlockLimit}</span></>} note="Resets every 24 hours" />
         <Stat label="Unlocked contacts" value={d.contacted.length} />
@@ -200,7 +239,7 @@ export function BuyerDashboard({ d }: { d: Data }) {
           Your enquiry history could not load. <button type="button" className="font-semibold underline" onClick={() => router.refresh()}>Retry</button>
         </div> : !d.enquiries.length && <p className="text-sm text-stone"><T k="visit.empty-history">You have no enquiries or visits yet.</T></p>}
         <ul className="space-y-3">
-          {d.enquiries?.map((item) => <li key={item.id} className="rounded-sm border border-line p-3">
+          {d.enquiries?.map((item) => <li key={item.id} id={`enquiry-${item.id}`} className="scroll-mt-5 rounded-sm border border-line p-3">
             <h4 className="font-semibold">{item.available ? <Link href={`/listing/${item.slug}`}>{item.title}</Link> : item.title}</h4>
             <p className="text-xs text-stone">{item.type === 'callback' ? 'Callback' : item.type === 'visit' ? 'Site visit' : 'Earlier enquiry'} · {item.availability}</p>
             {item.message && <div data-no-track className="mt-2 rounded-sm bg-ivory p-2.5 text-sm"><p className="font-semibold">Sent questions and notes</p>

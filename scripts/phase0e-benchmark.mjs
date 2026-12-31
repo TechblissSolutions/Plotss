@@ -201,7 +201,7 @@ export async function measureMarketplace({ apiUrl, appUrl, publicKey, privateKey
   const phase1b = process.env.PLOTSS_LOCAL_DB_PHASE === "phase1b" || phase1c;
   const warehouse = process.env.PLOTSS_LOCAL_DB_PHASE === "phase1a" || phase1b;
   const mixed = phase1c || (phase1b && process.env.PLOTSS_BENCH_INDUSTRIAL_MIXED === "1");
-  const ports = phase3 ? [56131, 43236] : phase2 ? [56131, 43235] : phase1c ? [56031, 43234] : phase1b ? [55931, 43233] : warehouse ? [55831, 43231] : [55731, 43228];
+  const ports = phase3 && process.env.PLOTSS_PHASE6_LOCAL === "1" ? [56031, 43237] : phase3 ? [56131, 43236] : phase2 ? [56131, 43235] : phase1c ? [56031, 43234] : phase1b ? [55931, 43233] : warehouse ? [55831, 43231] : [55731, 43228];
   if (apiUrl !== `http://127.0.0.1:${ports[0]}` || appUrl !== `http://127.0.0.1:${ports[1]}`) throw new Error("Benchmark requires the owned local ports.");
   const phaseName = phase3 ? "phase3" : phase2 ? "phase2" : phase1c ? "phase1c" : phase1b ? "phase1b" : warehouse ? "phase1a" : "phase0e";
   const mode = process.env.PLOTSS_BENCH_MODE || "paired";

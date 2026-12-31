@@ -7,16 +7,38 @@ import { getSession } from "@/lib/session";
 import { createServiceClient } from "@/lib/supabase/service";
 import { createSessionClient } from "@/lib/supabase/server";
 import { clerkRuntime } from "@/lib/identity/runtime";
+import { adminHome } from "@/lib/bay04-preview";
 
 export async function currentAccountDestination() {
   const session = await getSession();
   if (!session) return "/";
-  if (session.isAdmin) return "/admin";
+  if (session.isAdmin) return adminHome();
   if (!session.isOnboarded) return "/onboarding";
   return `/dashboard/${session.role}`;
 }
 
 type SelfCapability = "can_sell";
+
+async function changeOwnAccount(operation: "delete" | "disable-seller") {
+  const client = await createSessionClient();
+  const { data, error } = await client.rpc("plotss_change_own_account", { operation });
+  if (error) return "Could not update your account. Try again.";
+  switch (data) {
+    case "ok": return null;
+    case "active-listings": return "Remove or archive all active listings first.";
+    case "agency-owner": return "Transfer agency ownership before deleting your account.";
+    case "mfa-required": return "Verify your authenticator in Account settings first.";
+    default: return "This change is unavailable for your account.";
+  }
+}
+
+/** The account summary uses verified session fields and contains no external account identifiers. */
+export async function exportAccountSummary() {
+  const session = await getSession();
+  if (!session) return { ok: false, error: "Not authenticated." } as const;
+  return { ok: true, account: { id: session.id, name: session.name, phone: session.phone ?? null,
+    canBuy: session.canBuy, canSell: session.canSell, isOnboarded: session.isOnboarded } } as const;
+}
 
 /** Mark the signed-in user as having completed (or skipped) the onboarding flow. */
 export async function markOnboardedAction(): Promise<void> {
@@ -60,26 +82,8 @@ export async function deleteAccountAction(): Promise<{ error?: string }> {
   if (!s) return { error: "Not authenticated." };
   if (!(await isDbReady())) return { error: "Not available in demo mode." };
 
-  const svc = createServiceClient();
-
-  // Block deletion if active listings exist
-  const { count } = await svc
-    .from("properties")
-    .select("id", { count: "exact", head: true })
-    .eq("owner_id", s.id)
-    .in("status", ["draft", "pending", "live"]);
-
-  if ((count ?? 0) > 0) {
-    return { error: "Remove or archive all active listings before deleting your account." };
-  }
-
-  // Soft-delete
-  const { error } = await svc
-    .from("profiles")
-    .update({ deleted_at: new Date().toISOString() })
-    .eq("id", s.id);
-
-  if (error) return { error: error.message };
+  const error = await changeOwnAccount("delete");
+  if (error) return { error };
   updateTag("site-data");
 
   // Sign out (best-effort; getSession will also catch deleted_at on next request)
@@ -100,30 +104,8 @@ export async function selfRemoveCapabilityAction(
   if (!s) return { ok: false, error: "Not signed in." };
   if (!(await isDbReady())) return { ok: false, error: "Not available in demo mode." };
 
-  const svc = createServiceClient();
-
-  if (capability === "can_sell") {
-    const { count } = await svc
-      .from("properties")
-      .select("id", { count: "exact", head: true })
-      .eq("owner_id", s.id)
-      .in("status", ["draft", "pending", "live"]);
-    if ((count ?? 0) > 0) {
-      return { ok: false, error: `You have ${count} active listing(s). Resolve them before disabling seller access.` };
-    }
-  }
-
-  const update: Record<string, unknown> = {};
-  if (capability === "can_sell") {
-    update.can_sell = false;
-    update.can_sell_activated_at = null;
-  }
-
-  const { error } = await svc
-    .from("account_capabilities")
-    .upsert({ user_id: s.id, ...update }, { onConflict: "user_id" });
-
-  if (error) return { ok: false, error: error.message };
+  const error = await changeOwnAccount("disable-seller");
+  if (error) return { ok: false, error };
   revalidatePath("/settings");
   return { ok: true };
 }

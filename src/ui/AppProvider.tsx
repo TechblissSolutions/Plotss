@@ -1,5 +1,5 @@
 'use client';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from '@/lib/types';
 import { openAuth } from '@/components/AuthModal';
@@ -10,6 +10,7 @@ import { useData } from './data/DataProvider';
 import { loadSavedIds, mergeSaved, setSaved } from '@/app/(site)/saved-actions';
 import { continueEnquiry } from '@/app/(site)/enquiry-continuation-actions';
 import { removeTabContinuation } from '@/lib/enquiry-continuation';
+import { restoreComparison } from '@/app/(site)/industrial-land-actions';
 import { TrackingProvider } from './tracking/TrackingProvider';
 import { Footer } from './components/Footer';
 import { CompareTray } from './components/CompareTray';
@@ -70,12 +71,30 @@ function readGuestSaved(): string[] {
   }
 }
 
-export function AppShell({ session, children }: { session: Session | null; children: React.ReactNode }) {
+export function AppShell({ session, children, bay04 = false }: { session: Session | null; children: React.ReactNode; bay04?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const { features } = useData();
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [compared, setCompared] = useState<Listing[]>([]);
+  const compareKey = bay04 ? `plotss-compare:${session?.id ?? 'guest'}` : null;
+  const compareRevision = useRef(0);
+
+  useEffect(() => {
+    if (!compareKey) return;
+    let active = true;
+    const revision = compareRevision.current;
+    try {
+      const raw = sessionStorage.getItem(compareKey);
+      if (!raw) return;
+      const ids: unknown = JSON.parse(raw);
+      if (!Array.isArray(ids) || !ids.length || ids.length > 3) return;
+      void restoreComparison(ids).then(entries => {
+        if (active && revision === compareRevision.current) setCompared(entries);
+      }).catch(() => {});
+    } catch { /* Comparison still works when session storage is blocked. */ }
+    return () => { active = false; };
+  }, [compareKey]);
 
   const navigate = useCallback((screen: ScreenId, slug?: string) => {
     router.push(PATHS[screen](slug));
@@ -123,12 +142,18 @@ export function AppShell({ session, children }: { session: Session | null; child
     }
   }, [savedIds, accountId]);
 
+  const changeComparison = useCallback((next: Listing[]) => {
+    compareRevision.current++;
+    setCompared(next);
+    if (!compareKey) return;
+    try { sessionStorage.setItem(compareKey, JSON.stringify(next.map(item => item.id))); }
+    catch { /* Comparison remains available in this page. */ }
+  }, [compareKey]);
   const toggleCompare = useCallback((l: Listing) => {
-    setCompared((prev) => {
-      if (prev.some((x) => x.id === l.id)) return prev.filter((x) => x.id !== l.id);
-      return prev.length >= 3 ? [prev[1], prev[2], l] : [...prev, l];
-    });
-  }, []);
+    if (compared.some(item => item.id === l.id)) changeComparison(compared.filter(item => item.id !== l.id));
+    else if (compared.length < 3) changeComparison([...compared, l]);
+  }, [compared, changeComparison]);
+  const clearCompare = useCallback(() => changeComparison([]), [changeComparison]);
 
   const clerk = useClerkBrowserSession();
   const logout = useCallback(async () => {
@@ -147,8 +172,8 @@ export function AppShell({ session, children }: { session: Session | null; child
   const role = (session?.role ?? 'buyer') as UserRole;
   const value = useMemo<Ctx>(() => ({
     navigate, push: (url: string) => router.push(url), session, isLoggedIn: Boolean(session), role, openAuth, savedIds, toggleSave,
-    compared, toggleCompare, clearCompare: () => setCompared([]),
-  }), [navigate, router, session, role, savedIds, toggleSave, compared, toggleCompare]);
+    compared, toggleCompare, clearCompare,
+  }), [navigate, router, session, role, savedIds, toggleSave, compared, toggleCompare, clearCompare]);
 
   return (
     <AppCtx.Provider value={value}>
@@ -161,14 +186,16 @@ export function AppShell({ session, children }: { session: Session | null; child
         onOpenAuth={openAuth}
         onLogout={logout}
         savedCount={savedIds.length}
+        bay04={bay04}
       />
-      <div id="market-content" tabIndex={-1} className="flex-1">{children}</div>
+      <div id="market-content" tabIndex={-1} className={bay04 ? "bay04-public flex-1" : "flex-1"}>{children}</div>
       <TrackingProvider features={features} signedIn={Boolean(session)} staff={session?.role === "admin"} />
-      <Footer onNavigate={navigate} />
+      <Footer onNavigate={navigate} bay04={bay04} />
       <CompareTray
         selectedPlots={compared}
-        onRemovePlot={(id) => setCompared((p) => p.filter((x) => x.id !== id))}
-        onClearAll={() => setCompared([])}
+        onRemovePlot={id => changeComparison(compared.filter(item => item.id !== id))}
+        onClearAll={clearCompare}
+        bay04={bay04}
         onSelectForDetail={(slug) => navigate('property_detail', slug)}
       />
     </AppCtx.Provider>

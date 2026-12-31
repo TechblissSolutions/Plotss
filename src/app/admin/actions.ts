@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { createClient, logAdminAction, setBrokerVerified, setClientStatus, setDocumentStatus, setListingStatus, setUserRole } from "@/lib/db/admin";
+import type { ListingReviewVersion } from "@/lib/db/admin";
 import { getSession } from "@/lib/session";
 import { writeContent } from "@/lib/content/store";
 import { screenAndStore } from "@/lib/ai/screen";
@@ -17,19 +18,29 @@ const bust = () => { updateTag("site-data"); updateTag("content"); updateTag("se
 
 /* ---------- listings ---------- */
 export async function decideListing(f: FormData) {
+  await applyListingDecision(f);
+}
+
+export async function decideCurrentListing(expected: ListingReviewVersion, f: FormData) {
+  await applyListingDecision(f, expected);
+}
+
+async function applyListingDecision(f: FormData, expected?: ListingReviewVersion) {
   await requireAdmin();
   const status = s(f, "status");
   if (!["live", "rejected", "draft", "pending", "sold"].includes(status)) return;
   const listingId = s(f, "id", 64);
   const session = await getSession();
   if (!session) return;
-  if (await setListingStatus(listingId, status as PropertyStatus, session, s(f, "note", 500))) {
+  const applied = await setListingStatus(listingId, status as PropertyStatus, session, s(f, "note", 500), expected);
+  if (applied) {
     const actionName = status === "live" ? "approve_listing" : status === "rejected" ? "reject_listing" : `set_listing_${status}`;
     await logAdminAction(session.id, actionName, "listing", listingId, { status, note: s(f, "note", 500) || undefined });
   }
   bust();
   revalidatePath("/admin/listings");
   revalidatePath("/admin/verification");
+  if (!applied && expected !== undefined) redirect(`/admin/verification?${new URLSearchParams({ listing: listingId, notice: "stale" })}`);
 }
 export async function decideDocument(f: FormData) {
   await requireAdmin();

@@ -3,14 +3,14 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { agencyService, createTeam, localAgencyAccount, userApi } from './support/agency';
-import { LIVE_ENABLED, phase, restrictLiveBrowser, signInLiveBrowser, TEST_PASSWORD } from './support/live-db';
+import { appPort, LIVE_ENABLED, phase, restrictLiveBrowser, signInLiveBrowser, TEST_PASSWORD } from './support/live-db';
 
 test.skip(!LIVE_ENABLED || phase !== 'phase3' || process.env.PLOTSS_PHASE5B_CAPTURE !== '1', 'Requires the owned Phase 5B production capture run.');
 const output = join('docs', 'phase5b-review');
 
 async function prepare(context: BrowserContext) {
   await restrictLiveBrowser(context);
-  await context.addInitScript(() => { if (location.origin === 'http://127.0.0.1:43236') localStorage.setItem('plotss_consent', 'denied'); });
+  await context.addInitScript((origin) => { if (location.origin === origin) localStorage.setItem('plotss_consent', 'denied'); }, `http://127.0.0.1:${appPort}`);
 }
 
 async function shot(page: Page, name: string) {
@@ -104,7 +104,8 @@ test('real search, compare, gallery, combined draft, consent and agency inbox', 
     await shot(page, 'comparison-390');
     await page.keyboard.press('Escape');
     await result.getByRole('link', { name: f.warehouse.title, exact: true }).click();
-    await expect(page.getByRole('heading', { name: f.warehouse.title, exact: true })).toBeVisible();
+    await expect(page).toHaveURL(url => url.pathname === '/listing/' + f.warehouse.slug);
+    await expect(page.getByRole('heading', { level: 1, name: f.warehouse.title, exact: true })).toBeVisible();
     await shot(page, 'warehouse-390');
     await page.getByRole('button', { name: 'Expand photos' }).click();
     await expect(page.getByRole('dialog', { name: 'Listing photography' })).toBeVisible();
@@ -138,7 +139,8 @@ test('real search, compare, gallery, combined draft, consent and agency inbox', 
     await card.getByText('Area and access facts', { exact: true }).click();
     await expect(card.getByText('7.5 m', { exact: true })).toBeVisible();
     await card.getByRole('link', { name: f.warehouse.title, exact: true }).click();
-    await expect(searchPage.getByRole('heading', { name: f.warehouse.title })).toBeVisible();
+    await expect(searchPage).toHaveURL(url => url.pathname === '/listing/' + f.warehouse.slug);
+    await expect(searchPage.getByRole('heading', { level: 1, name: f.warehouse.title, exact: true })).toBeVisible();
     await shot(searchPage, 'warehouse-search-390');
   } finally { await exploration.close(); }
   await discoveryVideo.saveAs(join(output, 'corridor-search.webm'));
@@ -454,6 +456,48 @@ test('custom-only enquiry reaches the personal seller after a lost response', as
 
 test.describe('Phase 5C recovery and inspection', () => {
   test.skip(process.env.PLOTSS_PHASE5C_CAPTURE !== '1', 'Requires the opted-in Phase 5C fixture.');
+
+  test('a lost continuation offers safe re-entry with current terms and fresh consent', async ({ browser, baseURL }) => {
+    const f = await fixtures();
+    const context = await browser.newContext({ baseURL });
+    await prepare(context);
+    const page = await context.newPage();
+    const message = 'Private buyer draft for the first sign-in.';
+    try {
+      await page.goto(`/listing/${f.land.slug}?ask=details#enquiry-schedule-form`);
+      await page.getByRole('textbox', { name: 'Notes or questions' }).fill(message);
+      await page.getByRole('button', { name: 'Sign in to continue' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByPlaceholder('your@email.com').fill(f.buyer.email);
+      await dialog.getByPlaceholder('Your password').fill(TEST_PASSWORD);
+      await dialog.getByRole('button', { name: 'Login', exact: true }).click();
+      await expect(page).toHaveURL(/\/onboarding$/);
+      const original = await page.evaluate(() => sessionStorage.getItem('plotss-enquiry-continuation'));
+      expect(original).toBeTruthy();
+      expect(original).not.toContain(message);
+      // A different worker has no entry for this valid-shaped handle.
+      await page.evaluate((key) => {
+        const value = JSON.parse(sessionStorage.getItem('plotss-enquiry-continuation')!);
+        sessionStorage.setItem('plotss-enquiry-continuation', JSON.stringify({ ...value, key }));
+      }, randomUUID());
+      await page.getByRole('button', { name: 'Skip for now' }).click();
+      await page.getByRole('link', { name: 'Return to listing enquiry' }).click();
+      const form = page.getByRole('region', { name: 'Site visit or callback' });
+      await expect(form.getByText(/That enquiry draft is unavailable/)).toBeVisible();
+      await expect(form.getByRole('textbox', { name: 'Notes or questions' })).toHaveValue('');
+      await form.getByLabel('Request type').selectOption('callback');
+      const consent = form.getByRole('checkbox', { name: /Share my account phone/ });
+      await expect(consent).not.toBeChecked();
+      await expect(form.getByRole('button', { name: 'Request a callback' })).toBeDisabled();
+      expect((await f.service.from('enquiries').select('id').eq('buyer_id', f.buyer.id)).data).toEqual([]);
+      await form.getByRole('textbox', { name: 'Notes or questions' }).fill('New request following the interrupted sign-in.');
+      await consent.check();
+      await form.getByRole('button', { name: 'Request a callback' }).click();
+      await expect(form.getByText('Callback requested.')).toBeVisible();
+      expect((await f.service.from('enquiries').select('message').eq('buyer_id', f.buyer.id)).data)
+        .toEqual([{ message: 'New request following the interrupted sign-in.' }]);
+    } finally { await context.close(); }
+  });
 
   test('onboarding restores the exact draft once for the original tab and session', async ({ browser, browserName, baseURL }) => {
     const f = await fixtures();

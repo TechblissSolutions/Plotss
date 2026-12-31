@@ -45,21 +45,27 @@ if (command === "snapshot") {
   console.log(target);
   console.log(`Snapshot contains ${files.length} files. SHA-256 ${digest(manifest)}`);
 } else {
-  if (!["check", "start", "replay", "upgrade", "test", "pilot", "benchmark", "browser", "recovery-browser",
+  if (!["check", "start", "advance", "verify", "replay", "upgrade", "test", "studio-contract", "pilot", "benchmark", "browser", "recovery-browser",
     "warehouse-browser", "industrial-browser", "clerk-agency", "agency-rollback", "clerk-agency-continuity",
-    "backup-fixture", "restore-fixture", "dev", "preview", "stop"].includes(command)) throw new Error("Unsupported Phase 4 command.");
+    "backup-fixture", "restore-fixture", "dev", "preview", "stop", "continuation-seed", "continuation-test", "continuation-enable", "continuation-drain", "continuation-watch"].includes(command)) throw new Error("Unsupported Phase 4 command.");
   const target = realpathSync(path);
   if (dirname(target) !== tmp || !snapshotName.test(basename(target)) ||
       !existsSync(join(target, "candidate-files.txt")) || privateNames.some((file) => existsSync(join(target, file)))) {
     throw new Error("Use a credential-free Phase 4 snapshot under the system temporary directory.");
   }
-  const config = Object.assign({}, ...[".env", ".env.local"].filter((file) => existsSync(join(root, file)))
+  const parallel = process.env.PLOTSS_PHASE6_LOCAL === "1" || process.env.PLOTSS_PHASE8_LOCAL === "1";
+  if (parallel && process.env.PLOTSS_AUTH_PROVIDER === "clerk") throw new Error("The parallel stack uses Supabase Auth only.");
+  const config = Object.assign({}, ...(parallel ? [] : [".env", ".env.local"]).filter((file) => existsSync(join(root, file)))
     .map((file) => parseEnv(readFileSync(join(root, file), "utf8"))));
-  const credentials = Object.fromEntries([...clerkCredentialNames, "PLOTSS_CLERK_TEST_EMAIL"]
+  const credentials = Object.fromEntries((parallel ? [] : [...clerkCredentialNames, "PLOTSS_CLERK_TEST_EMAIL"])
     .map((name) => [name, process.env[name] ?? config[name]]).filter(([, value]) => value));
+  const env = { ...process.env, ...credentials };
+  if (parallel) {
+    for (const name of [...clerkCredentialNames, "PLOTSS_CLERK_TEST_EMAIL", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]) delete env[name];
+  }
   const npm = process.env.npm_execpath || join(dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js");
   const result = spawnSync(process.execPath, [npm, "run", "supabase:local", "--", command], {
-    cwd: target, stdio: "inherit", env: { ...process.env, ...credentials, PLOTSS_LOCAL_DB_PHASE: "phase3",
+    cwd: target, stdio: "inherit", env: { ...env, PLOTSS_LOCAL_DB_PHASE: "phase3",
       PLOTSS_AUTH_PROVIDER: process.env.PLOTSS_AUTH_PROVIDER || "supabase", PLOTSS_LOCAL_RELEASE_SNAPSHOT: "",
       PLOTSS_LOCAL_SKIP_REMOTE_FONTS: "1" },
   });

@@ -12,7 +12,7 @@ import { IndustrialLandCosts } from './IndustrialLandDecision';
 import { GuidedQuestions } from './GuidedQuestions';
 import { guidedQuestions, mergeQuestions, questionText, type QuestionContext, type QuestionId } from '@/lib/enquiry-questions';
 import { continueEnquiry, holdEnquiryForSignIn } from '@/app/(site)/enquiry-continuation-actions';
-import { continuationStorageKey, type EnquiryContinuation } from '@/lib/enquiry-continuation';
+import { continuationStorageKey, readTabContinuation, removeTabContinuation, type EnquiryContinuation } from '@/lib/enquiry-continuation';
 import { openEnquiryAuth } from '@/components/AuthModal';
 
 const field = 'market-field';
@@ -79,18 +79,15 @@ export function VisitRequestForm<Offer extends Pick<Listing, 'id' | 'askingTerms
 
   useEffect(() => {
     if (!accountId || !recoverySlug || !hydrated || restoreInProgress.current) return;
-    let saved: { key?: string; slug?: string };
-    try { saved = JSON.parse(sessionStorage.getItem(continuationStorageKey) ?? '{}'); }
-    catch { return; }
-    if (!saved?.key || saved.slug !== recoverySlug) return;
-    const key = saved.key;
+    const saved = readTabContinuation();
+    if (saved?.slug !== recoverySlug) return;
     restoreInProgress.current = true;
-    // Consume before another tab or history traversal can request the same draft.
-    sessionStorage.removeItem(continuationStorageKey);
-    void continueEnquiry(key, 'consume', listing.id).then(value => {
+    removeTabContinuation();
+    const recovery = saved.key ? continueEnquiry(saved.key, 'consume', listing.id) : Promise.resolve(null);
+    void recovery.then(value => {
       if (currentAccount.current !== accountId) return;
       const draft = value?.draft;
-      if (!draft) { setReturnMessage('That enquiry draft expired or is no longer available. You can start again here.'); return; }
+      if (!draft) { setConsent(false); setReturnMessage('That enquiry draft is unavailable. Review your questions and enter your message again before sending.'); return; }
       if (editedAfterReturn.current) { setWaitingDraft(draft); return; }
       setType(draft.type);
       if (draft.dates) { setDate(draft.dates.date); setStart(draft.dates.start); setEnd(draft.dates.end); }
@@ -99,7 +96,10 @@ export function VisitRequestForm<Offer extends Pick<Listing, 'id' | 'askingTerms
       setConsent(false);
       setReturnMessage('Draft restored. Review the current terms and confirm contact sharing before sending.');
       requestAnimationFrame(() => noteField.current?.focus());
-    }).catch(() => { if (currentAccount.current === accountId) setReturnMessage('The draft could not be restored. You can start again here.'); })
+    }).catch(() => { if (currentAccount.current === accountId) {
+      setConsent(false);
+      setReturnMessage('The draft could not be restored. Review your questions and enter your message again before sending.');
+    } })
       .finally(() => { restoreInProgress.current = false; });
   }, [accountId, hydrated, listing.id, recoverySlug, setType]);
 
@@ -196,11 +196,15 @@ export function VisitRequestForm<Offer extends Pick<Listing, 'id' | 'askingTerms
     const draft: EnquiryContinuation = { note, customNote, generated, questions: questionIds, reviewed: reviewedIds, type,
       ...(type === 'visit' && { dates: { date, start, end } }) };
     openEnquiryAuth(async () => {
-      if (!draft.note.trim() && draft.questions.length === 0) return true;
-      const key = await holdEnquiryForSignIn(listing.id, draft);
-      if (!key) return false;
-      try { sessionStorage.setItem(continuationStorageKey, JSON.stringify({ key, slug: recoverySlug })); }
-      catch { await continueEnquiry(key, 'discard'); return false; }
+      if ((!draft.note.trim() && draft.questions.length === 0) || !recoverySlug) return true;
+      // A public listing pointer lets the buyer re-enter the draft if this worker loses it.
+      try { sessionStorage.setItem(continuationStorageKey, JSON.stringify({ slug: recoverySlug })); }
+      catch { return false; }
+      const key = await holdEnquiryForSignIn(listing.id, draft).catch(() => null);
+      if (key) {
+        try { sessionStorage.setItem(continuationStorageKey, JSON.stringify({ key, slug: recoverySlug })); }
+        catch { await continueEnquiry(key, 'discard').catch(() => {}); }
+      }
       return true;
     });
   }

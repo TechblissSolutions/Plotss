@@ -212,6 +212,55 @@ test('warehouse discovery pages the whole catalogue and keeps the map and compar
     const second = await visible();
     expect(second).toHaveLength(2);
     expect([...new Set([...first, ...second])].sort()).toEqual(rows.slice(0, 26).map((row) => `/listing/${row.slug}`).sort());
+    if (process.env.PLOTSS_LOCAL_CONTINUATION === '1') {
+      const polygon = [{ lat: 28.54, lng: 77.34 }, { lat: 28.9, lng: 77.34 }, { lat: 28.9, lng: 77.5 }, { lat: 28.54, lng: 77.5 }];
+      const selection = (data: object) => context.request.post('/api/marketplace/map-preview', { headers: { Origin: baseURL! }, data });
+      const filters = Object.fromEntries(params);
+      const firstPick = await selection({ filters, polygon });
+      expect(firstPick.status()).toBe(200);
+      const firstGeometry = await firstPick.json();
+      const secondPick = await selection({ filters: { ...filters, page: 2 }, polygon });
+      const secondGeometry = await secondPick.json();
+      expect(firstGeometry).toMatchObject({ scope: 'catalogue', total: 26, catalogueTotal: 26, page: 1 });
+      expect(secondGeometry).toMatchObject({ total: 26, page: 2 });
+      expect([...firstGeometry.ids, ...secondGeometry.ids].sort()).toEqual(rows.slice(0, 26).map(row => row.id).sort());
+      const points = [...firstGeometry.items, ...secondGeometry.items] as { lat: number; lng: number }[];
+      expect(points.every(point => Number(point.lat.toFixed(2)) === point.lat && Number(point.lng.toFixed(2)) === point.lng)).toBe(true);
+      expect(points.some(point => point.lat === 28.54 && point.lng === 77.34)).toBe(true);
+      const viewport = { south: 28.53, west: 77.33, north: 28.91, east: 77.51 };
+      const selectedMap = await (await selection({ filters, polygon, viewport })).json();
+      expect(selectedMap).toMatchObject({ total: 26, viewportTotal: 26 });
+      expect(selectedMap.points.reduce((sum: number, point: { count: number }) => sum + point.count, 0)).toBe(26);
+      expect((await selection({ filters, polygon: [polygon[0], polygon[2], polygon[1], polygon[3]] })).status()).toBe(400);
+      const nearby = await (await selection({ filters, radius: { lat: 28.54, lng: 77.34, km: 1 } })).json();
+      expect(nearby).toMatchObject({ total: 1, catalogueTotal: 26 });
+      const market = await context.newPage();
+      try {
+        await market.goto('/city/noida/lease');
+        await expect(market.getByRole('heading', { level: 1 })).toHaveText('Properties for lease in Noida');
+        await expect(market.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/city\/noida\/lease$/);
+        await expect(market.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+        for (const unsupported of ['/city/noida/invalid-market', '/city/dubai/lease']) {
+          const response = await market.goto(unsupported);
+          expect([200, 404]).toContain(response?.status());
+          await expect(market.getByRole('heading', { name: 'Page unavailable', exact: true })).toBeVisible();
+          await expect(market.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+          await expect(market.locator('link[rel="canonical"]')).toHaveCount(0);
+        }
+        await market.goto(`/search/area?${params}`);
+        await market.getByLabel('Latitude', { exact: true }).fill('28.54');
+        await market.getByLabel('Longitude', { exact: true }).fill('77.34');
+        await market.getByLabel('Radius (km)', { exact: true }).fill('1');
+        await market.getByRole('button', { name: 'Find listings in this area' }).click();
+        await expect(market.getByRole('status').filter({ hasText: '1 in this area · 26 in the filtered catalogue' })).toBeVisible();
+        const listLink = market.getByRole('link', { name: rows[0].title });
+        await expect(listLink).toBeVisible();
+        await market.route('**/api/marketplace/map-preview', route => route.request().postDataJSON()?.viewport ? route.abort() : route.fallback());
+        await market.getByRole('button', { name: 'Show area map' }).click();
+        await expect(market.getByRole('status').filter({ hasText: 'Could not load this map area' })).toBeVisible();
+        await expect(listLink).toBeVisible();
+      } finally { await market.close(); }
+    }
     await page.goBack();
     await expect(pages.getByText('Page 1 of 2', { exact: true })).toBeVisible();
     await expect.poll(visible).toEqual(first);

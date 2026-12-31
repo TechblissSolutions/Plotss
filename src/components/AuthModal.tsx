@@ -12,6 +12,7 @@ import { useClerkBrowserSession } from "./PlotssAuthProvider";
 import { MarketDialog } from "@/ui/components/MarketDialog";
 
 const OPEN_EVENT = "plotss:auth";
+const googleEnabled = process.env.NEXT_PUBLIC_PLOTSS_GOOGLE_SIGN_IN === "1";
 export const openAuth = () => window.dispatchEvent(new Event(OPEN_EVENT));
 export const openEnquiryAuth = (holdDraft: () => Promise<boolean>) =>
   window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: holdDraft }));
@@ -104,8 +105,9 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
     }
     if (live) {
       const destination = await currentAccountDestination();
+      const admin = destination === '/admin' || destination.startsWith('/admin/');
       if (enquiry.current) {
-        const saved = destination !== '/admin' && await enquiry.current().catch(() => false);
+        const saved = !admin && await enquiry.current().catch(() => false);
         if (!saved && !continueWithoutDraft()) { dismiss(); return; }
         if (saved && destination !== '/onboarding' && !inline) {
           // The authenticated layout remounts the marketplace. Keep the form covered until that document can recover the draft.
@@ -114,7 +116,7 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
           return;
         }
       }
-      if (inline || destination === "/admin" || destination === "/onboarding") {
+      if (inline || admin || destination === "/onboarding") {
         if (!inline) dismiss();
         window.location.assign(destination);
         return;
@@ -190,7 +192,7 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
     if (inline) router.replace(`/${m}`);
   };
 
-  const headline = step === "role" ? "How will you use PLOTSS?" : inline ? (mode === "login" ? "Welcome back" : "Create your free account") : "Sign in or create account";
+  const headline = step === "role" ? "How will you use PLOTSS?" : inline ? (mode === "login" ? "Sign in to Plotss" : "Create your Plotss account") : "Sign in or create account";
   const POINTS = [
     ["Saved requirements", "Return to the places, space and budget you entered."],
     ["Listing questions", "Ask the lister about missing facts before sharing contact details."],
@@ -214,13 +216,13 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
           </div>
         </aside>
 
-        <section className="relative p-6 sm:p-8">
+        <section className="relative p-5 sm:p-8">
           {!inline && <button aria-label="Close" onClick={dismiss} className="market-icon absolute right-2 top-2">✕</button>}
           {inline
             ? <h1 id="auth-dialog-title" className="pr-6 text-2xl">{headline}</h1>
             : <h4 id="auth-dialog-title" className="pr-6 text-2xl">{headline}</h4>}
           <p className="mt-1 text-sm text-stone">
-            {step === "role" ? "Pick one — you can change it later from your dashboard." : "One step. Your details are never shared without consent."}
+            {step === "role" ? "Choose how to start. You can change this from your dashboard." : "Save listings, ask about a property, or manage your visits."}
           </p>
 
           {inline && step === "choose" && (
@@ -256,12 +258,12 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
                   </div>
                 </fieldset>
               )}
-              {live && (
+              {live && googleEnabled && (
                 <button disabled={busy || !hydrated} onClick={google} className="hairline w-full rounded-md bg-white px-4 py-3 font-medium">
                   Continue with Google
                 </button>
               )}
-              {live && <div className="flex items-center gap-3 text-xs text-stone"><span className="h-px flex-1 bg-line" />or {mode === "login" ? "login" : "register"} with email<span className="h-px flex-1 bg-line" /></div>}
+              {live && googleEnabled && <div className="flex items-center gap-3 text-xs text-stone"><span className="h-px flex-1 bg-line" />or {mode === "login" ? "login" : "register"} with email<span className="h-px flex-1 bg-line" /></div>}
               {live ? (
                 <fieldset disabled={!hydrated} className="min-w-0 space-y-2">
                   {mode === "register" && (

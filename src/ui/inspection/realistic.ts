@@ -321,8 +321,11 @@ export function createModel(parent: HTMLElement, unavailable: () => void, select
   }
   function adjustShadows() {
     const size = selectedShadows === 'high' ? 1024 : compact ? 256 : 512;
+    // Keep the same buffer budget while reducing per-pixel shadow filtering on software renderers.
+    const filter = software && selectedShadows !== 'high' ? THREE.BasicShadowMap : THREE.PCFShadowMap;
     sun.shadow.intensity = selectedShadows === 'off' ? 0 : 1;
-    if (sun.shadow.mapSize.width !== size && selectedShadows !== 'off') {
+    if (renderer.shadowMap.type !== filter || (sun.shadow.mapSize.width !== size && selectedShadows !== 'off')) {
+      renderer.shadowMap.type = filter;
       sun.shadow.mapSize.set(size, size);
       sun.shadow.map?.dispose();
       sun.shadow.map = null;

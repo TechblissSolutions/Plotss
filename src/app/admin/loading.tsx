@@ -1,17 +1,17 @@
 export default function Loading() {
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-6 sm:p-8">
+    <div className="mx-auto max-w-7xl space-y-6 p-3 sm:p-8">
       {/* Page header skeleton */}
       <div className="mb-8 space-y-2">
         <div className="flex items-center gap-3">
           <div className="h-5 w-1 animate-pulse rounded-full bg-slate-200" />
-          <div className="h-7 w-56 animate-pulse rounded-lg bg-slate-200" />
+          <div className="h-7 w-56 min-w-0 animate-pulse rounded-lg bg-slate-200" />
         </div>
-        <div className="ml-4 h-4 w-80 animate-pulse rounded bg-slate-100" />
+        <div className="ml-4 h-4 w-80 max-w-[calc(100%-1rem)] animate-pulse rounded bg-slate-100" />
       </div>
 
       {/* Bento stat grid */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {/* Hero cell — colspan 2 */}
         <div
           className="col-span-2 rounded-2xl bg-[#f0f4f8] p-7"
@@ -20,7 +20,7 @@ export default function Loading() {
           <div className="mb-4 h-1.5 w-8 animate-pulse rounded-full bg-slate-200" />
           <div className="h-11 w-20 animate-pulse rounded-lg bg-slate-200" />
           <div className="mt-3 h-3 w-28 animate-pulse rounded bg-slate-100" />
-          <div className="mt-2 h-3 w-40 animate-pulse rounded bg-slate-100" />
+          <div className="mt-2 h-3 w-40 max-w-full animate-pulse rounded bg-slate-100" />
         </div>
 
         {/* Smaller stats */}
@@ -33,7 +33,7 @@ export default function Loading() {
             <div className="mb-4 h-1.5 w-8 animate-pulse rounded-full bg-slate-200" />
             <div className="h-8 w-14 animate-pulse rounded-lg bg-slate-200" />
             <div className="mt-3 h-3 w-20 animate-pulse rounded bg-slate-100" />
-            <div className="mt-2 h-3 w-32 animate-pulse rounded bg-slate-100" />
+            <div className="mt-2 h-3 w-32 max-w-full animate-pulse rounded bg-slate-100" />
           </div>
         ))}
       </div>

@@ -4,6 +4,10 @@
 
 ## General
 
+Use the project-local [Ponytail](../.agents/skills/ponytail/SKILL.md) instructions for scoped implementation, reuse, dependency decisions and regression coverage. Use [Unslop](../.agents/skills/unslop/SKILL.md) for screenshot-led review of spacing, copy, hierarchy, responsive controls and visual consistency. Preserve the Industrial Corridor visual language, current user journeys and security and accessibility requirements. Review rendered results before calling a UI pass complete.
+
+Plotss vendors the reviewed instruction and reference files from [Ponytail c018488](https://github.com/DietrichGebert/ponytail/tree/c01848810e995f356b91dfcf5d1d24fa8c5dda67/skills/ponytail) and [Unslop 7b01aa9](https://github.com/heydamir/unslop/tree/7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd/skills/unslop). Their licenses travel with the local copies. The optional snapshot and video helpers are available upstream. The repo's Playwright setup handles Plotss captures.
+
 - Keep modules small and single-purpose; `src/lib/db/*` is organized by entity (`listings.ts`, `admin.ts`, `dashboards.ts`, `contacts.ts`), not by screen.
 - Fix root causes. Example of what "root cause" means here: when a listing-edit permission bug was found, the fix was adding `session.brokerId` to the authorization check in all three places it was duplicated — not adding a one-off special case.
 - Don't mix unrelated concerns: a server action should do one thing (e.g. `setClientStatusAction` only flips `broker_profiles.status`; it does not also touch `profiles`).

@@ -1,7 +1,9 @@
 import { writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
-import { LIVE_ENABLED, phase, restrictLiveBrowser } from "./support/live-db";
+import { localAgencyAccount } from "./support/agency";
+import { LIVE_ENABLED, liveServiceClient, phase, restrictLiveBrowser } from "./support/live-db";
 
 const faultState = process.env.PLOTSS_PHASE31_FAULT_STATE;
 test.skip(!LIVE_ENABLED || phase !== "phase3" || !faultState, "Requires the guarded Phase 4 recovery launcher.");
@@ -11,6 +13,20 @@ test("a failed editorial read cannot take down real marketplace discovery", asyn
   if (faultState !== resolve(".supabase-local", "phase3", "phase31-catalogue-fault.txt")) {
     throw new Error("Unexpected guarded recovery fixture path.");
   }
+  const service = liveServiceClient();
+  const seller = await localAgencyAccount("Synthetic editorial recovery seller");
+  const [city, category] = await Promise.all([
+    service.from("cities").select("id").eq("slug", "ghaziabad").single(),
+    service.from("categories").select("id").eq("slug", "warehousing").single(),
+  ]);
+  if (!city.data || !category.data) throw new Error("The owned recovery catalogue is missing its fixture taxonomy.");
+  const slug = "editorial-recovery-" + randomUUID();
+  const title = "Editorial recovery warehouse";
+  const listing = await service.from("properties").insert({
+    owner_id: seller.id, title, slug, status: "live", listing_type: "rent",
+    area_unit: "acre", city_id: city.data.id, category_id: category.data.id,
+  });
+  expect(listing.error).toBeNull();
   await restrictLiveBrowser(context);
   await context.addInitScript(() => localStorage.setItem("plotss_consent", "denied"));
   try {
@@ -29,12 +45,13 @@ test("a failed editorial read cannot take down real marketplace discovery", asyn
     ]);
     await expect(page).toHaveURL(discovery, { timeout: 15_000 });
     await expect(page.getByRole("heading", { name: "Warehouses", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "No matching parcels for current filters" })).toBeVisible();
+    await expect(page.getByRole("link", { name: title, exact: true })).toHaveAttribute("href", `/listing/${slug}`);
     await expect(page.getByRole("heading", { name: "Page failed to load", exact: true })).toHaveCount(0);
     await page.goto("/blog", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Page failed to load", exact: true })).toBeVisible();
   } finally {
     await writeFile(faultState, "healthy");
+    expect((await service.from("properties").update({ status: "draft" }).eq("slug", slug)).error).toBeNull();
   }
   await page.goto("/blog", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "PLOTSS Market Insights", exact: true })).toBeVisible();
@@ -46,9 +63,12 @@ test("an essential marketplace error recovers when the user retries", async ({ c
   }
   await restrictLiveBrowser(context);
   const boundary = page.getByRole("heading", { name: "Page failed to load", exact: true });
+  const route = "/search?" + new URLSearchParams({
+    city: "Noida", type: "rent", filtered: "1", zone: `Empty recovery zone ${randomUUID()}`,
+  });
   try {
     await writeFile(faultState, "fail");
-    await page.goto("/search?city=Noida&type=rent&filtered=1");
+    await page.goto(route);
     await expect(boundary).toBeVisible();
     await writeFile(faultState, "healthy");
     await page.getByRole("button", { name: "Try again", exact: true }).click();

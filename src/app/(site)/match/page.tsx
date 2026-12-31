@@ -1,18 +1,23 @@
 import Link from "next/link";
 import { getSession } from "@/lib/session";
-import { matchingWorkspace } from "@/lib/db/matching";
+import { matchingResults, matchingWorkspace } from "@/lib/db/matching";
+import { bay04Presentation } from "@/lib/bay04-preview";
 import { buyerRequirement } from "@/lib/db/requirements";
 import type { MatchSpec } from "@/lib/matching";
 import { T } from "@/ui/content";
 import { MatchingWorkspace } from "@/ui/matching/MatchingWorkspace";
+import { workspaceEnabled } from "@/lib/db/local-workspace";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Property matching", robots: { index: false, follow: false } };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ legacy?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ legacy?: string; requirement?: string; group?: string }> }) {
   const [session, params] = await Promise.all([getSession(), searchParams]);
   const canSave = Boolean(session?.canBuy);
   const workspace = await matchingWorkspace(canSave);
+  const selected = bay04Presentation() ? workspace.saved.find(item => item.id === params.requirement && item.active) : undefined;
+  const initialQuery = selected ? { requirement: selected.id, group: params.group === "confirm" ? "confirm" as const : "meets" as const } : undefined;
+  const initialResults = initialQuery ? await matchingResults(initialQuery) : null;
   let legacy: MatchSpec | null = null;
   if (workspace.enabled && session?.canBuy && params.legacy === "1") {
     const { requirement } = await buyerRequirement(session.id);
@@ -36,7 +41,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
       <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl"><T k="match.title">Find a property that fits</T></h1>
       <p className="text-sm text-stone"><T k="match.intro">Choose the location, space and budget. See where the reported facts fit and what to check before travelling.</T></p>
     </div>
-    {workspace.enabled ? <MatchingWorkspace key={session?.id ?? "guest"} locations={workspace.locations} initialSaved={workspace.saved} legacy={legacy} canSave={canSave} />
+    {workspace.enabled ? <MatchingWorkspace key={`${session?.id ?? "guest"}-${selected?.id ?? "new"}-${initialQuery?.group ?? "meets"}`} locations={workspace.locations} initialSaved={workspace.saved} legacy={legacy} canSave={canSave} assistance={workspaceEnabled()}
+      initial={selected && initialQuery ? { selected, query: initialQuery, results: initialResults && "listings" in initialResults ? initialResults : undefined } : undefined} />
       : <p role="status"><T k="match.unavailable">Property matching is available with a connected marketplace database.</T></p>}
   </main>;
 }

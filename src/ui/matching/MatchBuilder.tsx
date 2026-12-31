@@ -76,7 +76,8 @@ export function MatchBuilder({ spec, name, setSpec, setName, locations, preview,
   const show = (entry: typeof matchCriteria[number]) => <RequirementField key={entry[0]} entry={entry} spec={spec} update={update} />;
   const visible = matchCriteria.filter(([, , scope]) => scope === "both" || (scope === "ware" ? spec.kind === "warehouse" : spec.kind === "land"));
   const core = new Set<MatchCriterion>([spec.kind === "warehouse" ? "usable" : "contiguous", "costBudget", "approach"]);
-  return <form className="space-y-4 rounded-md border border-line bg-white p-3 sm:p-4" onSubmit={(event: FormEvent) => { event.preventDefault(); preview(); }}>
+  return <form className="rounded-md border border-line bg-white p-3 sm:p-4" onSubmit={(event: FormEvent) => { event.preventDefault(); if (!disabled) preview(); }}>
+    <fieldset disabled={disabled} className="min-w-0 space-y-4">
     {canSave && <label className="block text-sm font-semibold"><T k="match.requirement-name">Requirement name</T>
       <input className={`${field} mt-1`} value={name} onChange={(event) => setName(event.target.value)} maxLength={80} /></label>}
     <div className="grid gap-3 sm:grid-cols-2">
@@ -115,5 +116,6 @@ export function MatchBuilder({ spec, name, setSpec, setName, locations, preview,
         <T k="match.save">Save named requirement</T></button>}
     </div>
     {atCapacity && <p className="text-sm text-stone">You have 20 saved requirements. Remove one to save another.</p>}
+    </fieldset>
   </form>;
 }

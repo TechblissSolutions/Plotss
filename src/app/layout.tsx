@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getSeoGlobal, jsonLd, orgLd, websiteLd } from "@/lib/seo";
 import { buildThemeCss, fontsHref } from "@/lib/theme/css";
+import { DEFAULT_THEME } from "@/lib/theme/defaults";
 import { getTheme } from "@/lib/theme/store";
+import { bay04Presentation } from "@/lib/bay04-preview";
 import { clerkRuntime } from "@/lib/identity/runtime";
 import { PlotssAuthProvider } from "@/components/PlotssAuthProvider";
 import "./globals.css";
@@ -20,6 +22,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const [theme, g] = await Promise.all([getTheme(), getSeoGlobal()]);
+  const bay04 = bay04Presentation();
+  const fonts = theme.typography;
+  const defaults = DEFAULT_THEME.typography;
+  const localFonts = bay04 && fonts.headingFont === defaults.headingFont && fonts.bodyFont === defaults.bodyFont && fonts.dataFont === defaults.dataFont;
+  const fontOverrides = localFonts ? ':root{--t-font-heading:"Bay Fraunces",Georgia,serif;--t-font-body:"Bay Hanken",system-ui,sans-serif;--t-font-data:"Bay Hanken",system-ui,sans-serif}' : "";
 
   return (
     <html lang="en" className="antialiased" data-scroll-behavior="smooth">
@@ -29,10 +36,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8fafc" />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f172a" />
         <meta name="color-scheme" content="light" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href={fontsHref(theme)} />
-        <style id="site-theme" dangerouslySetInnerHTML={{ __html: buildThemeCss(theme) }} />
+        {localFonts ? <link rel="preload" href="/tour/fraunces.woff2" as="font" type="font/woff2" crossOrigin="anonymous" /> : <>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+          <link rel="stylesheet" href={fontsHref(theme)} />
+        </>}
+        <style id="site-theme" dangerouslySetInnerHTML={{ __html: buildThemeCss(theme) + fontOverrides }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLd(orgLd(g)) }}

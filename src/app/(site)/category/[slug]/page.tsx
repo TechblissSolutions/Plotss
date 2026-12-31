@@ -13,8 +13,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = CATEGORY_LIST.find((x) => x.slug === slug);
   if (!c) return {};
   return buildMetadata({
-    path: `/category/${c.slug}`, title: `${c.name} land for sale & lease in India`,
-    description: `${c.blurb}. Browse listings with price, area and location.`,
+    path: `/category/${c.slug}`, title: `${c.name} property listings`,
+    description: `Browse published ${c.name.toLowerCase()} listings. Compare reported area, location and the basis for the asking price.`,
   });
 }
 

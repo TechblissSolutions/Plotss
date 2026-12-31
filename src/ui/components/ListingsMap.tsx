@@ -2,28 +2,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { Listing } from '../types';
 import { listingTransactionLabel } from '@/lib/marketplace';
+import { coordsFor } from '@/lib/geo';
 import type { SearchMapResult, SearchViewport } from '@/lib/search-query';
-
-// Approximate hub coordinates for the demo listings, keyed by a fragment of the slug.
-const COORDS: [string, [number, number]][] = [
-  ['hinjawadi', [18.5912, 73.7389]], ['lonavala', [18.7481, 73.4072]], ['chakan', [18.76, 73.863]],
-  ['sanand', [22.992, 72.381]], ['bhiwandi', [19.2813, 73.0483]], ['devanahalli', [13.247, 77.713]],
-  ['alibaug', [18.8073, 72.8998]], ['sriperumbudur', [12.967, 79.942]], ['hosur', [12.7409, 77.8253]],
-  ['noida', [28.5355, 77.391]], ['ghaziabad', [28.6692, 77.4538]], ['raj-nagar', [28.6789, 77.4390]], ['delhi', [28.6139, 77.209]],
-];
-export const coordsFor = (slug: string): [number, number] | null =>
-  COORDS.find(([k]) => slug.includes(k))?.[1] ?? null;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 /** OpenStreetMap (Leaflet) view of the current result set. Leaflet is loaded lazily, client-side only. */
-export function ListingsMap({ listings, onSelect, origin, searchKey, loadPoints, viewMemory, focus }: {
+export function ListingsMap({ listings, onSelect, origin, searchKey, loadPoints, viewMemory, focus, baseTiles = true }: {
   listings: Listing[]; onSelect: (slug: string) => void;
   origin?: { lat: number; lng: number; label: string } | null;
   searchKey?: string;
   loadPoints?: (viewport: SearchViewport) => Promise<SearchMapResult>;
   viewMemory?: React.RefObject<{ center: [number, number]; zoom: number } | null>;
   focus?: { lat: number; lng: number } | null;
+  baseTiles?: boolean;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const onSelectRef = useRef(onSelect);
@@ -60,7 +52,7 @@ export function ListingsMap({ listings, onSelect, origin, searchKey, loadPoints,
         const center = instance.getCenter();
         viewMemory.current = { center: [center.lat, center.lng], zoom: instance.getZoom() };
       });
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      if (baseTiles) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(map);
 
@@ -139,7 +131,7 @@ export function ListingsMap({ listings, onSelect, origin, searchKey, loadPoints,
       if (pts.length && !remembered) map.fitBounds(pts, { padding: [40, 40], maxZoom: origin ? 12 : 9 });
     })().catch(() => { if (!cancelled) setSummary('Could not load this map area. Switch to the catalogue list.'); });
     return () => { cancelled = true; request?.abort(); refresh.current = null; activeMap.current = null; map?.remove(); };
-  }, [listings, origin, live, viewMemory]);
+  }, [listings, origin, live, viewMemory, baseTiles]);
 
   return (
     <div className="relative">

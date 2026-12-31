@@ -6,6 +6,7 @@ import type { SellerListing } from '@/lib/db/dashboards';
 import type { Lead } from '@/lib/db/contacts';
 import { slaStatus } from '@/lib/sla';
 import { LeadsInbox } from './LeadsInbox';
+import type { AvailabilityWorkspace } from '@/lib/verification';
 
 const card = 'bg-white rounded-md border border-line p-5';
 const chip = 'text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm font-tabular';
@@ -65,15 +66,15 @@ function Quality({ l }: { l: SellerListing }) {
   );
 }
 
-function ListingCard({ l }: { l: SellerListing }) {
+function ListingCard({ l, confirmation, compact }: { l: SellerListing; confirmation?: AvailabilityWorkspace; compact: boolean }) {
   const status = l.statusRaw;
   return (
-    <article className={card}>
+    <article className={compact ? 'bay04-owner-row' : card}>
       <div className="flex flex-col gap-4 sm:flex-row">
-        {l.realImageUrl && (
+        {l.realImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={l.realImageUrl} alt="" className="h-32 w-full shrink-0 rounded object-cover sm:w-44" />
-        )}
+        ) : compact && <span className="bay04-owner-photo bay04-ranked-photo-empty shrink-0">No listing photo</span>}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`${chip} ${STATUS_CHIP[status] ?? 'bg-sand'}`}>{status === 'sold' ? closureLabel(l) : STATUS_LABEL[status] ?? status}</span>
@@ -89,6 +90,9 @@ function ListingCard({ l }: { l: SellerListing }) {
                 : <span> About {sla.businessDaysLeft} business day{sla.businessDaysLeft === 1 ? '' : 's'} left on our review window.</span>;
             })()}
           </p>
+          {compact && status === 'live' && <p className="text-sm text-stone">{confirmation?.availability.reportedAt
+            ? <>Confirmed <time dateTime={confirmation.availability.reportedAt}>{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }).format(new Date(confirmation.availability.reportedAt))}</time></>
+            : 'No recorded confirmation'}{confirmation?.availability.state === 'due' && <> · <a className="market-link" href="#owner-availability">Confirm availability</a></>}</p>}
           {status === 'rejected' && l.reviewNote && (
             <p className="mt-2 rounded-sm border border-clay bg-sand p-2.5 text-sm text-graphite"><b>Reason:</b> {l.reviewNote}</p>
           )}
@@ -113,7 +117,7 @@ function ListingCard({ l }: { l: SellerListing }) {
   );
 }
 
-export function SellerDashboard({ listings, leads }: { listings: SellerListing[]; leads: Lead[] }) {
+export function SellerDashboard({ listings, leads, availability }: { listings: SellerListing[]; leads: Lead[]; availability?: AvailabilityWorkspace[] }) {
   const live = listings.filter((l) => l.statusRaw === 'live');
   const newLeads = leads.filter((l) => l.status === 'open').length;
   const rejected = listings.filter((l) => l.statusRaw === 'rejected');
@@ -130,9 +134,18 @@ export function SellerDashboard({ listings, leads }: { listings: SellerListing[]
     );
   }
 
+  const inventory = <section aria-label="My listings">
+    <div className="mb-4 flex items-center justify-between">
+      <h3 className="font-serif-headline text-xl font-bold">My listings</h3>
+      <Link href="/post-listing" className="paint-clay rounded-sm px-4 py-2 text-xs font-semibold text-ivory">+ Post listing</Link>
+    </div>
+    <div className={availability ? 'divide-y divide-line' : 'space-y-4'}>{listings.map(l => <ListingCard key={l.id} l={l} compact={Boolean(availability)}
+      confirmation={availability?.find(item => item.id === l.id)} />)}</div>
+  </section>;
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {availability && inventory}
+      <div className={availability ? 'bay04-overview-metrics grid grid-cols-2 gap-2 lg:grid-cols-4' : 'grid grid-cols-2 gap-4 lg:grid-cols-4'}>
         <Stat label="Live listings" value={live.length} note={inReview ? `${inReview} waiting for review` : undefined} />
         <Stat label="Total views" value={listings.reduce((a, l) => a + l.viewsCount, 0)} />
         <Stat label="New leads" value={newLeads} note="Not contacted yet" highlight={newLeads > 0} />
@@ -152,13 +165,7 @@ export function SellerDashboard({ listings, leads }: { listings: SellerListing[]
         </section>
       )}
 
-      <section aria-label="My listings">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="font-serif-headline text-xl font-bold">My listings</h3>
-          <Link href="/post-listing" className="paint-clay rounded-sm px-4 py-2 text-xs font-semibold text-ivory">+ Post listing</Link>
-        </div>
-        <div className="space-y-4">{listings.map((l) => <ListingCard key={l.id} l={l} />)}</div>
-      </section>
+      {!availability && inventory}
 
       <section id="leads" aria-label="Leads" className={`${card} scroll-mt-20`}>
         <h3 className="font-serif-headline mb-4 border-b border-line pb-3 text-xl font-bold">Leads</h3>

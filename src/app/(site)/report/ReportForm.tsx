@@ -1,7 +1,6 @@
 "use client";
 
 import { startTransition, useActionState, useRef, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
 import { submitReportAction } from "./actions";
 import { REPORT_CATEGORIES, CATEGORY_LABELS, type ReportCategory } from "@/lib/reports-machine";
 import { COMPLAINT_EVIDENCE_TYPES } from "@/lib/complaint-evidence";
@@ -10,13 +9,10 @@ import { useHydrated } from "@/lib/use-hydrated";
 const fieldCls = "market-field";
 const labelCls = "block text-xs font-semibold uppercase tracking-[0.06em] text-slate-500 mb-1.5";
 
-export function ReportForm({ canAttach }: { canAttach: boolean }) {
+export function ReportForm({ canAttach, propertyId, userId }: { canAttach: boolean; propertyId?: string; userId?: string }) {
   const [state, action, pending] = useActionState(submitReportAction, null);
   const attempt = useRef<string>(null);
   const hydrated = useHydrated();
-  const searchParams = useSearchParams();
-  const propertyId = searchParams.get("property_id");
-  const userId = searchParams.get("user_id");
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

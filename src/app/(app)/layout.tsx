@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import Image from "next/image";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -7,6 +8,12 @@ import { getContent } from "@/lib/content/store";
 import { getNotifications } from "@/lib/db/notifications";
 import { getSession } from "@/lib/session";
 import { ContentProvider } from "@/ui/content";
+import { agencyContextMarker, workspaceEnabled } from "@/lib/local-continuation";
+import { AgencyContextRefresh } from "@/ui/dashboards/AgencyContextRefresh";
+import { bay04Presentation } from "@/lib/bay04-preview";
+import { WorkspaceNavigation, WorkspaceSection } from "@/ui/bay04/WorkspaceNavigation";
+import { WorkspaceFrame } from "@/ui/bay04/WorkspaceFrame";
+import "@/ui/bay04/bay04.css";
 
 export const metadata: Metadata = { title: "My dashboard", robots: { index: false, follow: false } };
 
@@ -16,8 +23,39 @@ export const metadata: Metadata = { title: "My dashboard", robots: { index: fals
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const [session, content] = await Promise.all([getSession(), getContent()]);
   const notifications = session ? await getNotifications(session.id) : [];
+  const localWorkspace = workspaceEnabled();
+  const contextVersion = localWorkspace ? (await cookies()).get(agencyContextMarker)?.value ?? "" : null;
+  const redesigned = bay04Presentation() && Boolean(session);
+  const entries = [
+    ...(session?.canBuy ? [{ href: "/dashboard/buyer", label: "Buyer dashboard" }] : []),
+    ...(session?.canSell ? [{ href: "/dashboard/seller", label: "Property inventory" }] : []),
+    ...(session?.isBrokerStaff ? [{ href: "/dashboard/broker", label: "Agency dashboard" }] : []),
+    ...(session?.agencyPermissions ? [{ href: "/dashboard/invitations", label: "Invitations" }] : []),
+    ...(session?.isBrokerStaff && localWorkspace ? [{ href: "/dashboard/broker/crm", label: "Lead pipeline" }] : []),
+    ...(localWorkspace ? [{ href: "/studio/sites", label: "Studio sites" }] : []),
+    ...(session?.isAdmin ? [{ href: "/admin", label: "Admin panel" }] : []),
+    { href: "/settings", label: "Settings" },
+    { href: "/search", label: "Browse marketplace" },
+  ];
+  if (redesigned && session) {
+    const workspace = session.isBrokerStaff ? "Agency account" : session.canBuy && session.canSell ? "Buyer and seller account"
+      : session.canSell ? "Seller account" : session.canBuy ? "Buyer account" : "Plotss account";
+    return <ContentProvider value={content}>
+      {contextVersion !== null && <AgencyContextRefresh renderedVersion={contextVersion} />}
+      <WorkspaceFrame name={session.name || "Your account"} workspace={workspace}
+        section={<WorkspaceSection entries={entries} />} navigation={<WorkspaceNavigation entries={entries} />}
+        actions={<>
+          {session.isAdmin && <Link href="/admin" className="bay04-admin-link">Admin panel</Link>}
+          <NotificationBell items={notifications} />
+          <SignOutButton />
+        </>}>
+        {children}
+      </WorkspaceFrame>
+    </ContentProvider>;
+  }
   return (
-    <ContentProvider value={content}>
+    <ContentProvider value={content}><div className="contents">
+      {contextVersion !== null && <AgencyContextRefresh renderedVersion={contextVersion} />}
       <a href="#workspace-content" className="sr-only focus:not-sr-only focus:fixed focus:z-60 focus:bg-white focus:p-3">Skip to workspace</a>
       <header className="corridor-header border-b border-line">
         <div className="container-site flex min-h-16 flex-wrap items-center justify-between gap-2 py-2 sm:gap-4">
@@ -51,11 +89,12 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
             {session.canBuy && <Link href="/dashboard/buyer" className="market-link">Buyer dashboard</Link>}
             {session.canSell && <Link href="/dashboard/seller" className="market-link">Seller dashboard</Link>}
             {session.isBrokerStaff && <Link href="/dashboard/broker" className="market-link">Agency dashboard</Link>}
+            {localWorkspace && <Link href="/studio/sites" className="market-link">Studio sites</Link>}
             <Link href="/settings" className="market-link">Settings</Link>
           </nav>
         )}
       </header>
       <div id="workspace-content" tabIndex={-1} className="flex-1 bg-ivory">{children}</div>
-    </ContentProvider>
+    </div></ContentProvider>
   );
 }

@@ -1,0 +1,12 @@
+{
+  "phase6CheckoutManifest": "1b2a5bd44f684e5d6d1641568151efa94133633db8d4f3168dbc748541fae1a7",
+  "phase6BuildSourceManifest": "b4a7f02f844d1e787d6251272a647869b5bb11913029b0158bf3dbf54f83b634",
+  "phase6BuildInputs": 447,
+  "productionInputsChecked": 366,
+  "mismatches": [],
+  "routeManifest": "fa2e954c10bdeb974545d405fd097a8bcaf71a5716f7bde6c5fff43fb163fc89",
+  "regularHome": true,
+  "regularSearch": true,
+  "previewEntries": [],
+  "previewInputs": 20
+}

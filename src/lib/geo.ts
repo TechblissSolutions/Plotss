@@ -1,5 +1,14 @@
 import type { Listing } from "@/ui/types";
-import { coordsFor } from "@/ui/components/ListingsMap";
+// Approximate hub coordinates for the demo listings, keyed by a fragment of the slug.
+const COORDS: [string, [number, number]][] = [
+  ['hinjawadi', [18.5912, 73.7389]], ['lonavala', [18.7481, 73.4072]], ['chakan', [18.76, 73.863]],
+  ['sanand', [22.992, 72.381]], ['bhiwandi', [19.2813, 73.0483]], ['devanahalli', [13.247, 77.713]],
+  ['alibaug', [18.8073, 72.8998]], ['sriperumbudur', [12.967, 79.942]], ['hosur', [12.7409, 77.8253]],
+  ['noida', [28.5355, 77.391]], ['ghaziabad', [28.6692, 77.4538]], ['raj-nagar', [28.6789, 77.4390]], ['delhi', [28.6139, 77.209]],
+];
+export const coordsFor = (slug: string): [number, number] | null =>
+  COORDS.find(([k]) => slug.includes(k))?.[1] ?? null;
+
 
 export type Point = { lat: number; lng: number };
 export type Origin = Point & { label: string; exact: boolean };

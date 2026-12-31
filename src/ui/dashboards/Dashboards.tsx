@@ -55,16 +55,28 @@ function ListingRow({ l }: { l: Listing }) {
 /* ------------------------------ BROKER ------------------------------ */
 type BrokerProfile = { id: string; name: string; firm_name: string | null; rera_number: string | null; verified: boolean } | null;
 
-export function BrokerDashboard({ listings, leads, profile, name, workspace, canPost }: {
-  listings: Listing[]; leads: Lead[]; profile: BrokerProfile; name: string; workspace?: AgencyWorkspace; canPost: boolean;
+export function BrokerDashboard({ listings, leads, profile, name, workspace, canPost, showIdentity = true, leadsFirst = false }: {
+  listings: Listing[]; leads: Lead[]; profile: BrokerProfile; name: string; workspace?: AgencyWorkspace; canPost: boolean; showIdentity?: boolean; leadsFirst?: boolean;
 }) {
   const membership = workspace?.membership;
   const open = leads.filter((lead) => lead.status === 'open').length;
   const stages = ['open', 'contacted', 'visit', 'closed'] as const;
+  const enquiries = <section id="agency-enquiries" className={leadsFirst ? 'bay04-decision-list scroll-mt-4' : `${card} scroll-mt-4`}>
+    <h3 className="font-serif-headline text-xl font-bold pb-3 border-b border-line mb-4">{leadsFirst ? 'Agency enquiries' : 'Lead pipeline'}</h3>
+    <div className={leadsFirst ? "flex flex-wrap gap-x-5 gap-y-1 mb-3" : "grid gap-4 md:grid-cols-4 mb-6"}>
+      {stages.map((stage) => (
+        <div key={stage} className={leadsFirst ? "" : "bg-ivory border border-line rounded-sm p-3"}>
+          <div className="text-[11px] uppercase font-bold text-stone font-tabular">{LEAD_LABEL[stage]} · {leads.filter((row) => row.status === stage).length}</div>
+        </div>
+      ))}
+    </div>
+    <LeadsInbox leads={leads} team={membership?.owner ? workspace?.team : undefined} />
+  </section>;
   return (
     <div className="min-w-0 space-y-5">
+      {leadsFirst && enquiries}
       <section aria-label="Agency access" className="rounded-md border border-line bg-white p-4">
-        <h2 className="market-heading">{membership?.name || profile?.firm_name || profile?.name || 'Agency workspace'}</h2>
+        {showIdentity && <h2 className="market-heading">{membership?.name || profile?.firm_name || profile?.name || 'Agency workspace'}</h2>}
         {membership && <p className="mt-1 text-sm text-stone">{membership.owner ? 'Agency owner' : membership.inventory ? 'Inventory and assigned enquiries' : 'Assigned enquiries only'} · <span className="capitalize">{membership.status}</span></p>}
         <nav aria-label="Agency tasks" className="mt-2 flex flex-wrap gap-x-4">
           <a href="#agency-enquiries" className="market-link">Enquiries{open > 0 ? ` (${open} need a reply)` : ''}</a>
@@ -101,17 +113,7 @@ export function BrokerDashboard({ listings, leads, profile, name, workspace, can
           {!listings.length && <p className="py-8 text-center text-sm text-stone">No listings yet.</p>}
         </div>
       </section>
-      <section id="agency-enquiries" className={`${card} scroll-mt-4`}>
-        <h3 className="font-serif-headline text-xl font-bold pb-3 border-b border-line mb-4">Lead pipeline</h3>
-        <div className="grid gap-4 md:grid-cols-4 mb-6">
-          {stages.map((s) => (
-            <div key={s} className="bg-ivory border border-line rounded-sm p-3">
-              <div className="text-[11px] uppercase font-bold text-stone font-tabular">{LEAD_LABEL[s]} · {leads.filter((l) => l.status === s).length}</div>
-            </div>
-          ))}
-        </div>
-        <LeadsInbox leads={leads} team={workspace?.membership?.owner ? workspace.team : undefined} />
-      </section>
+      {!leadsFirst && enquiries}
       {workspace && <AgencyTeam workspace={workspace} />}
     </div>
   );

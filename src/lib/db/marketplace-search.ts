@@ -5,6 +5,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 import { normalizeSearch, type SearchMapResult, type SearchPageResult, type SearchViewport } from "@/lib/search-query";
 import { getListingVerification } from "./verification";
+import type { Point } from "@/lib/geo";
 
 async function search(input: Record<string, unknown>, viewport?: SearchViewport) {
   if (!isSupabaseConfigured) return null;
@@ -28,4 +29,17 @@ export async function getMarketplaceSearch(input: Record<string, unknown>): Prom
 
 export async function getMarketplaceMap(input: Record<string, unknown>, viewport: SearchViewport): Promise<SearchMapResult | null> {
   return search(input, viewport);
+}
+
+export async function getCatalogueSelection(input: Record<string, unknown>, polygon: Point[] | null,
+  radius: (Point & { km: number }) | null, viewport?: SearchViewport) {
+  if (!isSupabaseConfigured) return null;
+  const filters = normalizeSearch(input);
+  if (filters.verified && !(await getFeatures()).humanReview) return {
+    catalogueTotal: 0, locatedTotal: 0, total: 0, page: 1, pageSize: 24,
+    ...(viewport ? { points: [], viewportTotal: 0 } : { ids: [], items: [] }),
+  };
+  const boundary = polygon ? `(${polygon.map(({ lng, lat }) => `(${lng},${lat})`).join(",")})` : null;
+  const { data, error } = await createServiceClient().rpc("marketplace_geo_search", { filters, viewport, boundary, radial: radius });
+  return error ? null : data;
 }

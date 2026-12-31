@@ -1,8 +1,38 @@
 # 25. Agent Architecture Context
 
+## Bay 04 private design candidate
+
+The Phase 7 visual integration is enabled with `PLOTSS_PHASE7_BAY04=1` on the existing owned continuation runtime. The existing app routes retain their data, identity and write contracts. The homepage keeps its native search and server-rendered action links. The optional camera controller runs in a client component. The archived tour and its two runtime files are served byte for byte with matching MIME types by an allowlisted loopback route. Production uses the regular application when this local gate is absent. The technical inspection and its 6R release control are separate from the Bay 04 opening.
+
+The protected Phase 1 V2 presentation checks the Vercel Preview environment, the dedicated `plotss-phase1-review` project hostname, its approved generated origin and an isolated Supabase origin. It rejects the existing hosted database. Local Studio and continuation feature gates and experimental WebGL retain their owned-loopback checks. Vercel Preview disables Plotss analytics ingestion and app-level email and WhatsApp delivery. Supabase Auth mail requires its own staging sink.
+
+## Supabase session controls
+
+Account security lists recent Supabase sessions for the authenticated provider subject after the applicable authenticator step-up. PostgreSQL resolves the stable Plotss account, returns a session identifier and start time, and marks the JWT-matched device. Ending a session adds its ID to the existing Plotss denial table. The current device also calls Supabase local sign-out. Another device loses Plotss authorization on its next protected request. Provider-level termination of other devices remains outside this control.
+
+### Local agency context
+
+The primary agency seat stays in `account_capabilities` for existing administrative tools. Separately accepted staff seats use `plotss_agency.additional_seats`. The private `seats` projection resolves both, with independent team status and inventory permissions. The selector verifies the Supabase session as well as the stable Plotss account UUID. Each owned local Supabase session can select one authorized seat or personal context. The default is the existing primary grant. Revocation invalidates a selected seat and the affected requests fall back to personal context. Organization IDs from Clerk do not grant Plotss memberships.
+
+Agency membership, inventory, enquiry and private document reads use the current request context. Assignment and notification checks validate the relevant recipient's membership separately from that recipient's current tab. The switch action refreshes affected page data and writes a non-authoritative browser marker to reload stale workspace pages on focus or browser history navigation. Team ownership changes still use the primary-seat administrative workflow.
+
+### Local Studio, CRM and discovery wiring
+
+Versioned Studio site previews use the existing project ACL, an account-specific 30-minute preview grant and the exact current draft. Local publication projects approved text and only the currently approved, referenced asset. The application does not expose Storage keys or client metrics through publication. CRM preferences are scoped to the current Plotss account and agency. CRM writes continue to recheck both pipeline and assignment versions.
+
+Catalogue polygon and radius filters use the existing eligible Marketplace relation and fit before pagination. The guarded geometry projection coarsens all exposed coordinates. Legacy search calls the same relation with its existing location precision. City transaction landing pages consume the bounded approved catalogue and use the existing SEO controls.
+
+## Phase 8 boundaries and local verification
+
+Phase 8 keeps Next.js page and action entry points and current Supabase authorization. Pure regional, taxonomy and rollout contracts live in `src/modules/catalogue` and have isolated review consumers. Studio, media and business-domain contracts use their own modules, with hosting and presentation gated separately. Studio capability never grants marketplace listing or review access.
+
+The optional guarded Phase 8 mode uses its own marker and local API 55931 and app 43243. Existing review origins stay outside that scope. The Studio SQL contract evaluates real RLS and transaction semantics inside a rollback-only fixture, separate from the shipping migration history. [Architecture audit](PLOTSS_GLOBAL_ARCHITECTURE.md) · [Execution state](plotss-execution/STATE.json)
+
 ## Phase 5C enquiry continuation
 
-The guest listing draft stays in the open page until password authentication succeeds. The server can keep the exact note, question choices and visit window for the verified Supabase session in bounded process memory for ten minutes. The tab stores an opaque one-use handle and public listing slug. Returning buyers reload the same listing with the sign-in form covering the old document until the new session mounts. First-time buyers can return through the search page after onboarding. Return and discard operations require the original buyer and session, and draft retrieval rechecks the approved listing. Terms and recipient come from the current listing flow. Contact consent starts unchecked. Redirect-based authentication explains that the draft will need to be re-entered. A server restart or different process can expire the draft.
+The guest listing draft stays in the open page until password authentication succeeds. The server can keep the exact note, question choices and visit window for the verified Supabase session in bounded process memory for ten minutes. The tab stores a public listing slug and, when available, an opaque one-use handle. Returning buyers reload the same listing with the sign-in form covering the old document until the new session mounts. First-time buyers can return through the search page after onboarding. Return and discard operations require the original buyer and session, and draft retrieval rechecks the approved listing. Terms and recipient come from the current listing flow. Contact consent starts unchecked. With a failed hold, worker change or restart, the public pointer leads to an editable form with a re-entry notice. Redirect-based authentication explains that the draft needs re-entry before the buyer leaves the page.
+
+The listing document review route rechecks the reviewer and current document authorization on every download. It returns private attachment bytes with `no-store`. Previously issued Storage URLs remain usable until expiry or object removal. The separate complaint evidence route continues to serve ready attachments through the reviewer's scoped client.
 
 ## Phase 4 listing drafts
 
@@ -125,3 +155,8 @@ This exact bug (checking only `owner_id`, never `broker_id`) was found and fixed
 5. Client components (`"use client"`) are used only where browser interactivity, hooks, or Supabase Auth-from-the-browser is actually required; dashboards and admin pages default to server components.
 6. A listing's `broker_id` (client attribution) and `owner_id` (who posted it) are independent — code must not assume one implies the other.
 7. Migrations are additive and numbered; never edit one already applied to a real database.
+## Durable local workspace continuation
+
+The existing Next.js App Router and Supabase clients host account lifecycle and the guarded Studio, CRM and advertising workspaces. PostgreSQL keeps Studio and CRM records in separate private schemas. Actor-scoped RPCs reuse the Plotss account UUID. Studio project roles do not participate in Marketplace role or publication decisions. CRM reads and updates reuse the existing agency access and enquiry assignment versions. The local worker leases queued rows before its transactional in-app or test-sink delivery. The workspace endpoints are gated to owned local projects pending the founder's visual and release decisions.
+
+The account lifecycle checks and updates run in a single transaction. Supabase session exclusions are scoped to blocked accounts and do not change their provider link or stable Plotss UUID. The admin gate consumes the same database authorization predicate as protected RPCs. [Dashboard contracts](architecture/PLOTSS_DASHBOARD_INTEGRATION_MATRIX.md)

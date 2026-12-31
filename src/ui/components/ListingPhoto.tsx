@@ -4,10 +4,11 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { ImageOff } from 'lucide-react';
 
-export function ListingPhoto({ src, alt = '', sizes, className = '', eager = false }: {
-  src?: string; alt?: string; sizes: string; className?: string; eager?: boolean;
+export function ListingPhoto({ src, alt = '', sizes, className = '', eager = false, compactFallback = false }: {
+  src?: string; alt?: string; sizes: string; className?: string; eager?: boolean; compactFallback?: boolean;
 }) {
   const [failed, setFailed] = useState<string>();
+  if (compactFallback && (!src || failed === src)) return null;
   return <div className={`relative isolate overflow-hidden bg-sand ${className}`}>
     {src && failed !== src ? <Image src={src} alt={alt} fill sizes={sizes} className="object-cover"
       loading={eager ? 'eager' : 'lazy'} unoptimized={!src.startsWith('/')} onError={() => setFailed(src)} />

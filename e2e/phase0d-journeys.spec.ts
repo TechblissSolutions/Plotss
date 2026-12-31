@@ -82,6 +82,7 @@ test('warehouse renter finds the right units, saves a requirement and reconciles
     await expect(searchCard(f.listing).getByText(/5,00,000.*base per month/)).toBeVisible();
     await expect(searchCard(unknown).getByText(/basis and billing period unverified/)).toBeVisible();
     await searchResult(f.listing).click();
+    await tenant.page.waitForURL(url => url.pathname === `/listing/${f.listing.slug}`, { waitUntil: 'domcontentloaded' });
     await expect(tenant.page.locator('#property-detail-page:visible')).toHaveCount(1);
     await expect(tenant.page.locator('#key-facts-strip:visible').getByText('Rent asking terms', { exact: true })).toBeVisible();
     await tenant.page.goBack({ waitUntil: 'domcontentloaded' });
@@ -96,6 +97,7 @@ test('warehouse renter finds the right units, saves a requirement and reconciles
     await expect(searchResult(lease)).toHaveCount(0);
     await tenant.page.goto('/search?city=Ghaziabad&type=rent&rentBudget=1&period=month');
     await expect(tenant.page.getByRole('heading', { name: 'No matching parcels for current filters' })).toBeVisible();
+    await tenant.page.close();
 
     const buyerDashboard = await tenant.context.newPage();
     await buyerDashboard.goto('/dashboard/buyer', { waitUntil: 'domcontentloaded' });

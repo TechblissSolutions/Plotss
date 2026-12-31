@@ -1,13 +1,22 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getSession } from "@/lib/session";
+import { isSupabaseConfigured } from "@/lib/supabase/server";
+import { clerkRuntime } from "@/lib/identity/runtime";
+import { getAgencyContext } from "@/lib/db/agency";
+import { workspaceEnabled } from "@/lib/local-continuation";
 import { selfAddCapabilityAction, selfRemoveCapabilityAction, deleteAccountAction } from "../self-actions";
+import { selectAgencyContext } from "../agency-actions";
+import { NotificationPreferences } from "./notification-preferences";
 
 export const metadata = { title: "Account settings", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ deletion?: string; agency?: string; notices?: string }> }) {
   const s = await getSession();
   if (!s) redirect("/?login=1");
+  const { deletion, agency, notices } = await searchParams;
+  const context = workspaceEnabled() && s.agencyPermissions && !clerkRuntime() && !s.isAdmin ? await getAgencyContext() : null;
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
@@ -26,7 +35,26 @@ export default async function SettingsPage() {
             {s.phone && <div className="text-xs text-stone">{s.phone}</div>}
           </div>
         </div>
+        {isSupabaseConfigured && <div className="mt-4 flex flex-wrap gap-4 text-sm">
+          <a href="/api/account/export" download className="market-link">Download my account data</a>
+          {!clerkRuntime() && <Link href="/settings/security" className="market-link">Account security</Link>}
+        </div>}
       </section>
+
+      {context?.supported && context.choices.length > 0 && <section className="mt-4 rounded-xl border border-line bg-white p-6">
+        <h2 className="text-sm font-semibold">Organization for this session</h2>
+        <p className="mt-1 text-sm text-stone">Choose which agency workspace this sign-in can use.</p>
+        {agency === "unavailable" && <p role="alert" className="mt-2 text-sm">That workspace could not be selected. Check your membership.</p>}
+        <form action={selectAgencyContext} className="mt-3 flex flex-wrap items-end gap-3">
+          <label className="text-sm font-semibold">Active organization<select name="agency" defaultValue={context.active?.id ?? ""} className="mt-1 block max-w-full rounded-md border border-line p-2">
+            <option value="">Personal account</option>
+            {context.choices.map(choice => <option key={choice.id} value={choice.id}>{choice.name}</option>)}
+          </select></label>
+          <button type="submit" className="market-secondary">Switch workspace</button>
+        </form>
+      </section>}
+
+      {workspaceEnabled() && !clerkRuntime() && <NotificationPreferences status={notices} />}
 
       {/* Marketplace capabilities */}
       <section className="mt-4 rounded-xl border border-line bg-white p-6">
@@ -87,8 +115,11 @@ export default async function SettingsPage() {
       <section className="mt-4 rounded-xl border border-red-200 bg-white p-6">
         <h2 className="text-sm font-semibold text-red-700">Danger zone</h2>
         <p className="mt-1 text-xs text-stone">
-          Permanently delete your account and all associated data. This action is irreversible.
+          Close your account and end access to Plotss.
         </p>
+        {deletion === "blocked" && <p role="alert" className="mt-2 text-sm text-red-700">
+          Account closure could not be completed. Check active listings, agency ownership and account security.
+        </p>}
         <DeleteAccountSection />
       </section>
     </main>
@@ -106,10 +137,10 @@ function DeleteAccountSection() {
         <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-4">
           <p className="text-xs font-semibold text-red-800">Are you sure?</p>
           <p className="mt-1 text-xs text-red-700">
-            This will permanently remove your profile and access. Active listings must be removed first.
-            Your data may be retained for up to 30 days for legal compliance before hard-deletion.
+            Resolve active listings and transfer any active agency ownership first.
+            Account closure removes access. Permanent data erasure is handled separately.
           </p>
-          <form action={async () => { "use server"; await deleteAccountAction(); }} className="mt-3">
+          <form action={async () => { "use server"; const { error } = await deleteAccountAction(); if (error) redirect("/settings?deletion=blocked"); }} className="mt-3">
             <button
               type="submit"
               className="rounded-md bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700"

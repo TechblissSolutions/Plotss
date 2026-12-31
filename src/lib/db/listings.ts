@@ -150,11 +150,14 @@ async function probeDb(): Promise<boolean> {
   return true;
 }
 let readyCache: { at: number; ok: boolean } | null = null;
+let pendingReady: Promise<boolean> | undefined;
 export async function isDbReady(): Promise<boolean> {
   if (readyCache && Date.now() - readyCache.at < 30_000) return readyCache.ok;
-  const ok = await probeDb();
-  readyCache = { at: Date.now(), ok };
-  return ok;
+  pendingReady ??= probeDb().then((ok) => {
+    readyCache = { at: Date.now(), ok };
+    return ok;
+  }).finally(() => { pendingReady = undefined; });
+  return pendingReady;
 }
 
 export async function getLiveListings(brokerId?: string, ids?: string[]): Promise<Listing[]> {

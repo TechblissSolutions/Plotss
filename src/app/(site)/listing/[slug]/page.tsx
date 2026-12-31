@@ -29,7 +29,7 @@ async function vars(slug: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const r = await vars(slug);
-  if (!r) return {};
+  if (!r) return { robots: { index: false, follow: false } };
   const tpl = await getSeoRow("tpl:property");
   return buildMetadata({
     path: `/listing/${r.l.slug}`,
@@ -75,9 +75,9 @@ export default async function PropertyPage({ params, searchParams }: Props) {
       "@context": "https://schema.org", "@type": "RealEstateListing", name: l.title, description: l.aiDescription,
       datePosted: l.createdAt, url: `${g.siteUrl}/listing/${l.slug}`,
       image: [l.realImageUrl, ...(l.galleryImages ?? [])].map(abs).filter(Boolean),
-      offers: { "@type": "Offer", price: l.price, priceCurrency: "INR", ...(!scoped && {
+      ...(Number.isFinite(l.price) && l.price > 0 && { offers: { "@type": "Offer", price: l.price, priceCurrency: "INR", ...(!scoped && {
         availability: l.status === "live" ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
-      }) },
+      }) } }),
       about: { "@type": "Place", name: l.microMarket || l.city, address: { "@type": "PostalAddress", addressLocality: l.city, addressRegion: l.state, addressCountry: "IN" } },
     },
     breadcrumbLd(g, [{ name: "Home", path: "/" }, { name: "Search", path: "/search" }, { name: l.title, path: `/listing/${l.slug}` }]),

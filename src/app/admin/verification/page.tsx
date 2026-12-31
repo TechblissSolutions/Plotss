@@ -5,12 +5,14 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { formatINR } from "@/lib/format";
 import { getFeatures } from "@/lib/features";
 import { slaStatus } from "@/lib/sla";
-import { decideDocument, decideListing, rerunScreenAction } from "../actions";
+import { decideCurrentListing, decideDocument, decideListing, rerunScreenAction } from "../actions";
 import { Badge, btn, Card, PageHeader } from "../ui";
 import type { AdminListing } from "@/lib/db/admin";
 import { getFactReviewWorkspace } from "@/lib/db/verification";
 import { FactReviewForm } from "./FactReviewForm";
 import { normalizeUuid } from "@/lib/identity/contract";
+import { bay04Presentation } from "@/lib/bay04-preview";
+import { factMeasurement } from "@/lib/verification";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Verification Center — Admin" };
@@ -73,16 +75,21 @@ function QueueItem({
   selected,
   sla,
   docProgress,
+  href,
+  bay04,
 }: {
   listing: AdminListing;
   selected: boolean;
   sla: ReturnType<typeof slaStatus>;
   docProgress: { verified: number; total: number };
+  href: string;
+  bay04: boolean;
 }) {
   const urgency = sla.overdue ? "red" : sla.businessDaysLeft <= 5 ? "amber" : "gray";
   return (
     <Link
-      href={`/admin/verification?listing=${listing.id}`}
+      id={`case-${listing.id}`}
+      href={href}
       className={`block border-b border-slate-100 px-4 py-3 transition-colors last:border-0 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
         selected ? "bg-blue-50 border-l-2 border-l-blue-500" : ""
       }`}
@@ -97,6 +104,7 @@ function QueueItem({
       <div className="mt-0.5 truncate text-xs text-slate-500">
         {listing.city} · {listing.category}
       </div>
+      {bay04 && <p className="mt-1 break-words text-xs text-slate-600">{listing.owner} · {docProgress.total === 0 ? "No evidence supplied" : docProgress.verified < docProgress.total ? "Review evidence" : "Decide listing"}</p>}
       <div className="mt-1.5 flex items-center gap-3 text-xs">
         {listing.screen && (
           <span className={listing.screen.risk >= 60 ? "text-red-600 font-medium" : listing.screen.risk >= 40 ? "text-amber-600" : "text-slate-500"}>
@@ -118,13 +126,21 @@ function QueueItem({
 export default async function VerificationCenter({
   searchParams,
 }: {
-  searchParams: Promise<{ listing?: string; q?: string; risk?: string }>;
+  searchParams: Promise<{ listing?: string; q?: string; risk?: string; notice?: string }>;
 }) {
   await requireAdmin();
   const sp = await searchParams;
   const selectedId = normalizeUuid(sp.listing);
   const query = (sp.q ?? "").trim().toLowerCase();
   const riskFilter = sp.risk ?? "";
+  const bay04 = bay04Presentation();
+  function queueHref(listing?: string) {
+    const params = new URLSearchParams();
+    if (sp.q) params.set("q", sp.q);
+    if (riskFilter) params.set("risk", riskFilter);
+    if (listing) params.set("listing", listing);
+    return `/admin/verification${params.size ? `?${params}` : ""}`;
+  }
 
   const [pending, features, requested] = await Promise.all([
     adminListings("pending"),
@@ -169,6 +185,7 @@ export default async function VerificationCenter({
   /* Selected listing detail */
   const selectedEntry = requested[0] ? enrich(requested[0]) : null;
   const selected = selectedEntry?.listing ?? null;
+  const submitDecision = bay04 && selected ? decideCurrentListing.bind(null, selected.version) : decideListing;
 
   /* Audit and fact review history for the selected listing */
   type AuditRow = {
@@ -205,19 +222,20 @@ export default async function VerificationCenter({
   const allDocsVerified = selected ? (selected.docs.length > 0 && unverifiedDocs.length === 0) : false;
 
   return (
-    <main className="mx-auto max-w-7xl">
+    <main className={`mx-auto min-w-0 max-w-7xl${bay04 ? ` bay04-review${selected ? " bay04-review-selected" : ""}` : ""}`}>
       <PageHeader
         title="Verification Center"
         subtitle="Review pending listings, verify seller documents, and publish or reject with a clear audit trail."
         actions={
+          <div className="flex flex-wrap gap-2">{bay04 && <Link href="/admin?view=overview" className={btn.secondary}>Operations overview</Link>}
           <Link href="/admin/listings" className={btn.secondary}>
             Full listing queue ↗
-          </Link>
+          </Link></div>
         }
       />
 
       {/* Summary strip */}
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className={`mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4${bay04 ? " bay04-review-counts" : ""}`}>
         <CountTile label="Overdue" value={overdueCount} tone={overdueCount > 0 ? "red" : "neutral"} />
         <CountTile label="Awaiting start" value={awaitingCount} tone={awaitingCount > 0 ? "amber" : "neutral"} />
         <CountTile label="In review" value={inReviewCount} tone="neutral" />
@@ -225,10 +243,10 @@ export default async function VerificationCenter({
       </div>
 
       {/* Main split layout */}
-      <div className="grid items-start gap-5 lg:grid-cols-3">
+      <div className={`grid grid-cols-1 items-start gap-5 lg:grid-cols-3${bay04 ? " bay04-case-layout" : ""}${bay04 && selected ? " bay04-case-open" : ""}`}>
 
         {/* ── Queue ── */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
+        <div className="bay04-case-queue min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
           {/* Search + filter */}
           <div className="border-b border-slate-100 px-4 py-3">
             <div className="mb-2.5 text-sm font-semibold text-slate-900">
@@ -249,7 +267,7 @@ export default async function VerificationCenter({
                 aria-label="Search pending listings"
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm outline-none focus:border-blue-400 focus:bg-white"
               />
-              <div className="mt-2 flex gap-1.5 text-xs">
+              <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
                 {[
                   { value: "", label: "All" },
                   { value: "high", label: "High risk" },
@@ -290,6 +308,8 @@ export default async function VerificationCenter({
                   selected={listing.id === selectedId}
                   sla={sla}
                   docProgress={docProgress}
+                  href={bay04 ? queueHref(listing.id) : `/admin/verification?listing=${listing.id}`}
+                  bay04={bay04}
                 />
               ))
             )}
@@ -297,7 +317,7 @@ export default async function VerificationCenter({
         </div>
 
         {/* ── Detail workspace ── */}
-        <div className="lg:col-span-2">
+        {(!bay04 || selected) && <div className="min-w-0 lg:col-span-2">
           {!selected ? (
             <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white">
               <div className="text-center">
@@ -310,10 +330,12 @@ export default async function VerificationCenter({
               </div>
             </div>
           ) : (
-            <div className="space-y-5">
+            <div className="min-w-0 space-y-5">
+              {bay04 && <Link href={`${queueHref()}#case-${selected.id}`} className={`${btn.secondary} lg:hidden`}>Back to pending queue</Link>}
+              {bay04 && sp.notice === "stale" && <p role="alert">The listing changed or the decision is no longer available. Review the current case before submitting again.</p>}
               {/* Listing header */}
               <Card>
-                <div className="flex flex-col gap-5 sm:flex-row">
+                <div className={`flex flex-col gap-5 sm:flex-row${bay04 ? " bay04-case-facts" : ""}`}>
                   {selected.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -322,14 +344,14 @@ export default async function VerificationCenter({
                       className="aspect-[4/3] w-full rounded-xl object-cover sm:w-48 sm:shrink-0"
                     />
                   ) : (
-                    <div className="grid aspect-[4/3] w-full place-items-center rounded-xl bg-slate-100 text-xs text-slate-500 sm:w-48 sm:shrink-0">
+                    <div className={`grid aspect-[4/3] w-full place-items-center rounded-xl bg-slate-100 text-xs text-slate-500 sm:w-48 sm:shrink-0${bay04 ? " bay04-case-no-photo" : ""}`}>
                       No photo
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-base font-semibold text-slate-900">{selected.title}</h2>
-                      <Badge tone="amber">pending</Badge>
+                      <Badge tone={selected.status === "pending" ? "amber" : "gray"}>{selected.status}</Badge>
                       {features.humanReview && selected.is_verified && <Badge tone="green">Documents reviewed</Badge>}
                       {(() => {
                         const sla = selectedEntry!.sla;
@@ -339,13 +361,18 @@ export default async function VerificationCenter({
                       })()}
                     </div>
                     <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
-                      <div><dt className="inline text-slate-400">City: </dt><dd className="inline">{selected.city}</dd></div>
-                      <div><dt className="inline text-slate-400">Category: </dt><dd className="inline">{selected.category}</dd></div>
+                      <div><dt className="inline text-slate-400">City: </dt><dd className="inline">{selected.city || (bay04 ? "Unrecorded" : "")}</dd></div>
+                      <div><dt className="inline text-slate-400">Category: </dt><dd className="inline">{selected.category || (bay04 ? "Unrecorded" : "")}</dd></div>
                       <div><dt className="inline text-slate-400">Price: </dt><dd className="inline">{formatINR(selected.price)}</dd></div>
                       <div><dt className="inline text-slate-400">Submitted: </dt><dd className="inline">{fmtDate(selected.created_at)}</dd></div>
                       <div><dt className="inline text-slate-400">Owner: </dt><dd className="inline">{selected.owner}</dd></div>
                       {selected.ownerPhone && <div><dt className="inline text-slate-400">Phone: </dt><dd className="inline">{selected.ownerPhone}</dd></div>}
+                      {bay04 && <div><dt className="inline text-slate-400">Asking terms version: </dt><dd className="inline">{selected.version.terms}</dd></div>}
                     </dl>
+                    {bay04 && factReview && <div className="mt-3 space-y-1 border-t border-slate-200 pt-2 text-sm">
+                      <p>Current fact revision {factReview.revision} · {factMeasurement(factReview.fact)}</p>
+                      {factReview.history[0] && <p>Previously reviewed · {factMeasurement(factReview.history[0].fact)} · {fmtDate(factReview.history[0].reviewed_at)}</p>}
+                    </div>}
                     {selected.description && (
                       <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-slate-700">{selected.description}</p>
                     )}
@@ -513,7 +540,7 @@ export default async function VerificationCenter({
                 )}
 
                 {/* Reject form */}
-                <form action={decideListing} className="space-y-3">
+                <form action={submitDecision} className="space-y-3">
                   <input type="hidden" name="id" value={selected.id} />
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold text-slate-600" htmlFor={`note-${selected.id}`}>
@@ -552,7 +579,7 @@ export default async function VerificationCenter({
                         <> Publishing preserves the current document decisions.</>
                       )}
                     </p>
-                    <form action={decideListing}>
+                    <form action={submitDecision}>
                       <input type="hidden" name="id" value={selected.id} />
                       <button name="status" value="live" className={btn.success}>
                         Confirm — publish now
@@ -597,7 +624,7 @@ export default async function VerificationCenter({
               )}
             </div>
           )}
-        </div>
+        </div>}
       </div>
     </main>
   );

@@ -6,8 +6,11 @@ import type { PropertyStatus, Role, Session } from "@/lib/types";
 import { isDbReady } from "./listings";
 import { activeAgencyStaffIds } from "./contacts";
 
+export type ListingReviewVersion = { id: string; status: PropertyStatus; fact: number; terms: number };
+
 export type AdminListing = {
   id: string; slug: string; title: string; status: PropertyStatus; is_verified: boolean; city: string; category: string;
+  version: ListingReviewVersion;
   image: string | null; price: number; views: number; created_at: string; owner: string; ownerPhone: string; description: string;
   docs: { id: string; name: string; status: string; ref: string | null; file: string | null }[];
   screen: { risk: number; flags: { level: string; text: string }[]; summary: string; source: string; at: string } | null;
@@ -18,6 +21,7 @@ const mapListing = (r: any): AdminListing => {
   const c = Array.isArray(r.listing_contacts) ? r.listing_contacts[0] : r.listing_contacts;
   return {
     id: r.id, slug: r.slug, title: r.title, status: r.status, is_verified: r.is_verified, city: r.city?.name ?? "",
+    version: { id: r.id, status: r.status, fact: r.review_fact_revision, terms: r.terms_version },
     category: r.category?.name ?? "", image: r.hero_image ?? null, price: Number(r.price ?? 0), views: r.views ?? 0, created_at: r.created_at,
     owner: c?.name ?? r.owner?.full_name ?? "—", ownerPhone: c?.phone ?? r.owner?.phone ?? "", description: r.ai_description ?? r.description ?? "",
     screen: r.details?.ai_screen ?? null,
@@ -51,11 +55,11 @@ async function recomputeVerified(propertyId: string) {
   await svc.from("properties").update({ is_verified: verified }).eq("id", propertyId);
 }
 
-export async function setListingStatus(id: string, status: PropertyStatus, reviewer: Pick<Session, "id" | "brokerId">, note?: string) {
+export async function setListingStatus(id: string, status: PropertyStatus, reviewer: Pick<Session, "id" | "brokerId">, note?: string, expected?: ListingReviewVersion) {
   const svc = createServiceClient();
   const { data: cur, error: readError } = await svc.from("properties").select("details,title,slug,owner_id,broker_id,status,review_fact_revision,terms_version").eq("id", id).maybeSingle();
   if (readError) throw new Error("Could not load the listing for review.");
-  if (!cur) return false;
+  if (!cur || (expected && (expected.id !== id || cur.status !== expected.status || cur.review_fact_revision !== expected.fact || cur.terms_version !== expected.terms))) return false;
   const details = { ...((cur.details as Record<string, unknown> | null) ?? {}) };
   if (details.seller_draft === true || ((status === "live" || status === "rejected") &&
       (cur.owner_id === reviewer.id || (cur.broker_id !== null && cur.broker_id === reviewer.brokerId)))) return false;
@@ -291,10 +295,7 @@ export async function suspendUser(adminId: string, userId: string, reason: strin
   const svc = createServiceClient();
   const { error } = await svc.from("profiles").update({ suspended_at: new Date().toISOString() }).eq("id", userId);
   if (error) throw new Error(error.message);
-  // Revoke all active Supabase sessions for this user immediately.
-  // This invalidates the refresh token so the JWT cannot be renewed after expiry.
-  // The user will be blocked on their next protected-route navigation (within JWT TTL).
-  await svc.auth.admin.signOut(userId, "global").catch(() => { /* non-fatal */ });
+  // The profile lifecycle trigger records existing Supabase session IDs for immediate denial.
   await logAdminAction(adminId, "suspend_user", "user", userId, { reason });
 }
 

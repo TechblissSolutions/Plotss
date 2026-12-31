@@ -5,9 +5,9 @@ import type { Listing } from "@/ui/types";
 
 /** Server-rendered SEO landing template shared by /city/[slug] and /category/[slug]. Copy + FAQs come from the admin SEO manager. */
 export function ListingLanding({
-  title, intro, listings, related, faq = [], crumbs = [], eyebrow, searchHref = "/search", orgPhone,
+  title, intro, listings, listingCount = listings.length, related, faq = [], crumbs = [], eyebrow, searchHref = "/search", orgPhone,
 }: {
-  title: string; intro: string; listings: Listing[]; related: { href: string; label: string }[]; faq?: Faq[];
+  title: string; intro: string; listings: Listing[]; listingCount?: number; related: { href: string; label: string }[]; faq?: Faq[];
   /** Breadcrumb trail before Home (e.g. [{ href: "/city/ghaziabad", label: "Ghaziabad" }]). */
   crumbs?: { href: string; label: string }[];
   /** Small uppercase tag above the H1, e.g. "Industrial Land · Ghaziabad". */
@@ -31,13 +31,13 @@ export function ListingLanding({
       <p className="mt-3 max-w-3xl whitespace-pre-line text-stone">{intro}</p>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <Link href={searchHref} className="paint-clay rounded-sm px-5 py-2.5 text-sm font-bold text-ivory">Browse {listings.length} {listings.length === 1 ? "Listing" : "Listings"}</Link>
+        <Link href={searchHref} className="paint-clay rounded-sm px-5 py-2.5 text-sm font-bold text-ivory">Browse {listingCount} {listingCount === 1 ? "Listing" : "Listings"}</Link>
         {orgPhone && <a href={`tel:${orgPhone}`} className="rounded-sm border border-line px-5 py-2.5 text-sm font-semibold text-graphite hover:border-graphite">Talk to an advisor</a>}
       </div>
 
       <div className="mt-6 flex flex-wrap gap-6 rounded-md border border-line bg-white p-4">
-        <div><div className="text-2xl font-extrabold text-graphite font-tabular">{listings.length}</div><div className="text-xs text-stone uppercase tracking-wide">Live listings</div></div>
-        <div><div className="text-2xl font-extrabold text-graphite font-tabular">{verifiedCount}</div><div className="text-xs text-stone uppercase tracking-wide">AI-screened or verified</div></div>
+        <div><div className="text-2xl font-extrabold text-graphite font-tabular">{listingCount}</div><div className="text-xs text-stone uppercase tracking-wide">Live listings</div></div>
+        <div><div className="text-2xl font-extrabold text-graphite font-tabular">{verifiedCount}</div><div className="text-xs text-stone uppercase tracking-wide">AI-screened or verified{listingCount > listings.length ? " on this page" : ""}</div></div>
       </div>
 
       {microMarkets.length > 0 && (

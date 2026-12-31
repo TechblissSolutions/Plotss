@@ -9,7 +9,7 @@ import {
   BarChart3, Activity,
   Zap, Bell, HeartPulse,
   ScrollText, Settings, KeyRound,
-  Eye, ExternalLink, ChevronDown,
+  ChevronDown,
 } from "lucide-react";
 import React, { useState } from "react";
 
@@ -74,15 +74,9 @@ const GROUPS: NavGroup[] = [
   },
 ];
 
-const PREVIEW: NavItem[] = [
-  { href: "/dashboard/buyer", label: "Buyer dashboard", icon: Eye },
-  { href: "/dashboard/seller", label: "Seller dashboard", icon: Eye },
-  { href: "/dashboard/broker", label: "Broker dashboard", icon: Eye },
-];
-
 export const NAV_GROUPS = GROUPS;
 
-export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
+export function AdminNav({ onNavigate, overviewHref = "/admin" }: { onNavigate?: () => void; overviewHref?: string }) {
   const path = usePathname();
   const active = (href: string) =>
     href === "/admin" ? path === "/admin" : path.startsWith(href);
@@ -123,7 +117,7 @@ export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
                   return (
                     <li key={href}>
                       <Link
-                        href={href}
+                        href={href === "/admin" ? overviewHref : href}
                         onClick={onNavigate}
                         aria-current={isActive ? "page" : undefined}
                         className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] transition-all duration-150 ${
@@ -154,29 +148,6 @@ export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         );
       })}
-
-      {/* Preview as user */}
-      <div className="pt-2">
-        <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.11em] text-slate-600">
-          Preview as
-        </div>
-        <ul className="space-y-0.5">
-          {PREVIEW.map(({ href, label, icon: Icon }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                target="_blank"
-                rel="noopener"
-                className="group flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] text-slate-500 transition-colors hover:bg-white/[0.05] hover:text-slate-300"
-              >
-                <Icon aria-hidden className="h-[15px] w-[15px] shrink-0 text-slate-600 group-hover:text-slate-400" />
-                <span className="min-w-0 truncate">{label}</span>
-                <ExternalLink aria-hidden className="ml-auto h-3 w-3 shrink-0 opacity-40" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
     </nav>
   );
 }

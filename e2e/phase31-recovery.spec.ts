@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { LIVE_ENABLED, phase, restrictLiveBrowser } from "./support/live-db";
@@ -39,7 +40,9 @@ test("a failed server read can be retried and the home link still works", async 
   await mkdir(testInfo.outputDir, { recursive: true });
   const failed = page.getByRole("heading", { name: "Page failed to load", exact: true });
   const results = page.getByRole("heading", { name: "Find property", exact: true });
-  const route = "/search?city=Noida&type=rent&filtered=1";
+  const route = "/search?" + new URLSearchParams({
+    city: "Noida", type: "rent", filtered: "1", zone: `Empty recovery zone ${randomUUID()}`,
+  });
 
   try {
     await writeFile(faultState, "fail");

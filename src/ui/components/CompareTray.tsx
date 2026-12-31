@@ -21,6 +21,7 @@ interface CompareTrayProps {
   onRemovePlot: (plotId: string) => void;
   onClearAll: () => void;
   onSelectForDetail: (slug: string) => void;
+  bay04?: boolean;
 }
 
 export const CompareTray: React.FC<CompareTrayProps> = ({
@@ -28,6 +29,7 @@ export const CompareTray: React.FC<CompareTrayProps> = ({
   onRemovePlot,
   onClearAll,
   onSelectForDetail,
+  bay04 = false,
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [minArea, setArea] = useState('');
@@ -80,7 +82,7 @@ export const CompareTray: React.FC<CompareTrayProps> = ({
       <aside 
         id="sticky-compare-tray"
         aria-label="Listing comparison tray"
-        className="fixed bottom-4 left-1/2 z-40 flex w-[95%] max-w-4xl -translate-x-1/2 items-center justify-between gap-2 rounded-md border border-line bg-white p-2 text-graphite shadow-card sm:gap-4 sm:p-3"
+        className="fixed bottom-4 left-1/2 z-40 grid w-[95%] max-w-4xl -translate-x-1/2 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-line bg-white p-2 text-graphite shadow-card sm:gap-4 sm:p-3"
       >
         <div className="flex items-center gap-3 sm:gap-4 overflow-x-auto py-1">
           <div className="hidden sm:flex flex-col shrink-0">
@@ -145,6 +147,7 @@ export const CompareTray: React.FC<CompareTrayProps> = ({
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
+        {selectedPlots.length === 3 && <p className="col-span-2 px-1 text-xs text-stone" role="status">Three listings selected. Remove one to compare another.</p>}
       </aside>
 
       {/* Full Comparison Matrix Modal */}
@@ -239,7 +242,7 @@ export const CompareTray: React.FC<CompareTrayProps> = ({
                   {!allIndustrialLand && <>
                   {/* Area & Frontage */}
                   <tr>
-                    <td className="p-3 font-semibold text-stone bg-sand">Area & Dimensions</td>
+                    <th scope="row" className="p-3 text-left font-semibold text-stone bg-sand">Area & Dimensions</th>
                     {selectedPlots.map((p) => (
                       <td key={p.id} className="p-3 font-tabular">
                         <div className="font-bold text-graphite">{landRecords?.[p.id] ? landAreaLabel(landRecords[p.id].facts.offered) : p.areaDisplay}</div>
@@ -250,7 +253,7 @@ export const CompareTray: React.FC<CompareTrayProps> = ({
 
                   {/* Road Width & Ingress */}
                   <tr>
-                    <td className="p-3 font-semibold text-stone bg-sand">Road Width</td>
+                    <th scope="row" className="p-3 text-left font-semibold text-stone bg-sand">Road Width</th>
                     {selectedPlots.map((p) => (
                       <td key={p.id} className="p-3 font-medium text-graphite">
                         {p.industrialPlot ? 'See industrial plot details' : p.roadWidth}
@@ -260,7 +263,7 @@ export const CompareTray: React.FC<CompareTrayProps> = ({
 
                   {/* Zoning Classification */}
                   <tr>
-                    <td className="p-3 font-semibold text-stone bg-sand">Zoning & Permissibility</td>
+                    <th scope="row" className="p-3 text-left font-semibold text-stone bg-sand">Zoning & Permissibility</th>
                     {selectedPlots.map((p) => (
                       <td key={p.id} className="p-3">{p.industrialPlot ? 'See reported use on the listing' : <>
                         <span className="inline-block paint-graphite text-ivory px-2 py-0.5 rounded-[3px] font-tabular font-medium text-[11px]">
@@ -273,7 +276,7 @@ export const CompareTray: React.FC<CompareTrayProps> = ({
 
                   {/* Power Infrastructure */}
                   <tr>
-                    <td className="p-3 font-semibold text-stone bg-sand">Power & Utilities</td>
+                    <th scope="row" className="p-3 text-left font-semibold text-stone bg-sand">Power & Utilities</th>
                     {selectedPlots.map((p) => (
                       <td key={p.id} className="p-3">
                         <div className="font-semibold text-graphite">{p.powerSanction}</div>
@@ -283,19 +286,19 @@ export const CompareTray: React.FC<CompareTrayProps> = ({
                   </tr>
 
                   {/* Price Valuation Delta */}
-                  <tr>
-                    <td className="p-3 font-semibold text-stone bg-sand">Corridor Valuation</td>
+                  {!bay04 && <tr>
+                    <th scope="row" className="p-3 text-left font-semibold text-stone bg-sand">Corridor Valuation</th>
                     {selectedPlots.map((p) => (
                       <td key={p.id} className="p-3">
                         <span className="font-semibold text-moss">{p.industrialPlot ? '—' : p.fairnessRating}</span>
                         <div className="text-stone">{p.fairnessDelta}</div>
                       </td>
                     ))}
-                  </tr>
+                  </tr>}
 
                   {/* DGPS Survey & Documents */}
                   <tr>
-                    <td className="p-3 font-semibold text-stone bg-sand">Document status</td>
+                    <th scope="row" className="p-3 text-left font-semibold text-stone bg-sand">Document status</th>
                     {selectedPlots.map((p) => (
                       <td key={p.id} className="p-3">{p.industrialPlot ? 'See document information on the listing' : <>
                         <div className="flex items-center gap-1.5 text-moss font-bold">

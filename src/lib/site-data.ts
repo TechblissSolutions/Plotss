@@ -31,20 +31,25 @@ export async function getHomeSiteData(): Promise<SiteData> {
     console.warn("Homepage editorial preview is unavailable.");
     return [];
   });
-  const { content, cityRows } = await getSiteReferenceData();
+  const references = await getSiteReferenceData();
+  const { content, cityRows } = references;
   const regionalPreviews = cityRows.slice(0, 8);
   const [inventory, blog] = await Promise.all([
     getHomeInventory(regionalPreviews.map(({ name }) => name), CATEGORY_LIST.map(({ name }) => name)),
     editorial,
   ]);
-  const data = await getSiteData(inventory.listings);
+  const data = buildSiteData(references, inventory.listings, []);
   return { ...data, blog, cities: data.cities.slice(0, 8), categoryCounts: inventory.categoryCounts,
-    homeInventory: { previewsAvailable: inventory.previewsAvailable, cityCounts: inventory.cityCounts },
+    homeInventory: { previewsAvailable: inventory.previewsAvailable, total: inventory.total, cityCounts: inventory.cityCounts },
     stats: { ...data.stats, plots: content.texts['home.stats.plots'] || (inventory.total === null ? '' : String(inventory.total)) } };
 }
 
 export async function getSiteData(listings: Listing[] = [], brokers: BrokerProfile[] = []): Promise<SiteData> {
-  const { content, cityRows, features } = await getSiteReferenceData();
+  return buildSiteData(await getSiteReferenceData(), listings, brokers);
+}
+
+function buildSiteData({ content, cityRows, features }: Awaited<ReturnType<typeof getSiteReferenceData>>,
+  listings: Listing[], brokers: BrokerProfile[]): SiteData {
   const cities = cityCards(listings, cityRows);
   const categoryCounts: Record<string, number> = {};
   for (const l of listings) categoryCounts[l.category] = (categoryCounts[l.category] ?? 0) + 1;

@@ -1,4 +1,4 @@
-export type CategorySlug = "industrial" | "commercial" | "residential";
+export type CategorySlug = "industrial" | "warehousing" | "commercial" | "residential";
 export type ListingType = "sale" | "lease" | "rent";
 export type AreaUnit = "sqft" | "acre" | "sqm";
 export type PropertyStatus = "draft" | "pending" | "live" | "sold" | "rejected";
@@ -55,6 +55,7 @@ export type Session = {
   canSell: boolean;
   isBrokerStaff: boolean;
   isAdmin: boolean;
+  adminMfaRequired?: boolean;
   /** True once the user has completed (or skipped) the onboarding flow. */
   isOnboarded: boolean;
 };

@@ -1,0 +1,16 @@
+# Phase 7D scoped workspaces
+
+| Workspace | Implemented decision surface | Scope |
+| --- | --- | --- |
+| Buyer | Active named requirement, matching decision, next recorded confirmed visit and a clarification entry | Existing buyer capability and current buyer-scoped requirements and visits |
+| Owner | Actual review reason, dated availability work and open enquiries | Owned inventory and existing correction, availability and visit actions |
+| Broker | Follow-ups due, oldest date, unassigned records and independently observed visits | Existing agency CRM query, current filters, assignment and CRM versions. Queue counts are limited to the loaded page. |
+| Agency | Active organization, visible unassigned work, age and workload, team and invitation entry | Existing agency membership, inbox and assignment rules. There is no capacity threshold without a source. |
+| Developer | Read-only building switch and illustrative unit states | An explicit isolated design example. Operational reservations require a separate entitlement. |
+| Studio client | Project picker, recorded quote and currency, revision history, scoped files, decisions and milestones | Existing member projection. Only the assigned reviewer sees a decision for the current submitted asset. Quote revision allowances and scene-specific records are absent from the current contract. |
+
+The shared navigation has a compact dark rail and an accessible phone disclosure. It derives workspace links from current capabilities. The account context switch remains server-verified. Buyer clarifications preserve the ranking from the matching contract. Owner and broker actions preserve current version checks. The Studio browser case exercised a real reviewer selecting approval at the recorded revision and a separate account being denied the asset. A later screenshot assertion selected the same title in both project and publication sections. It now scopes the heading to the project region. The final fresh Supabase candidate passed the Studio, independent session and organization-revocation cases. [Final matrix](../../../PLOTSS_PHASE_7_BAY04_REPORT.md#verification-checkpoints)
+
+The diagnostic production run captured the Buyer's active named requirement, the Owner's availability workspace, the Broker's recorded visit and follow-up surface, the Agency's unassigned work, the Developer building switch, the Studio project and the Super Admin case at desktop and phone widths. The Developer assertion now selects the native building control by role and exact name. The 390px workspace capture was inspected alongside the Studio project and mobile reviewer screens.
+
+The Studio desk displays a private raster image when recognized and supports original byte downloads for other recorded types. PDF and unidentified files produce a download fallback. It records a scene description as part of the existing revision note when the reviewer supplies one. It has no interactive film or model preview or separate timestamp field. Neither new billing behavior nor account entitlements are created by these views. [Authorization and integration matrix](../../architecture/PLOTSS_DASHBOARD_INTEGRATION_MATRIX.md) · [Studio and account browser proof](../../../e2e/phase9-10-continuation.spec.ts)

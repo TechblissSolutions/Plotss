@@ -1,8 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import type { AgencyWorkspace } from "@/lib/db/agency";
 import { normalizeUuid } from "@/lib/identity/contract";
+import { agencyContextMarker, workspaceEnabled } from "@/lib/local-continuation";
 import { getSession } from "@/lib/session";
 import { createSessionClient } from "@/lib/supabase/server";
 
@@ -13,6 +16,19 @@ const success = (message: string): Result => {
   revalidatePath("/dashboard/invitations");
   return { ok: true, message };
 };
+
+export async function selectAgencyContext(form: FormData) {
+  const session = workspaceEnabled() ? await getSession(false) : null;
+  const choice = form.get("agency");
+  const agency = normalizeUuid(choice);
+  if (!session || (choice !== "" && !agency)) redirect("/settings?agency=unavailable");
+  const { data } = await (await createSessionClient()).rpc("agency_select_session", { agency });
+  if (data !== true) redirect("/settings?agency=unavailable");
+  // This browser cache marker carries no account or authorization data.
+  (await cookies()).set(agencyContextMarker, crypto.randomUUID(), { path: "/", sameSite: "strict" });
+  revalidatePath("/dashboard/broker");
+  redirect(agency ? "/dashboard/broker" : "/settings");
+}
 
 export async function sendAgencyInvite(_: Result, form: FormData): Promise<Result> {
   const session = await getSession();
@@ -39,7 +55,7 @@ export async function decideAgencyInvite(_: Result, form: FormData): Promise<Res
     case "declined": return success("Invitation declined.");
     case "cancelled": return success("Invitation cancelled.");
     case "expired": return { ok: false, message: "This invitation has expired. Ask the agency owner for a new one." };
-    case "conflict": return { ok: false, message: "Your account already has a membership. Resolve it before joining." };
+    case "conflict": return { ok: false, message: "This invitation conflicts with your existing membership or sign-in method." };
     default: return denied;
   }
 }

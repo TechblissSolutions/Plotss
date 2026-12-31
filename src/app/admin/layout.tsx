@@ -7,6 +7,9 @@ import { requireAdmin } from "@/lib/auth";
 import { getSession } from "@/lib/session";
 import { AdminNav } from "./AdminNav";
 import { CurrentSection, MobileNav } from "./MobileNav";
+import { bay04Presentation } from "@/lib/bay04-preview";
+import { WorkspaceFrame } from "@/ui/bay04/WorkspaceFrame";
+import "@/ui/bay04/bay04.css";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 
@@ -17,10 +20,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   await requireAdmin();
   const session = await getSession();
   const name = session?.name || "Admin";
+  const bay04 = bay04Presentation();
   return (
-    <div className="admin-root corridor-admin min-h-screen text-slate-900">
+    <div className={`admin-root corridor-admin min-h-screen text-slate-900${bay04 ? " bay04-admin" : ""}`}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        ${bay04 ? "" : "@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');"}
         .admin-root :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--corridor-admin-focus) !important; outline-offset: 2px !important; border-radius: 6px; }
         .admin-root :where(a, button, summary) { cursor: pointer; }
         .admin-root :where(h1, h2, h3, h4, h5) { font-family: inherit; }
@@ -29,6 +33,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         @media (prefers-reduced-motion: reduce) { .admin-root * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
         @media (hover: hover) and (pointer: fine) { .admin-nav-link:hover { background: rgba(255,255,255,0.07); } }
       `}</style>
+      {bay04 ? <WorkspaceFrame name={name} workspace="Super Admin" contentId="admin-main"
+        section={<CurrentSection />} navigation={<AdminNav overviewHref="/admin?view=overview" />}
+        search={<form className="bay04-workspace-search" action="/admin/verification" aria-label="Search verification queue">
+          <input type="search" name="q" className="market-field" aria-label="Search pending cases" placeholder="Search pending cases" />
+          <button className="market-secondary">Search</button>
+        </form>}
+        actions={<>
+          <Link href="/" target="_blank" rel="noopener" className="market-secondary">View site<span className="sr-only"> (opens in a new tab)</span></Link>
+          <SignOutButton />
+        </>}>
+        <div className="mx-auto min-w-0 max-w-[1430px] px-3 py-5 sm:px-8 sm:py-7">{children}</div>
+      </WorkspaceFrame> : <>
       <a href="#admin-main" className="sr-only rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60]">Skip to main content</a>
       <aside className="corridor-admin-sidebar fixed inset-y-0 left-0 z-30 hidden w-60 flex-col lg:flex">
         {/* Logo mark */}
@@ -80,6 +96,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </header>
         <div id="admin-main" tabIndex={-1} className="mx-auto min-w-0 max-w-[1430px] px-3 py-5 outline-none sm:px-8 sm:py-7">{children}</div>
       </div>
+      </>}
     </div>
   );
 }

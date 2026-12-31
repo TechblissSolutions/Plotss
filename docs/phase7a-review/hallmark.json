@@ -1,0 +1,484 @@
+﻿{
+  "summary": {
+    "fails": 0,
+    "reflex": 50,
+    "warns": 2,
+    "waived": 0,
+    "rejected": 0,
+    "answered": 0,
+    "dismissed": 0,
+    "notes": 0,
+    "files": 1,
+    "render": "not run: no puppeteer-core found locally, globally or via HALLMARK_PUPPETEER"
+  },
+  "findings": [
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 190,
+      "evidence": "padding: 4px 6px (off the 4px scale) on [data-theme=\"night\"] .brand img",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 204,
+      "evidence": "gap: clamp(12px,2vw,35px) (off the 4px scale) on .nav-main,.nav-account",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 210,
+      "evidence": "gap: 5px (off the 4px scale) on #main-nav a,#main-nav summary,.menu-trigger",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 249,
+      "evidence": "padding-inline: 13px (off the 4px scale) on #main-nav .outline",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 251,
+      "evidence": "gap: 9px (off the 4px scale) on #main-nav .outline",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 270,
+      "evidence": "padding: 27px 0 30px 154px (off the 4px scale) on .nav-panel-inner",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 273,
+      "evidence": "gap: 34px (off the 4px scale) on .nav-panel-inner",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 279,
+      "evidence": "margin-bottom: 5px (off the 4px scale) on .nav-panel-inner p",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 298,
+      "evidence": "margin-top: clamp(24px,3.4svh,42px) (off the 4px scale) on .hero",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 299,
+      "evidence": "padding-bottom: clamp(40px,6svh,65px) (off the 4px scale) on .hero",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 305,
+      "evidence": "padding: clamp(24px,3.4svh,42px) cla… (off the 4px scale) on .hero-copy",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 315,
+      "evidence": "margin-bottom: clamp(14px,2.4svh,27px) (off the 4px scale) on .eyebrow",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 340,
+      "evidence": "margin-top: clamp(12px,2.7svh,29px) (off the 4px scale) on .hero-lead",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 347,
+      "evidence": "gap: clamp(15px,2.3vw,36px) (off the 4px scale) on .hero-actions",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 349,
+      "evidence": "padding-block: 18px 28px (off the 4px scale) on .hero-actions",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 393,
+      "evidence": "padding: 6px 11px (off the 4px scale) on .hero-image figcaption",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 418,
+      "evidence": "padding: 0 clamp(14px,2vw,36px) (off the 4px scale) on .search-field",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 460,
+      "evidence": "padding: 0 23px 0 0 (off the 4px scale) on .search-field select",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 475,
+      "evidence": "padding: 10px clamp(13px,2vw,28px) (off the 4px scale) on .primary",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 508,
+      "evidence": "padding-block: clamp(66px,8vw,122px) (off the 4px scale) on .inspection",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 516,
+      "evidence": "gap: 36px clamp(25px,6vw,100px) (off the 4px scale) on .inspection-grid",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 530,
+      "evidence": "margin-top: 22px (off the 4px scale) on .inspection-copy>p:not(.eyebrow)",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 589,
+      "evidence": "padding: 18px 14px 19px 0 (off the 4px scale) on .measurements div",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 594,
+      "evidence": "padding-left: clamp(12px,3vw,42px) (off the 4px scale) on .measurements div+div",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 614,
+      "evidence": "padding-block: 18px (off the 4px scale) on .footer",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 621,
+      "evidence": "gap: 18px (off the 4px scale) on .footer nav",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 652,
+      "evidence": "margin-top: 27px (off the 4px scale) on .subpage>.primary,.subpage>.property-search,.table-wrap",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 683,
+      "evidence": "gap: 22px (off the 4px scale) on .result",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 685,
+      "evidence": "padding-block: 18px (off the 4px scale) on .result",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 690,
+      "evidence": "margin-block: 5px 8px (off the 4px scale) on .result h2,.result-message h2",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 710,
+      "evidence": "padding: 6px (off the 4px scale) on .no-photo",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 716,
+      "evidence": "padding-block: 23px (off the 4px scale) on .result-message",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 720,
+      "evidence": "margin-block: 10px 16px (off the 4px scale) on .result-message p",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 736,
+      "evidence": "padding: 12px 18px 12px 0 (off the 4px scale) on th,td",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 743,
+      "evidence": "padding-bottom: 169px (off the 4px scale) on .masthead:has(.discover[open])",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 751,
+      "evidence": "padding-left: clamp(0px,calc((100vw - 101… (off the 4px scale) on .nav-main",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 754,
+      "evidence": "padding-left: calc(154px + clamp(0px,calc… (off the 4px scale) on .nav-panel-inner",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 777,
+      "evidence": "padding: 12px max(18px,4vw) 16px (off the 4px scale) on #main-nav",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 799,
+      "evidence": "margin-top: 5px (off the 4px scale) on #main-nav .outline",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 807,
+      "evidence": "padding: 3px 0 10px 14px (off the 4px scale) on .nav-panel-inner",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 808,
+      "evidence": "gap: 14px (off the 4px scale) on .nav-panel-inner",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 843,
+      "evidence": "padding: 27px 0 16px (off the 4px scale) on .hero-copy",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 863,
+      "evidence": "padding: 4px 0 10px (off the 4px scale) on .hero-actions",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 901,
+      "evidence": "margin: 10px 0 0 (off the 4px scale) on .search-submit",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 906,
+      "evidence": "padding-block: 48px 42px (off the 4px scale) on .inspection",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 910,
+      "evidence": "gap: 19px (off the 4px scale) on .inspection-grid",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 919,
+      "evidence": "margin-top: 14px (off the 4px scale) on .inspection-copy>p:not(.eyebrow)",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 922,
+      "evidence": "margin-top: 3px (off the 4px scale) on .inspection .inspection-link",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 925,
+      "evidence": "padding-block: 10px (off the 4px scale) on .measurements div",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "24b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "previews\\phase7a\\design.css",
+      "line": 931,
+      "evidence": "margin-bottom: 19px (off the 4px scale) on .subpage .back",
+      "fix": "Use the 4px spacing scale"
+    },
+    {
+      "gate": "41",
+      "grade": "WARN",
+      "tier": "floor",
+      "file": "previews\\phase7a\\design.css",
+      "line": 263,
+      "evidence": "dark surface (L 22%) on .nav-panel sets no text colour",
+      "fix": "Swap text to paper in the same rule"
+    },
+    {
+      "gate": "41",
+      "grade": "WARN",
+      "tier": "floor",
+      "file": "previews\\phase7a\\design.css",
+      "line": 376,
+      "evidence": "dark surface (L 32%) on .hero-image sets no text colour",
+      "fix": "Swap text to paper in the same rule"
+    }
+  ]
+}

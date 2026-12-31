@@ -7,48 +7,13 @@
   },
   {
    "key": "about.intro",
-   "default": "PLOTSS is a marketplace for land in India. We help owners list land and help buyers find it, starting with Ghaziabad, Noida and New Delhi.",
+   "default": "Plotss is an industrial property marketplace for warehouses and industrial plots across Delhi NCR.",
    "file": "pages/StaticPages.tsx"
   },
   {
-   "key": "about.mission.h",
-   "default": "Our promise",
+   "key": "about.report",
+   "default": "Report incorrect listing information",
    "file": "pages/StaticPages.tsx"
-  },
-  {
-   "key": "about.mission.p",
-   "default": "We will keep the process honest and simple, so that a buyer, an owner and a broker all know what is happening at each step.",
-   "file": "pages/StaticPages.tsx"
-  },
-  {
-   "key": "about.s1.l",
-   "default": "Launch cities",
-   "file": "pages/about"
-  },
-  {
-   "key": "about.s1.n",
-   "default": "3",
-   "file": "pages/about"
-  },
-  {
-   "key": "about.s2.l",
-   "default": "Listings screened",
-   "file": "pages/about"
-  },
-  {
-   "key": "about.s2.n",
-   "default": "100%",
-   "file": "pages/about"
-  },
-  {
-   "key": "about.s3.l",
-   "default": "To post a listing",
-   "file": "pages/about"
-  },
-  {
-   "key": "about.s3.n",
-   "default": "Free",
-   "file": "pages/about"
   },
   {
    "key": "about.story.h",
@@ -57,47 +22,47 @@
   },
   {
    "key": "about.story.p1",
-   "default": "Buying land is one of the biggest decisions a family or a business makes. Yet the information is scattered, prices are unclear and it is hard to know who to trust.",
+   "default": "A site visit is more useful when you already know the usable space, approach road and basis for the asking price.",
    "file": "pages/StaticPages.tsx"
   },
   {
    "key": "about.story.p2",
-   "default": "PLOTSS puts land listings in one place, explains each one in simple language, and checks it for warning signs before buyers see it.",
+   "default": "Plotss brings these facts into the listing and comparison so you can decide what to ask before you travel.",
    "file": "pages/StaticPages.tsx"
   },
   {
    "key": "about.title",
-   "default": "About PLOTSS",
+   "default": "About Plotss",
    "file": "pages/StaticPages.tsx"
   },
   {
    "key": "about.v1.d",
-   "default": "Every listing shows size, price, location and land use in plain words. No guessing.",
+   "default": "Compare reported usable area, truck access and asking terms. Ask the lister for any details that are missing.",
    "file": "pages/about"
   },
   {
    "key": "about.v1.t",
-   "default": "Clear information",
+   "default": "Comparable property facts",
    "file": "pages/about"
   },
   {
    "key": "about.v2.d",
-   "default": "Buyers reach owners without a long chain of middlemen. Contact details are shown only to signed-in buyers.",
+   "default": "Review your message and the contact details you choose to share before sending an enquiry to the listing contact.",
    "file": "pages/about"
   },
   {
    "key": "about.v2.t",
-   "default": "Direct contact",
+   "default": "Enquiries with consent",
    "file": "pages/about"
   },
   {
    "key": "about.v3.d",
-   "default": "Each listing goes through an automatic risk screen and is reviewed before it goes live.",
+   "default": "Where review information is available, the listing identifies the reviewed fact and date. Check commercial terms and site conditions before committing.",
    "file": "pages/about"
   },
   {
    "key": "about.v3.t",
-   "default": "Safety checks",
+   "default": "Evidence with a scope",
    "file": "pages/about"
   },
   {
@@ -406,6 +371,236 @@
    "file": "dashboards/AvailabilityWorkspace.tsx"
   },
   {
+   "key": "bay04.browse-featured",
+   "default": "Browse featured properties",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "bay04.camera-position",
+   "default": "Camera position",
+   "file": "bay04/HybridTour.tsx"
+  },
+  {
+   "key": "bay04.cancel-film",
+   "default": "Cancel loading",
+   "file": "bay04/HybridTour.tsx"
+  },
+  {
+   "key": "bay04.evidence-scope",
+   "default": "Open the reviewed fact to see its date, the evidence type and any reviewer details displayed on that listing.",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "bay04.exit-film",
+   "default": "Exit walkthrough",
+   "file": "bay04/HybridTour.tsx"
+  },
+  {
+   "key": "bay04.explore",
+   "default": "Explore properties",
+   "file": "bay04/Hero.tsx"
+  },
+  {
+   "key": "bay04.explore-film",
+   "default": "Explore walkthrough",
+   "file": "bay04/HybridTour.tsx"
+  },
+  {
+   "key": "bay04.faq-match",
+   "default": "How do I check if a property fits my brief?",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "bay04.faq-match-answer",
+   "default": "Enter your must-haves in Smart Match. Each result explains what fits, what falls short and which details need confirmation.",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "bay04.film-fallback",
+   "default": "The walkthrough could not load. Photo chapters are available.",
+   "file": "bay04/HybridTour.tsx"
+  },
+  {
+   "key": "bay04.film-loading",
+   "default": "Preparing the walkthrough…",
+   "file": "bay04/HybridTour.tsx"
+  },
+  {
+   "key": "bay04.find-my-match",
+   "default": "Find my match",
+   "file": "bay04/Hero.tsx"
+  },
+  {
+   "key": "bay04.footer-market",
+   "default": "Industrial property across Delhi NCR.",
+   "file": "components/Footer.tsx"
+  },
+  {
+   "key": "bay04.footer-report",
+   "default": "Report a concern",
+   "file": "components/Footer.tsx"
+  },
+  {
+   "key": "bay04.hero-details",
+   "default": "Compare loading access, usable area and monthly costs before a visit.",
+   "file": "bay04/Hero.tsx"
+  },
+  {
+   "key": "bay04.inspect-approach",
+   "default": "Approach",
+   "file": "inspection/SiteInspection.tsx"
+  },
+  {
+   "key": "bay04.inspect-approach-help",
+   "default": "Check the narrowest turning point.",
+   "file": "inspection/SiteInspection.tsx"
+  },
+  {
+   "key": "bay04.inspect-cost",
+   "default": "Monthly cost",
+   "file": "inspection/SiteInspection.tsx"
+  },
+  {
+   "key": "bay04.inspect-cost-help",
+   "default": "Compare asking terms and separate charges on the listing.",
+   "file": "inspection/SiteInspection.tsx"
+  },
+  {
+   "key": "bay04.inspect-interior",
+   "default": "Usable floor",
+   "file": "inspection/SiteInspection.tsx"
+  },
+  {
+   "key": "bay04.inspect-interior-help",
+   "default": "Ask which area is usable and which is chargeable.",
+   "file": "inspection/SiteInspection.tsx"
+  },
+  {
+   "key": "bay04.inspect-loading",
+   "default": "Loading access",
+   "file": "inspection/SiteInspection.tsx"
+  },
+  {
+   "key": "bay04.inspect-loading-help",
+   "default": "Confirm ramp, door and dock clearance.",
+   "file": "inspection/SiteInspection.tsx"
+  },
+  {
+   "key": "bay04.inspection-image",
+   "default": "Bay 04 sample · Loading threshold",
+   "file": "inspection/SiteInspection.tsx"
+  },
+  {
+   "key": "bay04.inspection-title",
+   "default": "Look beyond the listing",
+   "file": "inspection/SiteInspection.tsx"
+  },
+  {
+   "key": "bay04.match-action",
+   "default": "Build a requirement",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "bay04.match-cost-basis",
+   "default": "Cost basis",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "bay04.match-cost-unconfirmed",
+   "default": "Ask which charges are included",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "bay04.match-intro",
+   "default": "Compare your operating requirements against what a property actually states.",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "bay04.match-shortfall",
+   "default": "Approach shortfall",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "bay04.match-title",
+   "default": "Check what fits before you visit",
+   "file": "screens/HomeScreen.tsx"
+  },
+  {
+   "key": "bay04.nav-business",
+   "default": "For Business",
+   "file": "components/Header.tsx"
+  },
+  {
+   "key": "bay04.nav-discover",
+   "default": "Discover",
+   "file": "components/Header.tsx"
+  },
+  {
+   "key": "bay04.nav-market",
+   "default": "Delhi NCR",
+   "file": "components/Header.tsx"
+  },
+  {
+   "key": "bay04.nav-match",
+   "default": "Smart Match",
+   "file": "components/Header.tsx"
+  },
+  {
+   "key": "bay04.nav-sign-in",
+   "default": "Sign in",
+   "file": "components/Header.tsx"
+  },
+  {
+   "key": "bay04.photo-fallback",
+   "default": "Photo walkthrough active. 3D is unavailable right now.",
+   "file": "bay04/Tour.tsx"
+  },
+  {
+   "key": "bay04.photos-only",
+   "default": "Photo chapters are available.",
+   "file": "bay04/HybridTour.tsx"
+  },
+  {
+   "key": "bay04.ranked-shortlist",
+   "default": "Ranked shortlist",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "bay04.region",
+   "default": "Delhi NCR · Industrial real estate",
+   "file": "bay04/Hero.tsx"
+  },
+  {
+   "key": "bay04.retry-film",
+   "default": "Retry walkthrough",
+   "file": "bay04/HybridTour.tsx"
+  },
+  {
+   "key": "bay04.shortlist-save-error",
+   "default": "Could not update the saved listing. Try again.",
+   "file": "dashboards/BuyerDashboard.tsx"
+  },
+  {
+   "key": "bay04.skip-search",
+   "default": "Skip to search",
+   "file": "bay04/HybridTour.tsx"
+  },
+  {
+   "key": "bay04.studio-contact",
+   "default": "Discuss a Studio project",
+   "file": "bay04/StudioShowcase.tsx"
+  },
+  {
+   "key": "bay04.studio-detail",
+   "default": "Property films, interactive walkthroughs and project mini-sites with versioned client review.",
+   "file": "bay04/StudioShowcase.tsx"
+  },
+  {
+   "key": "bay04.studio-title",
+   "default": "Plotss Studio",
+   "file": "bay04/StudioShowcase.tsx"
+  },
+  {
    "key": "blog.index.all-tag",
    "default": "All",
    "file": "(site)/blog/page.tsx"
@@ -531,68 +726,43 @@
    "file": "components/CompareTray.tsx"
   },
   {
-   "key": "contact.area.p",
-   "default": "Serving Ghaziabad, Noida and New Delhi.",
-   "file": "pages/StaticPages.tsx"
-  },
-  {
    "key": "contact.crumb",
    "default": "Contact",
    "file": "pages/StaticPages.tsx"
   },
   {
    "key": "contact.email",
-   "default": "hello@plotss.in",
+   "default": "",
    "file": "pages/contact"
   },
   {
-   "key": "contact.email.h",
-   "default": "Email",
-   "file": "pages/StaticPages.tsx"
-  },
-  {
-   "key": "contact.hours.h",
-   "default": "Office hours",
-   "file": "pages/StaticPages.tsx"
-  },
-  {
-   "key": "contact.hours.p",
-   "default": "Monday to Saturday, 10 AM to 7 PM India time.",
-   "file": "pages/StaticPages.tsx"
-  },
-  {
    "key": "contact.intro",
-   "default": "Questions about a listing, posting land or working with us? Write or call and we will get back within one working day.",
+   "default": "Send a property enquiry or report a problem with a listing.",
    "file": "pages/StaticPages.tsx"
   },
   {
    "key": "contact.listing.note",
-   "default": "To ask about one specific listing, open it and use the Enquire button so the owner gets your message directly.",
+   "default": "For questions about a property, open its listing and send an enquiry to the listing contact.",
    "file": "pages/StaticPages.tsx"
   },
   {
    "key": "contact.phone",
-   "default": "+91 90000 00000",
+   "default": "",
    "file": "pages/contact"
   },
   {
-   "key": "contact.phone.h",
-   "default": "Phone",
+   "key": "contact.report",
+   "default": "Report a listing or raise a complaint",
    "file": "pages/StaticPages.tsx"
   },
   {
    "key": "contact.title",
-   "default": "Contact us",
-   "file": "pages/StaticPages.tsx"
-  },
-  {
-   "key": "contact.wa.h",
-   "default": "WhatsApp",
+   "default": "Contact Plotss",
    "file": "pages/StaticPages.tsx"
   },
   {
    "key": "contact.whatsapp",
-   "default": "+91 90000 00000",
+   "default": "",
    "file": "pages/contact"
   },
   {
@@ -642,42 +812,42 @@
   },
   {
    "key": "faq.a1",
-   "default": "Yes. Posting a listing is free at launch. Every listing is checked before it goes live.",
+   "default": "Check the asking rent, billing area and billing period. Confirm maintenance, taxes, utilities, deposits and other costs with the lister if the offer leaves them open.",
    "file": "pages/faq"
   },
   {
    "key": "faq.a2",
-   "default": "Open a listing, sign in with Google or your phone number, and choose Unlock contact. There is a daily limit to protect owners from spam.",
+   "default": "Usable area is the space you can operate in. Billed area is the area used to calculate rent. Compare both figures and confirm which spaces the billed area includes.",
    "file": "pages/faq"
   },
   {
    "key": "faq.a3",
-   "default": "Our system reads the listing and flags warning signs such as unusual prices or missing details. It is a first check, not a legal guarantee.",
+   "default": "Check the last confirmation on the listing. If the date is missing or stale, ask the lister to confirm availability before you travel.",
    "file": "pages/faq"
   },
   {
    "key": "faq.a4",
-   "default": "At launch we do not collect documents online. Documents are normally shared after a direct meeting. Always check title papers with a lawyer before paying.",
+   "default": "Compare the reported approach road and gate clearance with your vehicle. Ask about turning space, loading access and restrictions if these facts are missing.",
    "file": "pages/faq"
   },
   {
    "key": "faq.a5",
-   "default": "We start with Ghaziabad, then Noida and New Delhi. More cities will follow.",
+   "default": "Plotss focuses on warehouses and industrial plots in Delhi NCR. Search shows the locations and transaction types with published offers.",
    "file": "pages/faq"
   },
   {
    "key": "faq.a6",
-   "default": "Broker features are coming soon. Until then, please post as an owner or contact us.",
+   "default": "An evidence entry identifies the specific reviewed fact and date when available. Confirm commercial terms, title and permits before deciding.",
    "file": "pages/faq"
   },
   {
    "key": "faq.a7",
-   "default": "Open your seller dashboard from the menu. You can see the status of each listing there. For changes, contact us and we will help.",
+   "default": "Open your seller dashboard to view your drafts and check listing status. Use the listing report link if a published fact needs correction.",
    "file": "pages/faq"
   },
   {
    "key": "faq.a8",
-   "default": "Yes. Contact details are kept private and are shown only to signed-in buyers, with daily limits.",
+   "default": "Review the recipient, message and contact-sharing choice before sending. Find the enquiry and any visit updates in your buyer dashboard.",
    "file": "pages/faq"
   },
   {
@@ -702,42 +872,42 @@
   },
   {
    "key": "faq.q1",
-   "default": "Is it free to post a listing?",
+   "default": "What is included in monthly warehouse rent?",
    "file": "pages/faq"
   },
   {
    "key": "faq.q2",
-   "default": "How do I get the owner contact details?",
+   "default": "How is usable area different from billed area?",
    "file": "pages/faq"
   },
   {
    "key": "faq.q3",
-   "default": "What does AI-screened mean?",
+   "default": "When was availability confirmed?",
    "file": "pages/faq"
   },
   {
    "key": "faq.q4",
-   "default": "Are the documents verified?",
+   "default": "Can my truck reach the gate?",
    "file": "pages/faq"
   },
   {
    "key": "faq.q5",
-   "default": "Which cities do you cover?",
+   "default": "Which areas does Plotss cover?",
    "file": "pages/faq"
   },
   {
    "key": "faq.q6",
-   "default": "Can brokers use PLOTSS?",
+   "default": "What has been reviewed on a listing?",
    "file": "pages/faq"
   },
   {
    "key": "faq.q7",
-   "default": "How do I remove or change my listing?",
+   "default": "Where can I manage my listing?",
    "file": "pages/faq"
   },
   {
    "key": "faq.q8",
-   "default": "Is my phone number safe?",
+   "default": "What happens when I send an enquiry?",
    "file": "pages/faq"
   },
   {
@@ -968,7 +1138,7 @@
   {
    "key": "home.cta-list-btn",
    "default": "Post a listing",
-   "file": "screens/HomeScreen.tsx"
+   "file": "components/Header.tsx"
   },
   {
    "key": "home.deal-closure-support",
@@ -987,12 +1157,12 @@
   },
   {
    "key": "home.hero-subtitle",
-   "default": "Compare usable space, asking costs and road access before you plan a visit.",
+   "default": "Warehouses and industrial plots across Delhi&nbsp;NCR.",
    "file": "screens/HomeScreen.tsx"
   },
   {
    "key": "home.hero-title",
-   "default": "Warehouses and industrial land",
+   "default": "Find space for what’s next.",
    "file": "screens/HomeScreen.tsx"
   },
   {
@@ -1053,7 +1223,7 @@
   {
    "key": "home.open-broker-dashboard",
    "default": "Open broker dashboard",
-   "file": "screens/HomeScreen.tsx"
+   "file": "components/Header.tsx"
   },
   {
    "key": "home.prime-districts-subtitle",
@@ -1607,7 +1777,7 @@
   },
   {
    "key": "page.cta.post",
-   "default": "Post a listing free",
+   "default": "Post a listing",
    "file": "pages/StaticPages.tsx"
   },
   {

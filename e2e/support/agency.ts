@@ -18,7 +18,13 @@ export async function localAgencyAccount(name: string, email = 'phase0c-' + rand
   const result = await service.auth.admin.createUser({
     email, password: TEST_PASSWORD, email_confirm: true, user_metadata: { full_name: name },
   });
-  if (!result.data.user || result.error) throw new Error('Could not create the synthetic local fixture.');
+  if (!result.data.user || result.error) {
+    const status = result.error?.status;
+    const code = result.error?.code;
+    const detail = typeof status === 'number' ? ` HTTP ${status}` : '';
+    const category = code && /^[a-z_]{1,64}$/.test(code) ? ` (${code})` : '';
+    throw new Error(`Could not create the synthetic local fixture.${detail}${category}`);
+  }
   return { id: result.data.user.id, name, email };
 }
 

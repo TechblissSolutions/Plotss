@@ -57,3 +57,6 @@ node_modules/
 /playwright/.auth/
 /e2e/.auth/
 /.supabase-local/
+/supabase/.temp/
+/.claude/worktrees/
+/.claude/settings.local.json

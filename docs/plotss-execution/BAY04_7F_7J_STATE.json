@@ -1,0 +1,45 @@
+{
+  "baselineCommit": "1920b40",
+  "baselineInputDigest": "537880118baa0ca561d4cba05683c832ed6ffd7e13972853611999bada764da7",
+  "automaticProgression": true,
+  "release": "HOLD",
+  "phases": {
+    "7F": {
+      "status": "PASS",
+      "requires": "7E",
+      "report": "reports/PHASE_7F.md",
+      "inputDigest": "178d4bf75d2157fb438171f82131d4b7683b2151604f69e1257ba492a0232fbe",
+      "evidence": "23 main Chromium, 7 Firefox recovery, 4 Bay 04 draft and 1 incumbent journey pass. 214 unit tests, types, lint and production build pass."
+    },
+    "7G": {
+      "status": "PASS", "requires": "7F", "report": "reports/PHASE_7G.md",
+      "inputDigest": "c8ab7ff9f0818f8e7d6abf83f8b29e61fd5326e78ebb39f43736283c717554c3",
+      "evidence": "30 initial Chromium, six affected rechecks, one live restart, four flag-off Chromium, four Firefox release and 14 anonymous viewport checks. Seven role pairs verified at both reference widths."
+    },
+    "7H": {
+      "status": "FAIL", "requires": "7G", "report": "reports/PHASE_7H.md",
+      "inputDigest": "17465f6a4fa6f05a5f451d3d490210fcf47bd3b2d4aeafd2ff1a63a95617b2a9",
+      "evidence": "All three five-run SwiftShader profiles failed the 33.3 ms gate. Nine primary cases, both renderer lifecycle checks, flag-off smoke and the paired 80 cold samples ran with safe fallback intact."
+    },
+    "7H.1": {
+      "status": "PASS", "requires": "7G", "report": "reports/PHASE_7H1.md",
+      "inputDigest": "9f24d0ce58548e17eada828385525503b3e6607eb860abce94b8129ee08a144c",
+      "evidence": "Eleven focused Chromium and two flag-off cases passed. Four final-seal camera and reflow cases passed. Matched eight-surface gallery was verified offline at both widths."
+    },
+    "7H.2": {
+      "status": "PASS", "requires": "7H.1", "report": "reports/PHASE_7H2.md",
+      "inputDigest": "20772027c2be0a59a73b73777591bd6f61831094b37e3e3db5727cbd3a6c8ed8",
+      "evidence": "20 of 20 motion runs passed, all four active-media cases passed, and the final matched 80-sample route comparison passed on 149 offers."
+    },
+    "7I": {
+      "status": "PASS", "requires": "7H.2", "report": "reports/PHASE_7I.md",
+      "inputDigest": "8758865729f1175462a6d957be00c27753d97ec3be1ab841f0150ec48e6b6456",
+      "evidence": "41 Chromium workflows, eight Firefox release checks and five final-seal responsive, shortlist and rotation cases passed. The three-engine matrix verified 81 route/viewport combinations."
+    },
+    "7J": {
+      "status": "FAIL", "requires": "7I", "report": "reports/PHASE_7J.md",
+      "inputDigest": "7ca002def4819c64a10cc181e0344c6f098fa3fa4e24df1f7edccf19ba947487",
+      "evidence": "Final seal passed 214 unit tests, production build and 15 focused browser cases. Two final matched 80-sample pairs on 269 and 275 local offers reproduced a search LCP p75 increase above 10% at 390 and 1366 pixels. Release stays on HOLD and the founder review records the visual results."
+    }
+  }
+}

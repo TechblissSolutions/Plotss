@@ -13,8 +13,9 @@ import { appPort, assertSafeToRunLive, LIVE_ENABLED as LIVE } from './e2e/suppor
 if (LIVE) assertSafeToRunLive();
 const seedSharedFixtures = LIVE && process.env.PLOTSS_LOCAL_BROWSER_OWN_FIXTURES !== '1';
 const demoPort = process.env.PLOTSS_ISOLATED_DEMO === '1' ? 43229 : 3000;
-const demoBundler = demoPort === 43229 ? ' --turbopack' : process.platform === 'win32' ? ' --webpack' : '';
-const appUrl = LIVE ? `http://127.0.0.1:${appPort}` : `http://localhost:${demoPort}`;
+const demoHost = demoPort === 43229 ? '127.0.0.1' : 'localhost';
+const demoBundler = process.platform === 'win32' ? ' --webpack' : '';
+const appUrl = LIVE ? `http://127.0.0.1:${appPort}` : `http://${demoHost}:${demoPort}`;
 const windows = process.platform === 'win32';
 const liveCommand = process.env.PLOTSS_LOCAL_BROWSER_BUILD === '1' ? 'npm run start --' : 'npm run dev --';
 const liveBundler = windows && process.env.PLOTSS_LOCAL_BROWSER_BUILD !== '1' ? ' --webpack' : '';
@@ -56,8 +57,8 @@ export default defineConfig({
     cwd: LIVE ? process.env.PLOTSS_LOCAL_VERIFIED_APP_ROOT : undefined,
     command: LIVE
       ? `${liveCommand} --hostname 127.0.0.1 --port ${appPort}${liveBundler}`
-      : `npm run dev -- --hostname localhost --port ${demoPort}${demoBundler}`,
-    url: appUrl,
+      : `npm run dev -- --hostname ${demoHost} --port ${demoPort}${demoBundler}`,
+    url: !LIVE && demoPort === 43229 ? `${appUrl}/corridor/corridor-small.webp` : appUrl,
     reuseExistingServer: false,
     timeout: 120_000,
     // Deliberately no Supabase env vars for the default tier: this forces demo mode so dev-login works

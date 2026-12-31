@@ -1,0 +1,5 @@
+﻿# Phase 8B | Region and property definitions
+
+**Local contract PASS.** The region/locale and taxonomy helpers live under `src/modules/catalogue`. Currency minor units use exact integers and explicitly prevent cross-currency comparisons. `ar-AE` has explicit RTL and Arabic numeral evidence. Time zones are configurable per context. Current India route slugs and labels stay compatible with the database contract. Office, apartment and villa definitions and UAE/US configurations are isolated from public listings.
+
+`npm test -- tests/catalogue-regions.test.ts tests/catalogue-rollout.test.ts` passed eight assertions across both files, including four region/category cases. Initial Arabic locale evidence came back with Latin digits under default ICU. Pinning the Arabic numbering system made the expected display explicit. No database migration, global app shell locale switch or visual component changed. The Studio preview consumes the pricing formatter. Roll back by removing the new catalogue consumers and modules together. [Architecture](../../architecture/PLOTSS_GLOBAL_EXPANSION.md) · [Browser evidence](../preview-verification.json)

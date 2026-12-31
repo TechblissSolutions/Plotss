@@ -27,6 +27,7 @@ const cameraOptions: { value: CameraPreset; label: string }[] = [
 ];
 const chapters = [['access', 'Access'], ['space', 'Space'], ['cost', 'Cost']] as const;
 type Mode = 'illustrative' | 'realistic';
+const realisticEnabled = process.env.NEXT_PUBLIC_PLOTSS_REALISTIC_INSPECTION === 'enabled';
 
 const startingView = (kind: ModelState['kind']): ModelState => ({ kind, chapter: 'access', overlay: true, measurements: true,
   roofOpen: false, preset: 'aerial', light: 'daylight', interior: false, exterior: false, shadows: 'standard' });
@@ -60,7 +61,7 @@ export function InspectionPanel({ initialKind, listingKind, restored, viewRef, o
   onRestore: () => void; onClose: () => void; onAsk: (id: QuestionId, opener: HTMLElement, kind: ModelState['kind']) => void;
 }) {
   const [state, setState] = useState(() => restored?.state ?? startingView(initialKind));
-  const [mode, setMode] = useState<Mode>(restored?.mode ?? 'illustrative');
+  const [mode, setMode] = useState<Mode>(realisticEnabled ? restored?.mode ?? 'illustrative' : 'illustrative');
   const [offsets, setOffsets] = useState(restored?.offsets ?? neutralCamera);
   const [status, setStatus] = useState<'loading' | 'active' | 'static' | 'unavailable'>('loading');
   const [cycle, setCycle] = useState(0);
@@ -245,8 +246,9 @@ export function InspectionPanel({ initialKind, listingKind, restored, viewRef, o
         {fullscreenMessage && <p aria-live="polite" className="text-sm text-stone">{fullscreenMessage}</p>}
         <div className="flex flex-wrap gap-2" role="group" aria-label="Rendering mode">
           <button type="button" className="market-secondary aria-pressed:bg-sand" aria-pressed={mode === 'illustrative'} onClick={() => setMode('illustrative')}>Illustrative view</button>
-          <button type="button" className="market-secondary aria-pressed:bg-sand" aria-pressed={mode === 'realistic'} onClick={() => setMode('realistic')}>Realistic view</button>
+          {realisticEnabled && <button type="button" className="market-secondary aria-pressed:bg-sand" aria-pressed={mode === 'realistic'} onClick={() => setMode('realistic')}>Realistic view</button>}
         </div>
+        <p className="text-xs text-stone">{realisticEnabled ? 'Illustrative view uses less graphics processing. Open Realistic view to adjust lighting and walk through the sample.' : 'This preview uses the lightweight illustrative view.'}</p>
       </div>
       <div className="space-y-3">
         <Measurements state={state} />

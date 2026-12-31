@@ -13,7 +13,7 @@ export type SiteData = {
   blog: BlogCard[];
   stats: SiteStats;
   categoryCounts: Partial<Record<string, number>>;
-  homeInventory?: { previewsAvailable: boolean; cityCounts: Partial<Record<string, number>> };
+  homeInventory?: { previewsAvailable: boolean; total: number | null; cityCounts: Partial<Record<string, number>> };
   features: Features;
   cityList: { slug: string; name: string }[];
 };

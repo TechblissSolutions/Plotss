@@ -7,23 +7,32 @@ import { Box } from 'lucide-react';
 import type { QuestionId } from '@/lib/enquiry-questions';
 import type { Listing } from '@/ui/types';
 import type { InspectionView, ModelState } from './model-types';
+import { T } from '../content';
 
 type Panel = typeof import('./InspectionPanel').InspectionPanel;
 type Restoration = { view: InspectionView; scroll: number };
 const historyKey = 'plotssSampleInspection';
 const retryKey = 'plotssRetryInspection';
 
-export function SiteInspection({ kind = 'warehouse', onAsk, offers = [] }: { kind?: ModelState['kind']; onAsk?: (id: QuestionId, opener: HTMLElement) => void; offers?: Pick<Listing, 'slug' | 'title' | 'category' | 'industrialPlot'>[] }) {
+export function SiteInspection({ kind = 'warehouse', onAsk, offers = [], editorial = false }: { kind?: ModelState['kind']; onAsk?: (id: QuestionId, opener: HTMLElement) => void; offers?: Pick<Listing, 'slug' | 'title' | 'category' | 'industrialPlot'>[]; editorial?: boolean }) {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState<{ id: QuestionId; kind: ModelState['kind'] }>();
   const [offer, setOffer] = useState('');
   const [Panel, setPanel] = useState<Panel>();
   const [failed, setFailed] = useState(false);
   const [restoration, setRestoration] = useState<Restoration>();
+  const [visible, setVisible] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const chooser = useRef<HTMLSelectElement>(null);
   const inspection = useRef<HTMLElement>(null);
   const latestView = useRef<InspectionView>(null);
+
+  useEffect(() => {
+    if (!editorial || !inspection.current || visible) return;
+    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setVisible(true); });
+    observer.observe(inspection.current);
+    return () => observer.disconnect();
+  }, [editorial, visible]);
 
   useEffect(() => {
     const queued = onAsk ? undefined : history.state?.[historyKey] as Restoration | undefined;
@@ -86,10 +95,18 @@ export function SiteInspection({ kind = 'warehouse', onAsk, offers = [] }: { kin
           <Link className="market-secondary" href={`/search?category=${question.kind === 'plot' ? 'Industrial' : 'Warehousing'}&filtered=1`}>Browse more listings</Link>
         </div>
       </div>}
-    </> : <div className="grid items-center gap-4 rounded-md border border-line bg-ivory p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] sm:p-5">
-      <Image src={`/corridor/${kind === 'plot' ? 'land' : 'access'}.svg`} alt="" width={650} height={420} className="max-h-36 w-full object-contain" />
-      <div><h2 className="market-heading">A site visit before the visit</h2>
-        <p className="mt-2 max-w-lg text-sm text-stone">Inspect a sample approach, usable floor or separate parcels before comparing the real listing facts.</p>
+    </> : <div className={editorial ? 'bay04-inspection-story' : 'grid items-center gap-4 rounded-md border border-line bg-ivory p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] sm:p-5'}>
+      {editorial ? <figure className="bay04-inspection-photo">
+        {visible && <Image src="/tour/entry.webp" alt="Illustrative warehouse entrance used to discuss loading access" fill unoptimized className="object-cover" />}
+        <figcaption><T k="bay04.inspection-image">Bay 04 sample · Loading threshold</T></figcaption>
+      </figure> : <Image src={`/corridor/${kind === 'plot' ? 'land' : 'access'}.svg`} alt="" width={650} height={420} className="max-h-36 w-full object-contain" />}
+      <div><h2 className="market-heading">{editorial ? <T k="bay04.inspection-title">Look beyond the listing</T> : 'A site visit before the visit'}</h2>
+        {editorial ? <dl className="bay04-inspection-facts">
+          <div><dt><T k="bay04.inspect-approach">Approach</T></dt><dd><T k="bay04.inspect-approach-help">Check the narrowest turning point.</T></dd></div>
+          <div><dt><T k="bay04.inspect-loading">Loading access</T></dt><dd><T k="bay04.inspect-loading-help">Confirm ramp, door and dock clearance.</T></dd></div>
+          <div><dt><T k="bay04.inspect-interior">Usable floor</T></dt><dd><T k="bay04.inspect-interior-help">Ask which area is usable and which is chargeable.</T></dd></div>
+          <div><dt><T k="bay04.inspect-cost">Monthly cost</T></dt><dd><T k="bay04.inspect-cost-help">Compare asking terms and separate charges on the listing.</T></dd></div>
+        </dl> : <p className="mt-2 max-w-lg text-sm text-stone">Inspect a sample approach, usable floor or separate parcels before comparing the real listing facts.</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" className="market-secondary" ref={opener} disabled={open && !failed} onClick={() => {
             if (failed) {

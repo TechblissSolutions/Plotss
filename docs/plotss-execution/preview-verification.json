@@ -1,0 +1,79 @@
+{
+  "checks": 31,
+  "results": [
+    "GET /catalogue/navigation checked",
+    "GET /catalogue/navigation?region=AE checked",
+    "GET /catalogue/navigation?region=US checked",
+    "GET /catalogue/navigation?subtype=villa checked",
+    "GET /catalogue/navigation?subtype=office checked",
+    "GET /catalogue/navigation?subtype=unknown checked",
+    "GET /catalogue/results checked",
+    "GET /catalogue/results?region=AE checked",
+    "GET /catalogue/results?region=US checked",
+    "GET /catalogue/results?subtype=villa checked",
+    "GET /catalogue/results?subtype=office checked",
+    "GET /catalogue/results?subtype=unknown checked",
+    "GET /catalogue/index checked",
+    "GET /catalogue/index?region=AE checked",
+    "GET /catalogue/index?region=US checked",
+    "GET /catalogue/index?subtype=villa checked",
+    "GET /catalogue/index?subtype=office checked",
+    "GET /catalogue/index?subtype=unknown checked",
+    "GET /catalogue/feed checked",
+    "GET /catalogue/feed?region=AE checked",
+    "GET /catalogue/feed?region=US checked",
+    "GET /catalogue/feed?subtype=villa checked",
+    "GET /catalogue/feed?subtype=office checked",
+    "GET /catalogue/feed?subtype=unknown checked",
+    "360px browser navigation and floor plan warehouse",
+    "360px browser navigation and floor plan villa",
+    "360px browser navigation and floor plan apartment",
+    "1440px browser navigation and floor plan warehouse",
+    "1440px browser navigation and floor plan villa",
+    "1440px browser navigation and floor plan apartment",
+    {
+      "check": "media byte and decode evidence",
+      "media": [
+        {
+          "name": "poster.webp",
+          "bytes": 114
+        },
+        {
+          "name": "poster.avif",
+          "bytes": 308
+        },
+        {
+          "name": "shape.glb",
+          "bytes": 400
+        },
+        {
+          "name": "shape.gltf",
+          "bytes": 430
+        },
+        {
+          "name": "sample.webm",
+          "bytes": 799
+        },
+        {
+          "name": "sample.mp4",
+          "bytes": 1896
+        }
+      ],
+      "decode": {
+        "webp": 64,
+        "avif": 64,
+        "supported": [
+          [
+            "webm",
+            64
+          ],
+          [
+            "mp4",
+            64
+          ]
+        ]
+      },
+      "initialStudioMediaRequests": 0
+    }
+  ]
+}

@@ -22,10 +22,11 @@ import { PostPropertyScreen, type SubmitFiles, type SubmitPayload } from './scre
 import { BrokerProfileScreen } from './screens/BrokerProfileScreen';
 
 
-export function HomeRoute() {
+export function HomeRoute({ opening }: { opening?: React.ReactNode }) {
   const a = useApp();
   return (
     <HomeScreen
+      opening={opening}
       onNavigate={a.navigate}
       onSearchQuerySubmit={(q) => a.push(`/search?q=${encodeURIComponent(q)}`)}
       onSearchFilters={(params) => a.push(`/search?${params}`)}

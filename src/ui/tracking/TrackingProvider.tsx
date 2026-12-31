@@ -16,20 +16,19 @@ function labelFor(el: Element): string {
 /** Consent banner + automatic tracking of page views, clicks, scroll depth, time on page and form-field focus. */
 export function TrackingProvider({ features, signedIn, staff = false }: { features: Features; signedIn: boolean; staff?: boolean }) {
   const pathname = usePathname();
-  const [consent, setConsent] = useState<'granted' | 'denied' | 'unknown'>('unknown');
+  const [consent, setConsent] = useState<'granted' | 'denied' | 'unknown' | null>(null);
   const startRef = useRef({ path: '', at: 0, maxScroll: 0, marks: new Set<number>() });
   const lastField = useRef('');
 
   // read the stored choice after mount (server render cannot see localStorage)
   useEffect(() => {
-    try {
-      const v = localStorage.getItem(CONSENT_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (v === 'granted' || v === 'denied') setConsent(v);
-    } catch { /* storage blocked: stay unknown */ }
+    let stored: string | null = null;
+    try { stored = localStorage.getItem(CONSENT_KEY); } catch { /* allow a choice without storage */ }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setConsent(stored === 'granted' || stored === 'denied' ? stored : 'unknown');
   }, []);
 
-  const active = features.tracking && !staff && (features.consentBanner ? consent === 'granted' : true);
+  const active = features.tracking && !staff && consent === 'granted';
 
   useEffect(() => {
     configureTracker({ enabled: active, signedIn });

@@ -237,7 +237,8 @@ test('public broker profile shows only live agency inventory and uses listing en
     { ...shared, title: pendingTitle, slug: `${slug}-pending`, status: 'pending' },
   ])).error).toBeNull();
   await signInLiveBrowser(page, reviewer.email);
-  await page.goto('/admin/settings', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('navigation', { name: 'Admin navigation' }).getByRole('link', { name: 'Feature Controls' }).click();
+  await expect(page).toHaveURL(/\/admin\/settings$/);
   const switcher = page.getByRole('checkbox', { name: /^Enable broker features/ });
   const original = await service.from('site_settings').select('key,value,updated_at').eq('key', 'features').maybeSingle();
   expect(original.error).toBeNull();

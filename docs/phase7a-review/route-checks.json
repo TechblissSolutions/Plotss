@@ -1,0 +1,94 @@
+[
+  {
+    "origin": "http://127.0.0.1:43236",
+    "route": "/",
+    "status": 200,
+    "warehouseResult": false,
+    "previewHeading": false
+  },
+  {
+    "origin": "http://127.0.0.1:43237",
+    "route": "/",
+    "status": 200,
+    "warehouseResult": true,
+    "previewHeading": false
+  },
+  {
+    "origin": "http://127.0.0.1:43237",
+    "route": "/search?category=Warehousing&city=Ghaziabad&type=rent",
+    "status": 200,
+    "warehouseResult": true,
+    "previewHeading": false
+  },
+  {
+    "origin": "http://127.0.0.1:43237",
+    "route": "/login",
+    "status": 200,
+    "warehouseResult": false,
+    "previewHeading": false
+  },
+  {
+    "origin": "http://127.0.0.1:43237",
+    "route": "/match",
+    "status": 200,
+    "warehouseResult": false,
+    "previewHeading": false
+  },
+  {
+    "origin": "http://127.0.0.1:43237",
+    "route": "/post-listing",
+    "status": 200,
+    "warehouseResult": false,
+    "previewHeading": false
+  },
+  {
+    "origin": "http://127.0.0.1:43237",
+    "route": "/listing/phase6-review-1",
+    "status": 200,
+    "warehouseResult": true,
+    "previewHeading": false
+  },
+  {
+    "origin": "http://127.0.0.1:43240",
+    "route": "/",
+    "status": 200,
+    "warehouseResult": false,
+    "previewHeading": true
+  },
+  {
+    "origin": "http://127.0.0.1:43240",
+    "route": "/studio",
+    "status": 200,
+    "warehouseResult": false,
+    "previewHeading": false
+  },
+  {
+    "origin": "http://127.0.0.1:43240",
+    "route": "/business",
+    "status": 200,
+    "warehouseResult": false,
+    "previewHeading": false
+  },
+  {
+    "origin": "http://127.0.0.1:43240",
+    "route": "/compare?category=Industrial&type=sale",
+    "status": 200,
+    "warehouseResult": false,
+    "previewHeading": false
+  },
+  {
+    "origin": "http://127.0.0.1:43240",
+    "route": "/search?category=office",
+    "status": 400,
+    "warehouseResult": false,
+    "previewHeading": false
+  },
+  {
+    "route": "standalone fallback",
+    "status": 200,
+    "fixtureIds": [
+      "phase6-review-1",
+      "phase6-review-2"
+    ]
+  }
+]

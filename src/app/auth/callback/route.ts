@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createLegacySessionClient } from "@/lib/supabase/server";
 import { clerkRuntime } from "@/lib/identity/runtime";
 import { dashboardPath, getSession } from "@/lib/session";
+import { verifiedCallbackDestination } from "@/lib/identity/callback";
 
 function redirectPrivate(path: string) {
   return new NextResponse(null, { status: 303, headers: {
@@ -17,13 +18,10 @@ function redirectPrivate(path: string) {
  * If the user has already completed onboarding, send them to their dashboard.
  * Otherwise, send them to /onboarding.
  */
-// Allowlist of paths the `next` param may redirect to (prevents open redirect).
-const ALLOWED_NEXT = new Set(["/reset-password", "/onboarding", "/dashboard/buyer", "/dashboard/seller", "/dashboard/broker", "/admin"]);
-
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "";
+  const next = verifiedCallbackDestination(searchParams.get("next"), code !== "already-set");
 
   if (code) {
     const supabase = await createLegacySessionClient();
@@ -34,16 +32,7 @@ export async function GET(request: NextRequest) {
       : await supabase.auth.exchangeCodeForSession(code);
     if (!error && session) {
       if (clerkRuntime()) return redirectPrivate("/auth/account");
-      // If the link was for password recovery, go straight to reset-password.
-      // Do NOT check onboarded_at here — the user needs to set their password first.
-      if (next === "/reset-password" && code !== "already-set") {
-        return redirectPrivate("/reset-password");
-      }
-
-      // For any other allowed `next` destination (e.g. from OAuth), honour it.
-      if (next !== "/reset-password" && ALLOWED_NEXT.has(next)) {
-        return redirectPrivate(next);
-      }
+      if (next) return redirectPrivate(next);
 
       // Default: send to onboarding or dashboard based on whether the user has onboarded.
       const account = await getSession();

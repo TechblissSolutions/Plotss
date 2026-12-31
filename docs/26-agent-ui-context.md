@@ -1,5 +1,15 @@
 # 26. Agent UI Context
 
+## Bay 04 private candidate
+
+The guarded Phase 7 presentation uses a porcelain work surface, a midnight navigation rail and a single warm action color. The opening uses locally licensed Fraunces and Hanken Grotesk with fallbacks. Existing CMS values and theme controls retain their current source. The hero preserves usable links in the server HTML and offers a static opening under reduced motion. Existing form, navigation and data components remain the starting point for each route.
+
+For Bay 04 public pages, use the grouped Discover and Business navigation and the responsive disclosure in the shared header. Keep posting directly reachable and return focus to the menu trigger on Escape. The scoped chapter label uses IBM Plex Mono. Prices, tables and theme-driven data labels retain their existing font mapping. Search follows the opening and offers a direct shortcut to featured properties. [Phase 7F comparison and scope](plotss-execution/reports/PHASE_7F.md)
+
+The guarded account and admin layouts share `WorkspaceFrame`. The desktop rail uses the real account identity and server-selected navigation. The phone menu uses the native modal dialog and returns focus on dismissal. Use the existing page heading and one visible first action. Distinguish an empty queue, missing facts, temporary failures and unavailable permissions. Keep Developer examples clearly labeled and keep Studio status tied to recorded revisions and sandbox events. [Phase 7G workspaces and browser proof](plotss-execution/reports/PHASE_7G.md)
+
+Bay 04 starts with the responsive poster. The opt-in hybrid walkthrough uses responsive rendered frames from the approved camera path, with native desktop scroll and deliberate chapter or slider input on touch. Keep direct search and photo recovery available. The experimental WebGL route has a second explicit local flag and its own timing gate. [Phase 7H camera evidence](plotss-execution/reports/PHASE_7H.md)
+
 Phase 5B uses the Industrial Corridor identity, with a pale masthead, cinematic discovery imagery, burnt orange `#A83C17` and Manrope headings. The panorama and inspection styles live in `src/app/corridor.css`. The editable defaults remain in `src/lib/theme/defaults.ts` and `src/app/globals.css`. See the [current design system](PLOTSS-DESIGN-SYSTEM.md) for tokens, shared controls and focus rules. The older palette below records the earlier design iteration.
 
 **Audience: AI coding agents.** Expands on [04 UX/UI design](04-ux-ui-design.md) with exact tokens and conventions.

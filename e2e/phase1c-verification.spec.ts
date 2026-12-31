@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { agencyService, createTeam, localAgencyAccount, userApi } from './support/agency';
-import { assertSafeToRunLive, LIVE_ENABLED, liveEndpoint, phase, restrictLiveBrowser, signInLiveBrowser } from './support/live-db';
+import { assertSafeToRunLive, LIVE_ENABLED, phase, restrictLiveBrowser, signInLiveBrowser } from './support/live-db';
 
 test.skip(!LIVE_ENABLED || !['phase1c', 'phase2', 'phase3'].includes(phase), 'Requires the guarded verification project.');
 test.setTimeout(150_000);
@@ -172,12 +172,12 @@ test('industrial plot review uses the exact private document and area, and compl
     const privateUrl = `/admin/verification/documents/${doc}`;
     expect((await owner.context.request.get(privateUrl, { maxRedirects: 0 })).status()).toBe(404);
     expect((await customer.context.request.get(privateUrl, { maxRedirects: 0 })).status()).toBe(404);
-    const signed = await admin.context.request.get(privateUrl, { maxRedirects: 0 });
-    expect(signed.status()).toBe(307);
-    const signedUrl = signed.headers()['location'];
-    expect(new URL(signedUrl).origin).toBe(liveEndpoint);
-    const downloaded = await fetch(signedUrl);
-    expect(Buffer.from(await downloaded.arrayBuffer()).equals(pdf)).toBe(true);
+    const downloaded = await admin.context.request.get(privateUrl, { maxRedirects: 0 });
+    expect(downloaded.status()).toBe(200);
+    expect(downloaded.headers()['location']).toBeUndefined();
+    expect(downloaded.headers()['cache-control']).toContain('no-store');
+    expect(downloaded.headers()['content-disposition']).toContain('attachment');
+    expect((await downloaded.body()).equals(pdf)).toBe(true);
     await owner.page.goto(`/dashboard/edit/${listing.id}`);
     const evidenceEditor = owner.page.getByRole('region', { name: 'Private area evidence' });
     await evidenceEditor.getByLabel('Site plan file').setInputFiles({ name: 'synthetic-site-plan.pdf', mimeType: 'application/pdf', buffer: pdf });

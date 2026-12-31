@@ -56,7 +56,14 @@ test('capture fictional marketplace and workspace states', async ({ browser, bas
       if (anchor) await anchor.scrollIntoViewIfNeeded();
       await page.evaluate(async () => { await document.fonts.ready; });
       const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-      if (capture === 'after') expect(documentWidth, `${name} at ${width}px`).toBeLessThanOrEqual(width + 2);
+      if (capture === 'after' && documentWidth > width + 2) {
+        const overflowing = await page.evaluate(() => [...document.querySelectorAll('body *')].flatMap(element => {
+          const { right, height } = element.getBoundingClientRect();
+          if (right <= document.documentElement.clientWidth + 2 || !height) return [];
+          return [`${element.tagName} ${element.id} ${element.getAttribute('class') ?? ''}`.trim()];
+        }).slice(0, 10));
+        expect(documentWidth, `${name} at ${width}px. Overflow: ${overflowing.join(', ')}`).toBeLessThanOrEqual(width + 2);
+      }
       else if (documentWidth > width + 2) console.log(`Baseline ${name} at ${width}px measured ${documentWidth}px document width.`);
       await page.screenshot({ path: join(dir, `${name}-${width}.jpg`), type: 'jpeg', quality: 79, animations: 'disabled' });
     };
@@ -119,6 +126,8 @@ test('capture fictional marketplace and workspace states', async ({ browser, bas
 
       await signInLiveBrowser(page, reviewer.email);
       await page.goto('/admin/verification');
+      if (capture === 'after') expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 2);
+      await expect(page.getByRole('heading', { name: 'Verification Center', exact: true })).toBeVisible();
       await shot('review');
     } finally {
       await context.close();

@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { readMatchChoices, readPropertyMatches } from "@/app/(site)/match/actions";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useRefreshAt } from "@/lib/use-refresh-at";
 import type { MatchOffer } from "@/lib/matching";
 import { T } from "@/ui/content";
@@ -9,6 +10,7 @@ import { MatchReasons } from "./MatchReasons";
 import { matchButton } from "./MatchBuilder";
 
 export function ListingMatch({ listing }: { listing: string }) {
+  const hydrated = useHydrated();
   const [choices, setChoices] = useState<{ id: string; name: string }[]>();
   const [selected, setSelected] = useState("");
   const [offer, setOffer] = useState<MatchOffer>();
@@ -41,7 +43,7 @@ export function ListingMatch({ listing }: { listing: string }) {
 
   return <section className="space-y-2 rounded-md border border-line bg-white p-4" aria-label="Check a saved requirement" data-no-track>
     <h3 className="font-semibold"><T k="match.listing-title">Check a saved requirement</T></h3>
-    {!choices ? <button type="button" className={matchButton} disabled={busy} onClick={async () => {
+    {!choices ? <button type="button" className={matchButton} disabled={!hydrated || busy} onClick={async () => {
       setBusy(true);
       try { setChoices(await readMatchChoices()); }
       catch { setMessage("Could not load your saved requirements."); }

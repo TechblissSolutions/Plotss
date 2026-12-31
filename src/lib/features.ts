@@ -18,8 +18,9 @@ const readCached = unstable_cache(read, ["site-features"], { tags: ["features"],
 
 /** Launch switches controlled by the super admin (Admin > Settings). */
 export async function getFeatures(): Promise<Features> {
-  if (!isSupabaseConfigured) return DEFAULT_FEATURES;
-  return (await readCached()) ?? DEFAULT_FEATURES;
+  const features = isSupabaseConfigured ? (await readCached()) ?? DEFAULT_FEATURES : DEFAULT_FEATURES;
+  if (process.env.VERCEL_ENV !== "preview") return features;
+  return { ...features, tracking: false, notifyEmail: false, notifyWhatsapp: false };
 }
 
 export async function writeFeatures(input: unknown): Promise<Features> {

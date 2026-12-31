@@ -1,5 +1,15 @@
 # Plotss permissions through Phase 2
 
+## Post-8 local permissions
+
+| Action | Authorized actor and enforcement |
+| --- | --- |
+| Select agency workspace | A verified owned Supabase session with an active primary or accepted staff seat. The database binds selection to that session and Plotss account, rechecks seat status and keeps personal capabilities independent. |
+| Manage another session | An active Supabase identity can list and revoke its own Plotss sessions after any required authenticator step-up. The next protected request rejects a revoked session. |
+| Preview a Studio draft | A current project member with an unexpired grant for the exact draft revision. Removal, closure, revocation or revision changes stop the preview. |
+| Read a local simulated publication | Local visitors can see the approved public projection when the Studio switch and loopback issuer are active. Draft identifiers, metrics and private asset keys stay out of the projection. |
+| Read or edit pipeline and filters | The current agency context limits eligible leads. Only owners and assigned staff access the associated activity. The mutation rechecks the assignment and pipeline versions, and each stored filter belongs to one account and agency. |
+
 ## Phase 4 listing drafts and moderation
 
 | Action | Authorized actors | Enforcement |

@@ -1,0 +1,28 @@
+{
+  "actualZoom": 2,
+  "before": {
+    "width": 1424,
+    "dpr": 1,
+    "overflow": 0
+  },
+  "routes": [
+    {
+      "route": "/search?category=Warehousing&city=Ghaziabad&type=rent",
+      "width": 712,
+      "dpr": 2,
+      "overflow": 0
+    },
+    {
+      "route": "/",
+      "width": 712,
+      "dpr": 2,
+      "overflow": 0
+    },
+    {
+      "route": "/?typeface=c2&theme=night",
+      "width": 712,
+      "dpr": 2,
+      "overflow": 0
+    }
+  ]
+}

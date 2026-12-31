@@ -21,6 +21,7 @@ const eslintConfig = defineConfig([
     "blob-report/**",
     "e2e/.auth/**",
     ".supabase-local/**",
+    "src/ui/bay04/reference/*.js",
   ]),
 ]);
 
