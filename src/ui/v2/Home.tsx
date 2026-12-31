@@ -84,7 +84,8 @@ export function V2Home({ data, hero }: { data: SiteData; hero: React.ReactNode }
     </section>
 
     <section id="featured-properties" className="v2-paper" aria-labelledby="v2-featured-title"><div className="v2-shell v2-section">
-      <div className="v2-intro"><Heading id="v2-featured-title" label="Marketplace">Featured <em>properties.</em></Heading><Action href="/search" light>View all properties</Action></div>
+      <div className="v2-intro"><Heading id="v2-featured-title" label="Marketplace">Featured <em>properties.</em></Heading><Action href="/search" light>View all listings</Action></div>
+      {data.homeInventory?.total === null && data.homeInventory.previewsAvailable && <p className="v2-empty" role="status">Some listing counts are temporarily unavailable.</p>}
       {published.length ? <V2Featured listings={published} /> : <p className="v2-empty" role="status">{data.homeInventory?.previewsAvailable ? "No featured warehouse or industrial land offers are available right now." : "Featured properties are temporarily unavailable."}</p>}
     </div></section>
 

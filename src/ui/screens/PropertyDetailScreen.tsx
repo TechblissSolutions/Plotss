@@ -14,6 +14,7 @@ import type { LandDetail } from '@/lib/industrial-land';
 import type { WarehouseDetails } from '@/lib/warehouse';
 import { listingTransactionLabel, type EnquiryInput, type EnquiryResult } from '@/lib/marketplace';
 import { useHydrated } from '@/lib/use-hydrated';
+import { sharedListingUrl } from '@/lib/site-origin';
 import { ListingPhoto } from '../components/ListingPhoto';
 import { MarketDialog } from '../components/MarketDialog';
 import { SiteInspection } from '../inspection/SiteInspection';
@@ -91,6 +92,7 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
   );
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [shareStatus, setShareStatus] = useState('');
   const swipeStart = useRef<number>(null);
 
   const galleryList = listing.galleryImages && listing.galleryImages.length > 0
@@ -186,14 +188,20 @@ export const PropertyDetailScreen: React.FC<PropertyDetailScreenProps> = ({
             </button>
 
             <button
-              onClick={() => {
-                navigator.clipboard?.writeText(window.location.href);
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(sharedListingUrl(window.location.origin, listing.slug));
+                  setShareStatus('Property link copied.');
+                } catch {
+                  setShareStatus('Copy the property link from your address bar.');
+                }
               }}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-line bg-white text-xs font-semibold text-graphite hover:border-graphite cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>Share Dossier</span>
             </button>
+            <span className="sr-only" aria-live="polite">{shareStatus}</span>
           </div>
         </div>
       </div>

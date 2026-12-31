@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
 import { createPublicClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { siteCanIndex } from "./seo-indexing";
-import { bay04Production } from "./bay04-preview";
+import { PLOTSS_PRODUCTION_ORIGIN } from "./site-origin";
 import { visualReviewOrigin } from "./visual-review";
 
 export type Faq = { q: string; a: string };
@@ -31,6 +31,7 @@ function siteOrigin(value: string) {
 
 const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim();
 const appOrigin = siteOrigin(visualReviewOrigin() ?? (configuredOrigin && configuredOrigin !== "deployment" ? configuredOrigin : "http://localhost:3000"));
+const canonicalProduction = appOrigin === PLOTSS_PRODUCTION_ORIGIN;
 const environmentNoindex = !siteCanIndex({ origin: appOrigin, databaseReady: isSupabaseConfigured,
   deployment: process.env.VERCEL_ENV, noindex: process.env.PLOTSS_NOINDEX === "1" });
 
@@ -58,7 +59,7 @@ export const getSeoGlobal = unstable_cache(async (): Promise<SeoGlobal> => {
       description: str(v.description, 320) || d.description,
       ogImage: str(v.ogImage, 500) || d.ogImage,
       twitter: str(v.twitter, 60),
-      siteUrl: environmentNoindex || bay04Production() ? appOrigin : siteOrigin(str(v.siteUrl, 200) || d.siteUrl),
+      siteUrl: environmentNoindex || canonicalProduction ? appOrigin : siteOrigin(str(v.siteUrl, 200) || d.siteUrl),
       orgName: str(v.orgName, 100) || d.orgName, orgLogo: str(v.orgLogo, 500), orgPhone: str(v.orgPhone, 30), orgEmail: str(v.orgEmail, 100),
       sameAs: Array.isArray(v.sameAs) ? v.sameAs.filter((x): x is string => typeof x === "string" && /^https?:\/\//.test(x)).slice(0, 10) : [],
       noindexAll: d.noindexAll || Boolean(v.noindexAll),
@@ -87,7 +88,9 @@ export async function buildMetadata(i: Input): Promise<Metadata> {
   const description = row?.description || i.description || g.description;
   const image = row?.og_image || i.image || g.ogImage;
   const abs = (u: string) => (u.startsWith("http") ? u : `${g.siteUrl}${u.startsWith("/") ? "" : "/"}${u}`);
-  const canonical = (!environmentNoindex && row?.canonical) || `${g.siteUrl}${i.path === "/" ? "" : i.path}`;
+  const cmsCanonical = !environmentNoindex && row?.canonical;
+  const canonical = cmsCanonical && (!canonicalProduction || cmsCanonical === appOrigin || cmsCanonical.startsWith(`${appOrigin}/`))
+    ? cmsCanonical : `${g.siteUrl}${i.path === "/" ? "" : i.path}`;
   const noindex = g.noindexAll || row?.noindex || i.noindex || false;
   const full = title === g.siteName ? title : g.titleTemplate.replace("%s", title);
   return {
