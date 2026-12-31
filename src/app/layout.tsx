@@ -6,7 +6,6 @@ import { DEFAULT_THEME } from "@/lib/theme/defaults";
 import { getTheme } from "@/lib/theme/store";
 import { bay04Presentation } from "@/lib/bay04-preview";
 import { clerkRuntime } from "@/lib/identity/runtime";
-import { PlotssAuthProvider } from "@/components/PlotssAuthProvider";
 import { PLOTSS_PRODUCTION_ORIGIN } from "@/lib/site-origin";
 import "./globals.css";
 
@@ -30,6 +29,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const defaults = DEFAULT_THEME.typography;
   const localFonts = bay04 && fonts.headingFont === defaults.headingFont && fonts.bodyFont === defaults.bodyFont && fonts.dataFont === defaults.dataFont;
   const fontOverrides = localFonts ? ':root{--t-font-heading:"Bay Fraunces",Georgia,serif;--t-font-body:"Bay Hanken",system-ui,sans-serif;--t-font-data:"Bay Hanken",system-ui,sans-serif}' : "";
+  const clerk = clerkRuntime();
+  let page = children;
+  if (clerk) {
+    const { PlotssAuthProvider } = await import("@/components/PlotssAuthProvider");
+    page = <PlotssAuthProvider publishableKey={clerk.publishableKey}>{children}</PlotssAuthProvider>;
+  }
 
   return (
     <html lang="en" className="antialiased" data-scroll-behavior="smooth">
@@ -55,7 +60,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         />
       </head>
       <body className="min-h-screen flex flex-col">
-        <PlotssAuthProvider publishableKey={clerkRuntime()?.publishableKey}>{children}</PlotssAuthProvider>
+        {page}
       </body>
     </html>
   );

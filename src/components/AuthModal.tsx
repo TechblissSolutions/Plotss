@@ -9,7 +9,7 @@ import { isSupabaseBrowserConfigured, supabaseBrowser } from "@/lib/supabase/cli
 import { useData } from "@/ui/data/DataProvider";
 import { track } from "@/ui/tracking/tracker";
 import { SignIn, SignUp } from "@clerk/nextjs";
-import { useClerkBrowserSession } from "./PlotssAuthProvider";
+import { useClerkBrowserSession } from "./ClerkBrowserSession";
 import { MarketDialog } from "@/ui/components/MarketDialog";
 
 const OPEN_EVENT = "plotss:auth";

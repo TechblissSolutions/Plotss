@@ -1,20 +1,9 @@
 "use client";
 
 import { ClerkProvider, useAuth, useClerk } from "@clerk/nextjs";
-import { createContext, useContext, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { endClerkSession } from "@/app/(site)/auth/account/sign-out";
-
-type ClerkBrowserSession = {
-  getToken: () => Promise<string | null>;
-  signOut: () => Promise<void>;
-  ready: boolean;
-};
-
-const ClerkBrowserContext = createContext<ClerkBrowserSession | null>(null);
-
-export function useClerkBrowserSession() {
-  return useContext(ClerkBrowserContext);
-}
+import { ClerkBrowserContext } from "./ClerkBrowserSession";
 
 function ClerkBrowserSessionProvider({ children }: { children: ReactNode }) {
   const { getToken, isLoaded } = useAuth();
@@ -35,8 +24,7 @@ function ClerkBrowserSessionProvider({ children }: { children: ReactNode }) {
   </ClerkBrowserContext.Provider>;
 }
 
-export function PlotssAuthProvider({ publishableKey, children }: { publishableKey?: string; children: ReactNode }) {
-  if (!publishableKey) return children;
+export function PlotssAuthProvider({ publishableKey, children }: { publishableKey: string; children: ReactNode }) {
   return <ClerkProvider publishableKey={publishableKey} signInUrl="/login" signUpUrl="/register"
     signInFallbackRedirectUrl="/auth/account" signUpFallbackRedirectUrl="/auth/account">
     <ClerkBrowserSessionProvider>{children}</ClerkBrowserSessionProvider>

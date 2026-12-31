@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { generateDescriptionAction, parseQueryAction } from '@/app/(site)/ai-actions';
 import { abandonListingUpload, submitListingAction } from '@/app/(site)/post-listing/actions';
 import { isSupabaseBrowserConfigured, supabaseBrowser, supabaseBrowserForToken } from '@/lib/supabase/client';
-import { useClerkBrowserSession } from '@/components/PlotssAuthProvider';
+import { useClerkBrowserSession } from '@/components/ClerkBrowserSession';
 import { useData } from './data/DataProvider';
 import { track } from './tracking/tracker';
 import type { Listing } from './types';

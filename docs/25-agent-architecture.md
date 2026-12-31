@@ -8,6 +8,8 @@ The Phase 1 visual review checks Vercel's Preview environment and target, the de
 
 ## Supabase session controls
 
+The root layout mounts the Clerk provider only in the guarded Clerk development mode. Shared account components read a separate browser session context, which retains its null default on Supabase routes without importing the Clerk SDK.
+
 Account security lists recent Supabase sessions for the authenticated provider subject after the applicable authenticator step-up. PostgreSQL resolves the stable Plotss account, returns a session identifier and start time, and marks the JWT-matched device. Ending a session adds its ID to the existing Plotss denial table. The current device also calls Supabase local sign-out. Another device loses Plotss authorization on its next protected request. Provider-level termination of other devices remains outside this control.
 
 ### Local agency context

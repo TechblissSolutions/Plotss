@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { Session } from '@/lib/types';
 import { openAuth } from '@/components/AuthModal';
 import { isSupabaseBrowserConfigured, supabaseBrowser } from '@/lib/supabase/client';
-import { useClerkBrowserSession } from '@/components/PlotssAuthProvider';
+import { useClerkBrowserSession } from '@/components/ClerkBrowserSession';
 import { Header } from './components/Header';
 import { useData } from './data/DataProvider';
 import { loadSavedIds, mergeSaved, setSaved } from '@/app/(site)/saved-actions';

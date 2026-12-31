@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { changeAreaEvidence } from "@/app/(app)/availability-actions";
-import { useClerkBrowserSession } from "@/components/PlotssAuthProvider";
+import { useClerkBrowserSession } from "@/components/ClerkBrowserSession";
 import { supabaseBrowser, supabaseBrowserForToken } from "@/lib/supabase/client";
 import type { EditableAreaEvidence } from "@/lib/verification";
 import { useHydrated } from "@/lib/use-hydrated";

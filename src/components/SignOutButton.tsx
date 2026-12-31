@@ -5,7 +5,7 @@ import { isSupabaseBrowserConfigured, supabaseBrowser } from "@/lib/supabase/cli
 import { useHydrated } from "@/lib/use-hydrated";
 import { continueEnquiry } from "@/app/(site)/enquiry-continuation-actions";
 import { removeTabContinuation } from "@/lib/enquiry-continuation";
-import { useClerkBrowserSession } from "./PlotssAuthProvider";
+import { useClerkBrowserSession } from "./ClerkBrowserSession";
 
 export function SignOutButton() {
   const clerk = useClerkBrowserSession();
