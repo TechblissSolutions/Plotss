@@ -12,6 +12,12 @@ export function visualReviewRequested() {
 
 export function visualReviewOrigin() {
   const env = process.env;
+  const temporary = "https://chosen-lightsalmon-herring-99.hostingersite.com";
+  if (!env.VERCEL && env.PLOTSS_PHASE1_REVIEW_MODE === "visual" &&
+      env.PLOTSS_PHASE1_V2 === "1" && env.PLOTSS_PHASE1_V2_DATA_ORIGIN === "none" &&
+      env.PLOTSS_AUTH_PROVIDER === "supabase" && env.NEXT_PUBLIC_SITE_URL === temporary &&
+      env.PLOTSS_PHASE1_V2_ORIGIN === temporary && env.PLOTSS_NOINDEX === "1" &&
+      !databaseAndAuthVariables.some(key => Boolean(env[key]))) return temporary;
   if (env.PLOTSS_PHASE1_REVIEW_MODE !== "visual" || env.PLOTSS_PHASE1_V2 !== "1" || env.VERCEL !== "1" ||
       env.VERCEL_ENV !== "preview" || env.VERCEL_TARGET_ENV !== "preview" ||
       env.VERCEL_PROJECT_ID !== reviewProject || env.VERCEL_PROJECT_NAME !== "plotss-phase1-review" ||
