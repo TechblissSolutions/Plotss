@@ -24,7 +24,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ass
   if (!type || !bay04Presentation() || (renderer && !bay04WebGLPreview() && !approvedReview)) return new Response(null, { status: 404, headers });
   try {
     const bytes = await readFile(join(process.cwd(), "src/ui/bay04/reference", ...(sequence ? ["sequence"] : []), asset));
-    return new Response(new Uint8Array(bytes), { headers: { ...headers, "Content-Type": type, ...(sequence && { "Cache-Control": "private, max-age=86400" }) } });
+    // Keep the approved renderer source intact and resolve its textures through this guarded route.
+    const body = asset === "warehouse.js" ? bytes.toString("utf8").replace("/lovable-v2/tour/", "/tour/") : new Uint8Array(bytes);
+    return new Response(body, { headers: { ...headers, "Content-Type": type, ...(sequence && { "Cache-Control": "private, max-age=86400" }) } });
   } catch {
     return new Response(null, { status: 404, headers });
   }
