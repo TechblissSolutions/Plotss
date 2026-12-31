@@ -16,28 +16,11 @@ import type { LandDetail } from '@/lib/industrial-land';
 import type { SearchPageResult } from '@/lib/search-query';
 import { parseQueryRules } from '@/lib/search';
 import { useApp } from './AppProvider';
-import { HomeScreen } from './screens/HomeScreen';
 import { SearchScreen } from './screens/SearchScreen';
 import { PropertyDetailScreen } from './screens/PropertyDetailScreen';
 import { PostPropertyScreen, type SubmitFiles, type SubmitPayload } from './screens/PostPropertyScreen';
 import { BrokerProfileScreen } from './screens/BrokerProfileScreen';
 
-
-export function HomeRoute({ opening }: { opening?: React.ReactNode }) {
-  const a = useApp();
-  return (
-    <HomeScreen
-      opening={opening}
-      onNavigate={a.navigate}
-      onSearchQuerySubmit={(q) => a.push(`/search?q=${encodeURIComponent(q)}`)}
-      onSearchFilters={(params) => a.push(`/search?${params}`)}
-      savedIds={a.savedIds}
-      onToggleSave={a.toggleSave}
-      onAddToCompare={a.toggleCompare}
-      comparedIds={a.compared.map((p) => p.id)}
-    />
-  );
-}
 
 export function SearchRoute({ q, filters, result }: { q?: string; filters?: Record<string, string>; result?: SearchPageResult | null }) {
   const a = useApp();

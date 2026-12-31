@@ -202,20 +202,30 @@ export async function getHomeInventory(cities: string[], categories: string[], i
       [name, await exact(counted().eq(column, id))] as const));
     return Object.fromEntries(entries.filter((entry): entry is readonly [string, number] => entry[1] !== null));
   }
-  const categoryEmbed = industrialFocus ? "category:categories!inner(name,slug)" : "category:categories(name,slug)";
-  const previews = all().select(`id,slug,title,price,area_unit,area_value,asking_basis,billing_period,chargeable_area_sqft,terms_version,listing_type,zone_type,hero_image,micro_market,created_at,city_id,city:cities(name,state),${categoryEmbed},details,road_width_ft,is_verified`);
-  if (industrialFocus) previews.in("category.name", focus);
-  const [preview, total, cityRefs, categoryRefs] = await Promise.all([
-    previews.order('created_at', { ascending: false }).order('id').limit(limit),
+  const categoryRefs = industrialFocus
+    ? Promise.resolve(client.from('categories').select('id,name').in('slug', ['industrial', 'warehousing']))
+    : categories.length ? Promise.resolve(client.from('categories').select('id,name').in('name', categories)) : null;
+  async function loadPreviews() {
+    const query = all().select('id,slug,title,price,area_unit,area_value,asking_basis,billing_period,chargeable_area_sqft,terms_version,listing_type,zone_type,hero_image,micro_market,created_at,city_id,city:cities(name,state),category:categories(name,slug),details,road_width_ft,is_verified');
+    if (industrialFocus) {
+      const refs = await categoryRefs;
+      if (!refs?.data || refs.error) return null;
+      if (!refs.data.length) return [];
+      query.in('category_id', refs.data.map(({ id }) => id));
+    }
+    const { data, error } = await query.order('created_at', { ascending: false }).order('id').limit(limit);
+    return !error && Array.isArray(data) ? data : null;
+  }
+  const [previewRows, total, cityRefs, categoryRows] = await Promise.all([
+    loadPreviews(),
     exact(counted()),
     cities.length ? client.from('cities').select('id,name').in('name', cities) : null,
-    categories.length ? client.from('categories').select('id,name').in('name', categories) : null,
+    categoryRefs,
   ]);
   const [cityCounts, categoryCounts] = await Promise.all([
     scopedCounts(cityRefs?.data ?? null, 'city_id'),
-    scopedCounts(categoryRefs?.data ?? null, 'category_id'),
+    scopedCounts(categories.length ? categoryRows?.data ?? null : null, 'category_id'),
   ]);
-  const previewRows = !preview.error && Array.isArray(preview.data) ? preview.data : null;
   const listings = (previewRows ?? []).map((row) => publicView(rowToListing(row, true), features));
   return { listings, previewsAvailable: previewRows !== null, total, cityCounts, categoryCounts };
 }

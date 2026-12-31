@@ -25,12 +25,11 @@ export async function GET(request: NextRequest) {
 
   if (code) {
     const supabase = await createLegacySessionClient();
-    // "already-set" sentinel: session was set client-side by /auth/confirm (implicit flow).
-    // Skip code exchange and just read the existing session.
-    const { data: { session }, error } = code === "already-set"
-      ? await supabase.auth.getSession()
-      : await supabase.auth.exchangeCodeForSession(code);
-    if (!error && session) {
+    // The implicit flow has already set cookies. Verify that session with Supabase Auth.
+    const verified = code === "already-set"
+      ? await supabase.auth.getUser().then(({ data, error }) => !error && Boolean(data.user))
+      : await supabase.auth.exchangeCodeForSession(code).then(({ data, error }) => !error && Boolean(data.session));
+    if (verified) {
       if (clerkRuntime()) return redirectPrivate("/auth/account");
       if (next) return redirectPrivate(next);
 

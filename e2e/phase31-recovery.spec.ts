@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
+import { agencyService, localAgencyAccount } from "./support/agency";
 import { LIVE_ENABLED, phase, restrictLiveBrowser } from "./support/live-db";
 
 const faultState = process.env.PLOTSS_PHASE31_FAULT_STATE;
@@ -91,14 +92,26 @@ test("unavailable homepage counts keep search usable", async ({ page, context })
     throw new Error("Unexpected guarded recovery fixture path.");
   }
   await restrictLiveBrowser(context);
+  const service = agencyService();
+  const category = await service.from('categories').select('id').eq('slug', 'warehousing').single();
+  if (category.error || !category.data) throw new Error('The owned warehouse category is missing.');
+  const owner = await localAgencyAccount('Homepage recovery listing owner');
+  const slug = `phase31-catalogue-${randomUUID()}`;
+  const title = 'Warehouse available during count recovery';
   try {
+    const listing = await service.from('properties').insert({ owner_id: owner.id, category_id: category.data.id,
+      title, slug, status: 'live', listing_type: 'sale', price: 10_000_000, area_value: 4000, area_unit: 'sqft' });
+    expect(listing.error).toBeNull();
     await writeFile(faultState, "counts");
     expect((await page.goto("/"))?.ok()).toBe(true);
     await expect(page.getByRole("status").filter({ hasText: "Some listing counts are temporarily unavailable." })).toBeVisible();
     await expect(page.getByRole("link", { name: "View all listings", exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: title, exact: true })).toHaveAttribute('href', `/listing/${slug}`);
     await expect(page.getByRole("form", { name: "Find a property" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Page failed to load", exact: true })).toHaveCount(0);
   } finally {
     await writeFile(faultState, "healthy");
+    expect((await service.from('properties').delete().eq('owner_id', owner.id).eq('slug', slug)).error).toBeNull();
+    expect((await service.auth.admin.deleteUser(owner.id)).error).toBeNull();
   }
 });

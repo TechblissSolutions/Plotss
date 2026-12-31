@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { buildMetadata } from "@/lib/seo";
-import { HomeRoute } from "@/ui/routes";
 import { getHomeSiteData } from "@/lib/site-data";
 import { DataProvider } from "@/ui/data/DataProvider";
 import { bay04Presentation } from "@/lib/bay04-preview";
@@ -30,6 +29,10 @@ export default function Home() {
 
 async function HomeContent({ bay04 }: { bay04: boolean }) {
   const [data, content] = await Promise.all([getHomeSiteData(bay04), bay04 ? getContent() : null]);
+  if (!bay04) {
+    const { HomeRoute } = await import("@/ui/HomeRoute");
+    return <DataProvider value={data}><HomeRoute /></DataProvider>;
+  }
   const opening = <Bay04Hero approved title={content?.texts["home.hero-title"]} description={content?.texts["home.hero-subtitle"]} />;
-  return <DataProvider value={data}>{bay04 ? <V2Home data={data} hero={opening} /> : <HomeRoute />}</DataProvider>;
+  return <DataProvider value={data}><V2Home data={data} hero={opening} /></DataProvider>;
 }

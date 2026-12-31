@@ -35,7 +35,8 @@ export async function getHomeSiteData(industrialFocus = false): Promise<SiteData
   const { content, cityRows } = references;
   const regionalPreviews = cityRows.slice(0, 8);
   const [inventory, blog] = await Promise.all([
-    getHomeInventory(regionalPreviews.map(({ name }) => name), CATEGORY_LIST.map(({ name }) => name), industrialFocus),
+    getHomeInventory(industrialFocus ? [] : regionalPreviews.map(({ name }) => name),
+      industrialFocus ? [] : CATEGORY_LIST.map(({ name }) => name), industrialFocus),
     editorial,
   ]);
   const data = buildSiteData(references, inventory.listings, []);

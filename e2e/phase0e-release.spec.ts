@@ -62,6 +62,9 @@ async function consumeLink(page: Page, link: URL, app: string, reuse = false) {
 test('local email confirmation and recovery complete through the application', async ({ page, context, baseURL }) => {
   if (!baseURL) throw new Error('Expected a guarded application origin.');
   await restrictLiveBrowser(context);
+  const unauthenticated = await context.request.get('/auth/callback?code=already-set', { maxRedirects: 0 });
+  expect(unauthenticated.status()).toBe(303);
+  expect(unauthenticated.headers().location).toBe('/login?error=confirmation_failed');
   const email = `phase0e-confirm-${randomUUID()}@example.invalid`;
   await page.goto('/register', { waitUntil: 'domcontentloaded' });
   await page.getByPlaceholder('Your full name').fill('Local confirmation fixture');
