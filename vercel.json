@@ -1,9 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build -- --webpack",
   "git": {
     "deploymentEnabled": {
       "internal-plotss-verified": false,
-      "release/plotss-phase1": false
+      "release/plotss-phase1": false,
+      "integration/plotss-v2-production": false
     }
   }
 }

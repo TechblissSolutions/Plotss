@@ -49,6 +49,10 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/listings", destination: "/search", permanent: true },
+      { source: "/listings/industrial-plots", destination: "/search?category=Industrial&landOnly=1&filtered=1", permanent: true },
+      { source: "/listings/warehouse-land", destination: "/category/warehousing", permanent: true },
+      { source: "/privacy-policy", destination: "/privacy", permanent: true },
       { source: "/property/:slug", destination: "/listing/:slug", permanent: true },
       { source: "/post-property", destination: "/post-listing", permanent: true },
     ];

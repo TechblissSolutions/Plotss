@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useRouter } from "next/navigation";
+import { authCallbackUrl } from "@/lib/site-origin";
 import { currentAccountDestination, selfAddCapabilityAction } from "@/app/(app)/self-actions";
 import { isSupabaseBrowserConfigured, supabaseBrowser } from "@/lib/supabase/client";
 import { useData } from "@/ui/data/DataProvider";
@@ -136,7 +137,7 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
     if (enquiry.current && !continueWithoutDraft()) return;
     const { error } = await supabaseBrowser().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${location.origin}/auth/callback?next=/onboarding` },
+      options: { redirectTo: authCallbackUrl(location.origin, "/onboarding") },
     });
     if (error) throw error;
   });
@@ -150,7 +151,7 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
 
   const forgotPassword = () => guard(async () => {
     if (!email) throw new Error("Enter your email address to receive a reset link");
-    const { error } = await supabaseBrowser().auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/auth/callback?next=/reset-password` });
+    const { error } = await supabaseBrowser().auth.resetPasswordForEmail(email, { redirectTo: authCallbackUrl(location.origin, "/reset-password") });
     if (error) throw error;
     setNotice("Password reset link sent — check your email.");
     setForgotMode(false);
@@ -165,7 +166,7 @@ function SupabaseAuthModal({ inline }: { inline?: "login" | "register" }) {
     if (password !== confirmPassword) throw new Error("Passwords do not match");
     if (enquiry.current && !continueWithoutDraft()) return;
     const sb = supabaseBrowser();
-    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: fullName.trim(), phone: `+91${digits}` }, emailRedirectTo: `${location.origin}/auth/callback?next=/onboarding` } });
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: fullName.trim(), phone: `+91${digits}` }, emailRedirectTo: authCallbackUrl(location.origin, "/onboarding") } });
     if (error) throw error;
     if (!data.session) {
       // Email confirmation required — show notice WITHOUT switching mode (switchMode clears notice).

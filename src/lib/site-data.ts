@@ -26,7 +26,7 @@ const getHomeEditorial = unstable_cache(async (): Promise<BlogCard[]> => {
   }));
 }, ["home-editorial-preview"], { tags: ["site-data"], revalidate: 120 });
 
-export async function getHomeSiteData(): Promise<SiteData> {
+export async function getHomeSiteData(industrialFocus = false): Promise<SiteData> {
   const editorial = getHomeEditorial().catch(() => {
     console.warn("Homepage editorial preview is unavailable.");
     return [];
@@ -35,7 +35,7 @@ export async function getHomeSiteData(): Promise<SiteData> {
   const { content, cityRows } = references;
   const regionalPreviews = cityRows.slice(0, 8);
   const [inventory, blog] = await Promise.all([
-    getHomeInventory(regionalPreviews.map(({ name }) => name), CATEGORY_LIST.map(({ name }) => name)),
+    getHomeInventory(regionalPreviews.map(({ name }) => name), CATEGORY_LIST.map(({ name }) => name), industrialFocus),
     editorial,
   ]);
   const data = buildSiteData(references, inventory.listings, []);

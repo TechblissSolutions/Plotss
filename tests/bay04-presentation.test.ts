@@ -73,4 +73,13 @@ describe("Bay 04 protected preview presentation", () => {
     expect(visualReviewRequested()).toBe(true);
     expect(visualReviewAllows("GET", process.env.VERCEL_URL!, "/")).toBe(false);
   });
+
+  it("uses the exact platform-issued deployment URL with the explicit deployment origin option", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "deployment");
+    vi.stubEnv("PLOTSS_PHASE1_V2_ORIGIN", "deployment");
+    expect(visualReviewAllows("GET", process.env.VERCEL_URL!, "/")).toBe(true);
+    expect(visualReviewAllows("GET", "plotss.com", "/")).toBe(false);
+    vi.stubEnv("VERCEL_URL", undefined);
+    expect(bay04Presentation()).toBe(false);
+  });
 });

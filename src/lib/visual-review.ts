@@ -18,8 +18,9 @@ export function visualReviewOrigin() {
       env.PLOTSS_PHASE1_REVIEW_PROTECTED !== "1" || env.PLOTSS_PHASE1_V2_DATA_ORIGIN !== "none" ||
       env.PLOTSS_AUTH_PROVIDER !== "supabase" || databaseAndAuthVariables.some(key => Boolean(env[key]))) return null;
 
-  const { NEXT_PUBLIC_SITE_URL: origin, PLOTSS_PHASE1_V2_ORIGIN: approvedOrigin } = env;
-  if (!origin || origin !== approvedOrigin) return null;
+  const { NEXT_PUBLIC_SITE_URL: site, PLOTSS_PHASE1_V2_ORIGIN: approvedOrigin } = env;
+  if (!site || site !== approvedOrigin) return null;
+  const origin = site === "deployment" && env.VERCEL_URL ? `https://${env.VERCEL_URL}` : site;
   try {
     const url = new URL(origin);
     const platformHost = url.hostname === env.VERCEL_URL || url.hostname === env.VERCEL_BRANCH_URL;

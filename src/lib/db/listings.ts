@@ -9,6 +9,7 @@ import { cityMatches } from "./cities";
 import { getFeatures } from "@/lib/features";
 import { askingLabel, type AskingTerms } from "@/lib/marketplace";
 import { isWarehouseRental } from "@/lib/warehouse";
+import { sampleContentAllowed } from "@/lib/sample-content";
 import type { Features } from "@/lib/features-shared";
 import type { BrokerProfile, CityInfo, Listing, ListingCategory, VerificationDocument, ZoneType } from "@/ui/types";
 
@@ -21,6 +22,7 @@ const db = () => (hasServiceKey() ? createServiceClient() : createPublicClient()
 
 const LISTING_TYPE = { sale: "Buy", lease: "Lease", rent: "Rent" } as const;
 const AREA_UNIT = { acre: "Acres", sqft: "Sq.Ft", sqm: "Sq.Ft", sqyd: "Sq.Ft", hectare: "Sq.Ft", local: "Sq.Ft" } as const;
+const demoListings = () => sampleContentAllowed() ? NCR_DEMO_LISTINGS : [];
 const DOC_STATUS = new Set(["verified", "pending", "action_required"]);
 
 const SELECT =
@@ -163,7 +165,7 @@ export async function isDbReady(): Promise<boolean> {
 export async function getLiveListings(brokerId?: string, ids?: string[]): Promise<Listing[]> {
   if (ids?.length === 0) return [];
   const f = await getFeatures();
-  if (!(await isDbReady())) return NCR_DEMO_LISTINGS.filter((l) => !brokerId || l.brokerId === brokerId).map(maskedDemo).map((l) => publicView(l, f));
+  if (!(await isDbReady())) return demoListings().filter((l) => !brokerId || l.brokerId === brokerId).map(maskedDemo).map((l) => publicView(l, f));
   const query = createServiceClient().rpc("marketplace_listings", {}, { get: true }).select(SELECT)
     .order("created_at", { ascending: false });
   if (brokerId) query.eq("broker_id", brokerId);
@@ -176,12 +178,14 @@ export async function getLiveListings(brokerId?: string, ids?: string[]): Promis
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
-export async function getHomeInventory(cities: string[], categories: string[]) {
+export async function getHomeInventory(cities: string[], categories: string[], industrialFocus = false) {
   const limit = 3;
   const features = await getFeatures();
+  const focus = ["Industrial", "Warehousing"];
   if (!isSupabaseConfigured) {
+    if (!sampleContentAllowed()) return { listings: [], previewsAvailable: false, total: null, cityCounts: {}, categoryCounts: {} };
     const listings = await getLiveListings();
-    return { listings: listings.slice(0, limit), previewsAvailable: true, total: listings.length,
+    return { listings: (industrialFocus ? listings.filter(listing => focus.includes(listing.category)) : listings).slice(0, limit), previewsAvailable: true, total: listings.length,
       cityCounts: Object.fromEntries(cities.map((city) => [city, listings.filter((listing) => cityMatches(listing.city, city)).length])),
       categoryCounts: Object.fromEntries(categories.map((category) => [category, listings.filter((listing) => listing.category === category).length])) };
   }
@@ -198,9 +202,11 @@ export async function getHomeInventory(cities: string[], categories: string[]) {
       [name, await exact(counted().eq(column, id))] as const));
     return Object.fromEntries(entries.filter((entry): entry is readonly [string, number] => entry[1] !== null));
   }
+  const categoryEmbed = industrialFocus ? "category:categories!inner(name,slug)" : "category:categories(name,slug)";
+  const previews = all().select(`id,slug,title,price,area_unit,area_value,asking_basis,billing_period,chargeable_area_sqft,terms_version,listing_type,zone_type,hero_image,micro_market,created_at,city_id,city:cities(name,state),${categoryEmbed},details,road_width_ft,is_verified`);
+  if (industrialFocus) previews.in("category.name", focus);
   const [preview, total, cityRefs, categoryRefs] = await Promise.all([
-    all().select('id,slug,title,price,area_unit,area_value,asking_basis,billing_period,chargeable_area_sqft,terms_version,listing_type,zone_type,hero_image,micro_market,created_at,city_id,city:cities(name,state),category:categories(name,slug),details,road_width_ft,is_verified')
-      .order('created_at', { ascending: false }).order('id').limit(limit),
+    previews.order('created_at', { ascending: false }).order('id').limit(limit),
     exact(counted()),
     cities.length ? client.from('cities').select('id,name').in('name', cities) : null,
     categories.length ? client.from('categories').select('id,name').in('name', categories) : null,
@@ -217,7 +223,7 @@ export async function getHomeInventory(cities: string[], categories: string[]) {
 export const getListingBySlug = cache(async (slug: string): Promise<Listing | null> => {
   const f = await getFeatures();
   if (!(await isDbReady())) {
-    const listing = NCR_DEMO_LISTINGS.find((l) => l.slug === slug);
+    const listing = demoListings().find((l) => l.slug === slug);
     return listing ? publicView(maskedDemo(listing), f) : null;
   }
   const { data, error } = await createServiceClient().rpc("marketplace_listings", {}, { get: true }).select(SELECT)
@@ -230,7 +236,7 @@ export async function getRelatedListings(listing: Listing): Promise<Listing[]> {
   const limit = 3;
   const features = await getFeatures();
   if (!(await isDbReady())) {
-    const others = NCR_DEMO_LISTINGS.filter((row) => row.id !== listing.id);
+    const others = demoListings().filter((row) => row.id !== listing.id);
     const ordered = [...others.filter((row) => row.city === listing.city), ...others.filter((row) => row.city !== listing.city)];
     return ordered.slice(0, limit).map((row) => publicView(maskedDemo(row), features));
   }
@@ -270,7 +276,7 @@ export async function getListingsByBroker(brokerId: string): Promise<Listing[]> 
 }
 
 export const getBrokers = cache(async (): Promise<BrokerProfile[]> => {
-  const demo = MOCK_BROKERS.map((b) => ({ ...b, phone: "", email: "" }));
+  const demo = sampleContentAllowed() ? MOCK_BROKERS.map((b) => ({ ...b, phone: "", email: "" })) : [];
   if (!(await isDbReady())) return demo;
   const { data, error } = await db().from("broker_profiles")
     .select("id,name,firm_name,rera_number,photo_url,years_active,verified,cities,bio,specializations")

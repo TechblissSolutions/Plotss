@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
 import { createPublicClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { siteCanIndex } from "./seo-indexing";
+import { bay04Production } from "./bay04-preview";
+import { visualReviewOrigin } from "./visual-review";
 
 export type Faq = { q: string; a: string };
 export type SeoRow = {
@@ -27,7 +29,8 @@ function siteOrigin(value: string) {
   return url.origin;
 }
 
-const appOrigin = siteOrigin(process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000");
+const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+const appOrigin = siteOrigin(visualReviewOrigin() ?? (configuredOrigin && configuredOrigin !== "deployment" ? configuredOrigin : "http://localhost:3000"));
 const environmentNoindex = !siteCanIndex({ origin: appOrigin, databaseReady: isSupabaseConfigured,
   deployment: process.env.VERCEL_ENV, noindex: process.env.PLOTSS_NOINDEX === "1" });
 
@@ -55,7 +58,7 @@ export const getSeoGlobal = unstable_cache(async (): Promise<SeoGlobal> => {
       description: str(v.description, 320) || d.description,
       ogImage: str(v.ogImage, 500) || d.ogImage,
       twitter: str(v.twitter, 60),
-      siteUrl: environmentNoindex ? appOrigin : siteOrigin(str(v.siteUrl, 200) || d.siteUrl),
+      siteUrl: environmentNoindex || bay04Production() ? appOrigin : siteOrigin(str(v.siteUrl, 200) || d.siteUrl),
       orgName: str(v.orgName, 100) || d.orgName, orgLogo: str(v.orgLogo, 500), orgPhone: str(v.orgPhone, 30), orgEmail: str(v.orgEmail, 100),
       sameAs: Array.isArray(v.sameAs) ? v.sameAs.filter((x): x is string => typeof x === "string" && /^https?:\/\//.test(x)).slice(0, 10) : [],
       noindexAll: d.noindexAll || Boolean(v.noindexAll),

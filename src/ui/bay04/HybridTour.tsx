@@ -21,7 +21,7 @@ function getConnection() {
   return (navigator as Navigator & { connection?: Connection }).connection;
 }
 
-export function HybridTour({ children }: { children: ReactNode }) {
+export function HybridTour({ children, approved = false }: { children: ReactNode; approved?: boolean }) {
   const ready = useHydrated();
   const root = useRef<HTMLElement>(null);
   const opening = useRef<HTMLDivElement>(null);
@@ -73,7 +73,7 @@ export function HybridTour({ children }: { children: ReactNode }) {
     const sticky = opening.current;
     const canvas = surface.current;
     if (!requested || !motionAllowed || !stage || !sticky || !canvas) return;
-    const frames = new FilmFrames(profile);
+    const frames = new FilmFrames(profile, approved);
     let closed = false;
     let frame = 0;
     let last = -1;
@@ -170,7 +170,7 @@ export function HybridTour({ children }: { children: ReactNode }) {
       window.removeEventListener("resize", scroll);
       frames.dispose();
     };
-  }, [requested, wide, profile, motionAllowed]);
+  }, [requested, wide, profile, motionAllowed, approved]);
 
   function choose(index: number) {
     const next = chapters[index];
@@ -181,7 +181,7 @@ export function HybridTour({ children }: { children: ReactNode }) {
     }
     const revision = ++photoRequest.current;
     const image = new Image();
-    image.src = `/tour/${next.file}.webp`;
+    image.src = approved ? `/bay04-v2/${profile}-${next.file}.webp` : `/tour/${next.file}.webp`;
     void image.decode().then(() => { if (photoRequest.current === revision) setPhoto(index); }).catch(() => {});
   }
 
@@ -205,8 +205,9 @@ export function HybridTour({ children }: { children: ReactNode }) {
     data-chapter={visual.file} aria-label="Bay 04 warehouse walkthrough">
     <div className="bay04-opening" ref={opening}>
       <picture className="bay04-poster">
-        {photo === 0 && <source media="(max-width: 819px)" srcSet="/tour/exterior-mobile.webp" />}
-        <img src={`/tour/${chapters[photo].file}.webp`} alt={chapters[photo].caption} width={1440} height={850} fetchPriority="high" />
+        {approved ? <source media="(max-aspect-ratio: 5/4)" srcSet={`/bay04-v2/portrait-${chapters[photo].file}.webp`} /> :
+          photo === 0 && <source media="(max-width: 819px)" srcSet="/tour/exterior-mobile.webp" />}
+        <img src={approved ? `/bay04-v2/wide-${chapters[photo].file}.webp` : `/tour/${chapters[photo].file}.webp`} alt={chapters[photo].caption} width={approved ? 768 : 1440} height={approved ? 448 : 850} fetchPriority="high" />
       </picture>
       {requested && <canvas ref={surface} className="bay04-film" aria-hidden="true" />}
       <div className="bay04-copy">{children}</div>
@@ -235,7 +236,7 @@ export function HybridTour({ children }: { children: ReactNode }) {
               : ready && !motionAllowed ? <T k="bay04.photos-only">Photo chapters are available.</T> : null}
           </p>}
         </div>
-        <noscript><a href="/tour/entry.webp">View the loading bay threshold</a> · <a href="/tour/aisle.webp">View the warehouse aisle</a></noscript>
+        <noscript><a href={approved ? "/bay04-v2/wide-entry.webp" : "/tour/entry.webp"}>View the loading bay threshold</a> · <a href={approved ? "/bay04-v2/wide-aisle.webp" : "/tour/aisle.webp"}>View the warehouse aisle</a></noscript>
       </div>
     </div>
   </section>;

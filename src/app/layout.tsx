@@ -7,15 +7,18 @@ import { getTheme } from "@/lib/theme/store";
 import { bay04Presentation } from "@/lib/bay04-preview";
 import { clerkRuntime } from "@/lib/identity/runtime";
 import { PlotssAuthProvider } from "@/components/PlotssAuthProvider";
+import { PLOTSS_PRODUCTION_ORIGIN } from "@/lib/site-origin";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const g = await getSeoGlobal();
+  const verification = g.siteUrl === PLOTSS_PRODUCTION_ORIGIN && !g.noindexAll && process.env.GOOGLE_SITE_VERIFICATION;
   return {
     metadataBase: new URL(g.siteUrl),
     applicationName: g.siteName,
     title: { default: g.siteName, template: g.titleTemplate },
     description: g.description,
+    ...(verification ? { verification: { google: verification } } : {}),
     ...(g.noindexAll ? { robots: { index: false, follow: false } } : {}),
   };
 }

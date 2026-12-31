@@ -17,7 +17,7 @@ export class FilmFrames {
   private decoding = new Set<Promise<ImageBitmap>>();
   private readonly size;
 
-  constructor(private readonly profile: FilmProfile) {
+  constructor(private readonly profile: FilmProfile, private readonly approved = false) {
     this.size = filmProfiles[profile];
   }
 
@@ -66,9 +66,10 @@ export class FilmFrames {
     const known = this.sheets.get(sheet);
     if (known) return known;
     const request = new AbortController();
-    const filename = `bay04-r1-${this.profile}-${String(sheet).padStart(2, "0")}.webp`;
+    const suffix = `${this.profile}-${String(sheet).padStart(2, "0")}.webp`;
+    const url = this.approved ? `/bay04-v2/sequence-${suffix}` : `/tour/bay04-r1-${suffix}`;
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
-    const entry: Sheet = { request, ready: fetch(`/tour/${filename}`, { signal }).then(async (response) => {
+    const entry: Sheet = { request, ready: fetch(url, { signal }).then(async (response) => {
       if (!response.ok) throw new Error("Walkthrough media unavailable");
       return this.decode(await response.blob(), entry, signal);
     }) };

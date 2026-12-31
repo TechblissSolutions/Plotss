@@ -160,3 +160,9 @@ This exact bug (checking only `owner_id`, never `broker_id`) was found and fixed
 The existing Next.js App Router and Supabase clients host account lifecycle and the guarded Studio, CRM and advertising workspaces. PostgreSQL keeps Studio and CRM records in separate private schemas. Actor-scoped RPCs reuse the Plotss account UUID. Studio project roles do not participate in Marketplace role or publication decisions. CRM reads and updates reuse the existing agency access and enquiry assignment versions. The local worker leases queued rows before its transactional in-app or test-sink delivery. The workspace endpoints are gated to owned local projects pending the founder's visual and release decisions.
 
 The account lifecycle checks and updates run in a single transaction. Supabase session exclusions are scoped to blocked accounts and do not change their provider link or stable Plotss UUID. The admin gate consumes the same database authorization predicate as protected RPCs. [Dashboard contracts](architecture/PLOTSS_DASHBOARD_INTEGRATION_MATRIX.md)
+
+## Phase 1 V2 homepage and protected review
+
+The V2 homepage is a native App Router page. It uses the existing public layout, marketplace projections, search, comparison, and CMS services. The Bay 04 homepage uses responsive film frames produced from the approved warehouse scene. The interactive renderer is opt-in at `/review/warehouse`, behind the existing protected visual review guard.
+
+The visual review uses the exact approved Vercel Preview project and deployment origin without database credentials. Runtime fixtures are scoped to the visual review. The production V2 switch requires the canonical Plotss origin, original Supabase host, and Supabase authentication configuration. Database compatibility and the production release decision are separate release checks.

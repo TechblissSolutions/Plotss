@@ -2,6 +2,7 @@ import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
 import { BLOG_POSTS } from "@/ui/data/mockData";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
+import { sampleContentAllowed } from "@/lib/sample-content";
 
 export type Post = {
   id: string; slug: string; title: string; excerpt: string; body: string; cover: string | null; tags: string[];
@@ -25,11 +26,11 @@ const map = (r: any): Post => ({
 });
 
 const demo = (): Post[] =>
-  BLOG_POSTS.map((b) => ({
+  sampleContentAllowed() ? BLOG_POSTS.map((b) => ({
     id: b.id, slug: b.id, title: b.title, excerpt: b.excerpt, body: b.excerpt, cover: null, tags: [b.tag], author: "PLOTSS Editorial",
     status: "published", publishedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), seoTitle: null, seoDescription: null,
     keyTakeaways: [], faq: [], authorRole: null, authorBio: null,
-  }));
+  })) : [];
 
 export async function getPublishedPosts(limit?: number): Promise<Post[]> {
   if (!isSupabaseConfigured) return demo().slice(0, limit ?? 50);

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { visualReviewOrigin } from "@/lib/visual-review";
 import { WorkspaceFrame } from "@/ui/bay04/WorkspaceFrame";
 import { WorkspaceNavigation } from "@/ui/bay04/WorkspaceNavigation";
+import { WarehouseReview } from "@/ui/bay04/WarehouseReview";
 import "@/ui/bay04/bay04.css";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ const workspaces = [
 export default async function VisualReviewPage({ params }: { params: Promise<{ workspace?: string[] }> }) {
   if (!visualReviewOrigin()) notFound();
   const { workspace = [] } = await params;
+  if (workspace.length === 1 && workspace[0] === "warehouse") return <WarehouseReview />;
   const current = workspace.length ? workspaces.find(item => item.id === workspace[0]) : workspaces[0];
   if (!current || workspace.length > 1) notFound();
 
@@ -33,6 +35,7 @@ export default async function VisualReviewPage({ params }: { params: Promise<{ w
         <p className="bay04-eyebrow">Visual review</p>
         <h1>{current.heading}</h1>
         <p className="mt-2 text-sm text-stone">Illustrative records for design review. Account access and workspace actions are disabled.</p>
+        <Link className="market-link mt-2 inline-block text-sm" href="/review/warehouse">Review the original warehouse renderer</Link>
       </header>
       <div className="grid gap-4 lg:grid-cols-2">
         {current.sections.map((section, index) => <section key={section} className="rounded-md border border-line bg-white p-4">

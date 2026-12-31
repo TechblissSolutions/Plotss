@@ -23,7 +23,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             Visual review · Illustrative listings and workspaces. <Link className="underline" href="/review">Browse workspaces</Link>
           </p>}
           {!visualReview && !isSupabaseConfigured && process.env.NODE_ENV === "production" && (
-            <p className="bg-sand px-4 py-2 text-center text-sm text-graphite">Preview only. Listing and broker examples are sample data.</p>
+            <p className="bg-sand px-4 py-2 text-center text-sm text-graphite">Marketplace inventory is temporarily unavailable.</p>
           )}
           {children}
           {!visualReview && <><AuthModal /><ExitIntent /></>}
