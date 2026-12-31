@@ -14,6 +14,7 @@ import type { Listing } from './types';
 import type { WarehouseDetails } from '@/lib/warehouse';
 import type { LandDetail } from '@/lib/industrial-land';
 import type { SearchPageResult } from '@/lib/search-query';
+import { parseQueryRules } from '@/lib/search';
 import { useApp } from './AppProvider';
 import { HomeScreen } from './screens/HomeScreen';
 import { SearchScreen } from './screens/SearchScreen';
@@ -43,7 +44,7 @@ export function SearchRoute({ q, filters, result }: { q?: string; filters?: Reco
   return (
     <SearchScreen
       initialQuery={q ?? ''}
-      onParseQuery={parseQueryAction}
+      onParseQuery={a.visualReview ? async (text) => parseQueryRules(text) : parseQueryAction}
       initialFilters={filters}
       initialResult={result}
       onSelectListing={(slug) => a.navigate('property_detail', slug)}
@@ -84,14 +85,14 @@ export function DetailRoute({ slug, listing: fresh, warehouse, land, buyerReques
 
   // Count one view per browser session per listing.
   React.useEffect(() => {
-    if (!listing) return;
+    if (!listing || a.visualReview) return;
     try {
       const key = `viewed:${listing.id}`;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, '1');
     } catch { /* storage blocked: count anyway */ }
     void trackViewAction(listing.id);
-  }, [listing]);
+  }, [listing, a.visualReview]);
 
   React.useEffect(() => { if (listing) track('listing_view', listing.slug); }, [listing]);
 

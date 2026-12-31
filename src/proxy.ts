@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { publicSupabaseConfig } from "@/lib/supabase/public-config";
 import type { NextFetchEvent } from "next/server";
 import { clerkRuntime } from "@/lib/identity/runtime";
+import { visualReviewAllows, visualReviewOrigin, visualReviewRequested } from "@/lib/visual-review";
 
 // Applies the admin-managed redirect table. Runs before routing; the table is cached in memory for 60s.
 type Redirect = { from_path: string; to_path: string; status_code: number };
@@ -28,6 +29,17 @@ const legacyExcluded = /^\/(?:api|admin|listings\/)/;
 let clerkInstanceVerified: Promise<boolean> | undefined;
 
 export async function proxy(req: NextRequest, event?: NextFetchEvent) {
+  if (visualReviewRequested()) {
+    const headers = { "X-Robots-Tag": "noindex, nofollow, noarchive", "Cache-Control": "private, no-store" };
+    if (!visualReviewAllows(req.method, req.headers.get("host"), req.nextUrl.pathname)) {
+      return new NextResponse(null, { status: 404, headers });
+    }
+    if (req.nextUrl.pathname === "/post-listing" || req.nextUrl.pathname === "/report") {
+      const path = req.nextUrl.pathname === "/post-listing" ? "/review/owner" : "/review/admin";
+      return NextResponse.redirect(new URL(path, visualReviewOrigin()!), { headers });
+    }
+    return NextResponse.next({ headers });
+  }
   const clerk = clerkRuntime();
   if (clerk && req.headers.get("host") !== new URL(clerk.origin).host) {
     return new NextResponse(null, { status: 404 });
@@ -90,5 +102,5 @@ export async function proxy(req: NextRequest, event?: NextFetchEvent) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|css|js|txt|xml)$).*)"],
+  matcher: ["/api/:path*", "/review/:path*", "/tour/:path*", "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|css|js|txt|xml)$).*)"],
 };

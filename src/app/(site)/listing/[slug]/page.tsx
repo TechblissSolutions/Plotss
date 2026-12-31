@@ -17,6 +17,8 @@ import { getSession } from "@/lib/session";
 import Link from "next/link";
 import { T } from "@/ui/content";
 import { questionEntry } from "@/lib/enquiry-questions";
+import { visualReviewOrigin } from "@/lib/visual-review";
+import { ReviewQuestions } from "@/ui/bay04/ReviewQuestions";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ ask?: string | string[] }> };
 
@@ -87,6 +89,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
       {ld.map((o, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(o) }} />)}
       <DataProvider value={data}><DetailRoute key={l.id} slug={slug} listing={l} warehouse={warehouse} land={land} buyerRequest={buyerRequest?.request}
         ask={ask === 'details' ? 'details' : questionEntry(ask)} /></DataProvider>
+      {visualReviewOrigin() && <ReviewQuestions kind={warehouseListing ? "warehouse" : listing.industrialPlot ? "land" : "other"} />}
     </>
   );
 }

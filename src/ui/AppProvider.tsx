@@ -44,6 +44,7 @@ type Ctx = {
   navigate: (screen: ScreenId, slug?: string) => void;
   push: (url: string) => void;
   session: Session | null;
+  visualReview: boolean;
   isLoggedIn: boolean;
   role: UserRole;
   openAuth: () => void;
@@ -71,13 +72,13 @@ function readGuestSaved(): string[] {
   }
 }
 
-export function AppShell({ session, children, bay04 = false }: { session: Session | null; children: React.ReactNode; bay04?: boolean }) {
+export function AppShell({ session, children, bay04 = false, visualReview = false }: { session: Session | null; children: React.ReactNode; bay04?: boolean; visualReview?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const { features } = useData();
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [compared, setCompared] = useState<Listing[]>([]);
-  const compareKey = bay04 ? `plotss-compare:${session?.id ?? 'guest'}` : null;
+  const compareKey = bay04 && !visualReview ? `plotss-compare:${session?.id ?? 'guest'}` : null;
   const compareRevision = useRef(0);
 
   useEffect(() => {
@@ -103,6 +104,7 @@ export function AppShell({ session, children, bay04 = false }: { session: Sessio
 
   const accountId = isSupabaseBrowserConfigured ? session?.id : undefined;
   useEffect(() => {
+    if (visualReview) return;
     if (!accountId) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setSavedIds(readGuestSaved());
@@ -122,7 +124,7 @@ export function AppShell({ session, children, bay04 = false }: { session: Sessio
       setSavedIds([...new Set([...server, ...(imported ?? [])])]);
     })().catch(() => { /* Keep account saves private if loading fails. */ });
     return () => { dead = true; };
-  }, [accountId]);
+  }, [accountId, visualReview]);
 
   const toggleSave = useCallback((id: string) => {
     const on = !savedIds.includes(id);
@@ -137,10 +139,10 @@ export function AppShell({ session, children, bay04 = false }: { session: Sessio
       }).catch(() => {
         setSavedIds((prev) => on ? prev.filter((x) => x !== id) : [...prev, id]);
       });
-    } else {
+    } else if (!visualReview) {
       try { localStorage.setItem(GUEST_SAVED_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
     }
-  }, [savedIds, accountId]);
+  }, [savedIds, accountId, visualReview]);
 
   const changeComparison = useCallback((next: Listing[]) => {
     compareRevision.current++;
@@ -170,10 +172,14 @@ export function AppShell({ session, children, bay04 = false }: { session: Sessio
   }, [clerk]);
 
   const role = (session?.role ?? 'buyer') as UserRole;
+  const openAccount = useCallback(() => {
+    if (visualReview) router.push('/login');
+    else openAuth();
+  }, [visualReview, router]);
   const value = useMemo<Ctx>(() => ({
-    navigate, push: (url: string) => router.push(url), session, isLoggedIn: Boolean(session), role, openAuth, savedIds, toggleSave,
+    navigate, push: (url: string) => router.push(url), session, visualReview, isLoggedIn: Boolean(session), role, openAuth: visualReview ? openAccount : openAuth, savedIds, toggleSave,
     compared, toggleCompare, clearCompare,
-  }), [navigate, router, session, role, savedIds, toggleSave, compared, toggleCompare, clearCompare]);
+  }), [navigate, router, session, role, visualReview, openAccount, savedIds, toggleSave, compared, toggleCompare, clearCompare]);
 
   return (
     <AppCtx.Provider value={value}>
@@ -183,13 +189,13 @@ export function AppShell({ session, children, bay04 = false }: { session: Sessio
         onNavigate={navigate}
         userRole={role}
         isLoggedIn={Boolean(session)}
-        onOpenAuth={openAuth}
+        onOpenAuth={visualReview ? openAccount : openAuth}
         onLogout={logout}
         savedCount={savedIds.length}
         bay04={bay04}
       />
       <div id="market-content" tabIndex={-1} className={bay04 ? "bay04-public flex-1" : "flex-1"}>{children}</div>
-      <TrackingProvider features={features} signedIn={Boolean(session)} staff={session?.role === "admin"} />
+      {!visualReview && <TrackingProvider features={features} signedIn={Boolean(session)} staff={session?.role === "admin"} />}
       <Footer onNavigate={navigate} bay04={bay04} />
       <CompareTray
         selectedPlots={compared}
