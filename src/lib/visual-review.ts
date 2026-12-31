@@ -34,5 +34,6 @@ export function visualReviewOrigin() {
 export function visualReviewAllows(method: string, host: string | null, path: string) {
   const origin = visualReviewOrigin();
   if (!origin || host !== new URL(origin).host || (method !== "GET" && method !== "HEAD")) return false;
+  if (path === "/tour/three.module-erFUsa1Z.js") return true;
   return /^\/(?:$|(?:about|contact|faq|privacy|terms|rera-disclaimer|login|register|match|search|city|review|blog|post-listing|report)\/?$|(?:listing|category|city|blog|review|tour)\/(?:[a-z0-9_-]+(?:\.[a-z0-9]+)?)(?:\/(?:sale|rent|lease))?$)/i.test(path);
 }

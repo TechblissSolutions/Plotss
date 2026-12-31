@@ -62,6 +62,9 @@ describe("Bay 04 protected preview presentation", () => {
   it("denies business routes, writes and alternate Host headers", () => {
     expect(visualReviewAllows("GET", process.env.VERCEL_URL!, "/review/admin")).toBe(true);
     expect(visualReviewAllows("GET", process.env.VERCEL_URL!, "/tour/fraunces.woff2")).toBe(true);
+    expect(visualReviewAllows("GET", process.env.VERCEL_URL!, "/tour/three.module-erFUsa1Z.js")).toBe(true);
+    expect(visualReviewAllows("GET", process.env.VERCEL_URL!, "/tour/three.module-unapproved.js")).toBe(false);
+    expect(visualReviewAllows("POST", process.env.VERCEL_URL!, "/tour/three.module-erFUsa1Z.js")).toBe(false);
     expect(visualReviewAllows("GET", process.env.VERCEL_URL!, "/admin")).toBe(false);
     expect(visualReviewAllows("GET", process.env.VERCEL_URL!, "/api/dev-login")).toBe(false);
     expect(visualReviewAllows("POST", process.env.VERCEL_URL!, "/listing/example")).toBe(false);
