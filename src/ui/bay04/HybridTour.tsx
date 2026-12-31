@@ -4,7 +4,8 @@ import { ArrowDown } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import { T } from "../content";
-import { FilmFrames, frameCount, type FilmProfile } from "./film-frames";
+import { ReviewFilm } from "./ReviewFilm";
+import { frameCount, type FilmProfile } from "./film-frames";
 
 const chapters = [
   { file: "exterior", title: "Loading bay 04", caption: "Illustrative warehouse exterior", position: 0 },
@@ -13,7 +14,7 @@ const chapters = [
 ];
 const chapterAt = (position: number) => position < .26 ? 0 : position < .58 ? 1 : 2;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
-const wideQuery = "(min-width: 820px) and (min-height: 560px) and (hover: hover)";
+const wideQuery = "(min-height: 480px)";
 type Mode = "poster" | "loading" | "film" | "failure";
 type Connection = EventTarget & { saveData?: boolean };
 
@@ -54,7 +55,13 @@ export function HybridTour({ children, approved = false }: { children: ReactNode
         setMode("poster");
       }
     };
-    const initial = requestAnimationFrame(update);
+    const initial = requestAnimationFrame(() => {
+      update();
+      if (!motion.matches && !connection?.saveData && desktop.matches && "createImageBitmap" in window) {
+        setRequested(true);
+        setMode("loading");
+      }
+    });
     motion.addEventListener("change", update);
     desktop.addEventListener("change", update);
     landscape.addEventListener("change", update);
@@ -71,13 +78,14 @@ export function HybridTour({ children, approved = false }: { children: ReactNode
   useEffect(() => {
     const stage = root.current;
     const sticky = opening.current;
-    const canvas = surface.current;
+    const canvas = surface.current!;
     if (!requested || !motionAllowed || !stage || !sticky || !canvas) return;
-    const frames = new FilmFrames(profile, approved);
+    const frames = new ReviewFilm(profile);
     let closed = false;
     let frame = 0;
     let last = -1;
-    let waiting = -1;
+    let camera = position.current * (frameCount - 1);
+    let previous = 0;
     let initialized = false;
     let visible = true;
     let shownChapter = -1;
@@ -96,26 +104,18 @@ export function HybridTour({ children, approved = false }: { children: ReactNode
       distance: Math.max(1, stage.offsetHeight - sticky.offsetHeight),
     });
 
-    function render() {
+    function render(time: number) {
       frame = 0;
       if (closed || !initialized || !visible || document.hidden) return;
-      const index = current();
+      const target = current();
+      const elapsed = previous ? Math.min(40, time - previous) : 16;
+      previous = time;
+      camera += (target - camera) * (1 - Math.exp(-elapsed / 65));
+      if (Math.abs(camera - target) < .4) camera = target;
+      else schedule();
+      const index = Math.round(camera);
       if (index === last) return;
-      frames.prepare(index, index - last);
-      const drawn = frames.draw(canvas!, index);
-      if (drawn === false) { fail(); return; }
-      if (drawn === null) {
-        if (waiting === index) return;
-        waiting = index;
-        void frames.wait(index).then(() => {
-          if (waiting === index) waiting = -1;
-          schedule();
-        }).catch((error: unknown) => {
-          if (waiting === index) waiting = -1;
-          if (current() === index && !(error instanceof DOMException && error.name === "AbortError")) fail();
-        });
-        return;
-      }
+      if (!frames.draw(canvas, index)) { fail(); return; }
       const renderedPosition = index / (frameCount - 1);
       canvas!.dataset.frame = String(index);
       if (indicator.current) indicator.current.style.transform = `scaleX(${renderedPosition})`;
@@ -141,22 +141,23 @@ export function HybridTour({ children, approved = false }: { children: ReactNode
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (!visible && initialized) frames.dispose();
+      if (!visible) previous = 0;
       if (visible) schedule();
     });
     observer.observe(sticky);
     const visibility = () => {
-      if (document.hidden && initialized) frames.dispose();
+      if (document.hidden) previous = 0;
       else schedule();
     };
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("resize", scroll);
-    void frames.preload(current()).then(() => {
+    void frames.preload().then(() => {
       if (closed) return;
       initialized = true;
       window.clearTimeout(timeout);
       setMode("film");
+      scroll();
       schedule();
     }).catch(fail);
     return () => {
@@ -201,7 +202,7 @@ export function HybridTour({ children, approved = false }: { children: ReactNode
   }
 
   const visual = chapters[mode === "film" ? chapter : photo];
-  return <section ref={root} className="bay04-tour bay04-hybrid" data-track={wide && mode === "film" ? "on" : "off"} data-mode={mode}
+  return <section ref={root} className="bay04-tour bay04-hybrid" data-track={wide && requested ? "on" : "off"} data-mode={mode}
     data-chapter={visual.file} aria-label="Bay 04 warehouse walkthrough">
     <div className="bay04-opening" ref={opening}>
       <picture className="bay04-poster">
@@ -220,18 +221,18 @@ export function HybridTour({ children, approved = false }: { children: ReactNode
               aria-label={title} aria-pressed={(mode === "film" ? chapter : photo) === index} onClick={() => choose(index)}>{index + 1}</button>)}
           </div>
           <button type="button" className="bay04-mode" disabled={!ready || (!motionAllowed && !requested)} onClick={toggle}>
-            {mode === "loading" ? <T k="bay04.cancel-film">Cancel loading</T> : mode === "film" ? <T k="bay04.exit-film">Exit walkthrough</T>
+            {mode === "loading" ? <T k="bay04.cancel-film">Cancel loading</T> : mode === "film" ? <T k="bay04.exit-film">Use photos</T>
               : mode === "failure" ? <T k="bay04.retry-film">Retry walkthrough</T> : <T k="bay04.explore-film">Explore walkthrough</T>}
           </button>
           <a href="#property-search"><T k="bay04.skip-search">Skip to search</T><ArrowDown size={16} aria-hidden /></a>
         </div>
         <div className="bay04-film-controls">
           {mode === "film" ? <label className="bay04-camera-input">
-            <span><T k="bay04.camera-position">Camera position</T></span>
+            <span><T k="bay04.camera-position">Scroll to explore</T></span>
             <input ref={slider} type="range" min={0} max={frameCount - 1} defaultValue={Math.round(chapters[photo].position * (frameCount - 1))}
               onInput={(event) => seek.current?.(Number(event.currentTarget.value) / (frameCount - 1))} />
           </label> : <p role="status" className="bay04-mode-note">
-            {mode === "loading" ? <T k="bay04.film-loading">Preparing the walkthrough…</T>
+            {mode === "loading" ? <T k="bay04.film-loading">Loading walkthrough…</T>
               : mode === "failure" ? <T k="bay04.film-fallback">The walkthrough could not load. Photo chapters are available.</T>
               : ready && !motionAllowed ? <T k="bay04.photos-only">Photo chapters are available.</T> : null}
           </p>}

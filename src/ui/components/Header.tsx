@@ -93,7 +93,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               {/* PLOTSS wordmark logo — transparent PNG, works on ivory header */}
               <Image
-                src="/corridor/plotss.webp"
+                unoptimized src="/corridor/plotss.webp"
                 alt="PLOTSS home"
                 width={250}
                 height={97}

@@ -608,3 +608,26 @@ html:has(.bay04-workspace-drawer[open]) { overflow: hidden; }
   .bay04-admin .bay04-case-open .bay04-case-queue { display: none; }
   .bay04-admin .bay04-review-selected .bay04-review-counts { display: none; }
 }
+
+/* Hostinger review – native scroll, no wheel or touch interception. */
+.bay04-hybrid[data-track="on"] {
+  height: auto;
+  padding-bottom: 0;
+  display: block;
+}
+.bay04-hybrid[data-track="on"]::after { display:block; content:""; height:155svh; }
+.bay04-hybrid[data-track="on"] .bay04-opening {position:sticky; top:var(--bay-header-height)}
+.bay04-hybrid .bay04-film[data-frame="0"] { opacity:0 }
+.bay04-hybrid .bay04-film {object-position:56% 61%}
+@media(max-width:819px) {
+  .bay04-hybrid .bay04-film {object-position:89% 50%}
+  .bay04-hybrid[data-track="on"]::after {height:130svh}
+  .bay04-hybrid .bay04-mode {min-inline-size:0}
+  .bay04-hybrid .bay04-foot {padding-bottom:12px}
+  .bay04-hybrid .bay04-copy {padding-top:clamp(22px,5svh,46px)}
+}
+@media(max-height:700px) {
+  .bay04-hybrid .bay04-hero-detail {display:none}
+  .bay04-hybrid .bay04-copy {padding-block:1rem}
+  .bay04-hybrid[data-track="on"] .bay04-opening {top:0}
+}

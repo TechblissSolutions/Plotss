@@ -1,5 +1,10 @@
 # 29. Agent Progress Tracker
 
+## Temporary Hostinger client demo
+
+- Ported seven V2 archive views to the synthetic gallery with browser-only interactions, native dialogs, scoped styling and role navigation. No production access or persistence.
+- Added scroll-driven Bay 04 on desktop and touch with one compact build-time atlas per orientation, photo fallback, reduced motion and data saver handling.
+
 ## Phase 1 release branch
 
 - The latest V2 homepage, Bay 04 hybrid hero, seven dashboards and marketplace, CRM and Studio workflows are included in the Phase 1 release candidate.

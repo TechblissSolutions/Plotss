@@ -9,7 +9,7 @@
     "lint": "eslint src scripts tests e2e *.config.*",
     "content:registry": "node scripts/gen-content-registry.mjs",
     "predev": "node scripts/gen-content-registry.mjs",
-    "prebuild": "node scripts/gen-content-registry.mjs",
+    "prebuild": "node scripts/gen-content-registry.mjs && node scripts/review-frames.mjs",
     "test": "vitest run",
     "supabase:local": "node scripts/supabase-local.mjs",
     "clerk:check": "node scripts/clerk-dev-check.mjs",
