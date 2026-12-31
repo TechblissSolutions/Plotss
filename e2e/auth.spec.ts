@@ -49,10 +49,13 @@ test.describe('live Supabase auth (email/password)', () => {
     await expect(page).toHaveURL(/\/dashboard\/buyer$/);
   });
 
-  test('Google button is present once Supabase is actually configured', async ({ page }) => {
-    // We do not attempt to complete the OAuth handshake (Google blocks automated sign-in); this only
-    // proves the button appears once `live` is true, which is what demo mode above proved it does NOT do.
+  test('the Google sign-in button follows the release flag', async ({ page }) => {
     await page.goto('/login');
-    await expect(page.getByText('Continue with Google')).toBeVisible();
+    const google = page.getByRole('button', { name: 'Continue with Google' });
+    if (process.env.NEXT_PUBLIC_PLOTSS_GOOGLE_SIGN_IN === '1') {
+      await expect(google).toBeVisible();
+    } else {
+      await expect(google).toHaveCount(0);
+    }
   });
 });
