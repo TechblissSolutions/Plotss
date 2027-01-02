@@ -2,6 +2,8 @@
 
 ## Temporary Hostinger client demo
 
+- Extended the V2 type, photographic layouts and navigation to inner catalogue, editorial, contact, information and policy views. In the visual review, account routes link to synthetic workspaces, listing geography uses a location guide and Smart Match opens sample search filters. No hosted authentication or matching is implied.
+
 - Ported seven V2 archive views to the synthetic gallery with browser-only interactions, native dialogs, scoped styling and role navigation. No production access or persistence.
 - Added scroll-driven Bay 04 on desktop and touch with one compact build-time atlas per orientation, photo fallback, reduced motion and data saver handling.
 

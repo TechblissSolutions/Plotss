@@ -5,6 +5,7 @@ import type { Session } from '@/lib/types';
 import { openAuth } from '@/components/AuthModal';
 import { isSupabaseBrowserConfigured, supabaseBrowser } from '@/lib/supabase/client';
 import { useClerkBrowserSession } from '@/components/PlotssAuthProvider';
+import './v2/inside.css';
 import { Header } from './components/Header';
 import { useData } from './data/DataProvider';
 import { loadSavedIds, mergeSaved, setSaved } from '@/app/(site)/saved-actions';
@@ -194,7 +195,9 @@ export function AppShell({ session, children, bay04 = false, visualReview = fals
         savedCount={savedIds.length}
         bay04={bay04}
       />
-      <div id="market-content" tabIndex={-1} className={bay04 ? "bay04-public flex-1" : "flex-1"}>{children}</div>
+      <div id="market-content"
+        data-edition={visualReview && pathname !== '/' && !pathname.startsWith('/review')
+          ? (pathname.startsWith('/city/') ? 'region' : pathname.startsWith('/blog/') ? 'story' : pathname.split('/')[1]) : undefined} tabIndex={-1} className={bay04 ? "bay04-public flex-1" : "flex-1"}>{children}</div>
       {!visualReview && <TrackingProvider features={features} signedIn={Boolean(session)} staff={session?.role === "admin"} />}
       <Footer onNavigate={navigate} bay04={bay04} />
       <CompareTray

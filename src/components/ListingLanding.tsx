@@ -21,6 +21,7 @@ export function ListingLanding({
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="place-intro">
       <nav aria-label="Breadcrumb" className="text-xs text-stone">
         <Link href="/" className="hover:text-clay">Home</Link>
         {crumbs.map((c) => <span key={c.href}> / <Link href={c.href} className="hover:text-clay">{c.label}</Link></span>)}
@@ -40,6 +41,7 @@ export function ListingLanding({
         <div><div className="text-2xl font-extrabold text-graphite font-tabular">{verifiedCount}</div><div className="text-xs text-stone uppercase tracking-wide">AI-screened or verified{listingCount > listings.length ? " on this page" : ""}</div></div>
       </div>
 
+      </div>
       {microMarkets.length > 0 && (
         <div className="mt-6">
           <h2 className="text-xs font-bold uppercase tracking-wide text-stone">Popular areas</h2>

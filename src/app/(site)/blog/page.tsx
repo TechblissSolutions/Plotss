@@ -33,7 +33,7 @@ function Card({ p, big = false }: { p: Post; big?: boolean }) {
           />
         </div>
       ) : (
-        <div className={`bg-sand grid place-items-center text-4xl ${big ? "aspect-[16/9] md:w-1/2" : "aspect-[16/9]"}`} aria-hidden>📰</div>
+        <div className={`bg-sand grid place-items-center text-4xl ${big ? "aspect-[16/9] md:w-1/2" : "aspect-[16/9]"}`} aria-hidden data-art={p.slug} />
       )}
       <div className={`flex flex-1 flex-col p-5 ${big ? "md:p-8" : ""}`}>
         <div className="text-xs font-semibold uppercase tracking-wider text-clay">{p.tags[0] ?? "Insights"}</div>

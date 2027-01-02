@@ -1,3 +1,4 @@
+import { WorkspaceAccess } from "@/ui/v2/WorkspaceAccess";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthModal } from "@/components/AuthModal";
@@ -12,11 +13,11 @@ export default async function Page() {
   const visual = Boolean(visualReviewOrigin());
   const s = await getSession();
   if (s) redirect(s.isAdmin ? adminHome() : dashboardPath(s.role));
+  if (visual) return <WorkspaceAccess register />;
   return (
     <main className="flex min-h-[70svh] items-start justify-center bg-ivory px-3 py-7 sm:px-6 sm:py-12">
       <div className="relative z-10 w-full">
-        {visual && <p className="mb-3 text-center text-sm text-stone">Registration is disabled in visual review.</p>}
-        <div inert={visual}><AuthModal inline="register" /></div>
+        <div><AuthModal inline="register" /></div>
       </div>
     </main>
   );

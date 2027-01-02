@@ -1,9 +1,11 @@
 'use client';
+import Link from 'next/link';
 import React, { useEffect, useRef } from 'react';
 import { MessageCircle, Phone, Send, Lock } from 'lucide-react';
 import type { Listing } from '../types';
 import { T } from '../content';
 import { listingPoint, ORIGIN_PRESETS } from '@/lib/geo';
+import { useApp } from '../AppProvider';
 import { useHydrated } from '@/lib/use-hydrated';
 
 const isReal = (v?: string) => Boolean(v && v.trim() && !/^(n\/?a|na|-|—|none|not specified)$/i.test(v.trim()));
@@ -43,6 +45,7 @@ export function ListingSpecs({ listing: l }: { listing: Listing }) {
 
 /** Single-marker OpenStreetMap view. Renders nothing when the listing has no coordinates. */
 export function ListingLocationMap({ listing: l }: { listing: Listing }) {
+  const { visualReview } = useApp();
   const el = useRef<HTMLDivElement>(null);
   // exact pin > known area > centre of the city, so every listing shows a map
   const exact = listingPoint(l);
@@ -51,7 +54,7 @@ export function ListingLocationMap({ listing: l }: { listing: Listing }) {
   const approximate = !(l.lat != null && l.lng != null);
 
   useEffect(() => {
-    if (lat == null || lng == null) return;
+    if (visualReview || lat == null || lng == null) return;
     let map: import('leaflet').Map | undefined;
     let cancelled = false;
     (async () => {
@@ -65,8 +68,14 @@ export function ListingLocationMap({ listing: l }: { listing: Listing }) {
       L.circleMarker([lat, lng], { radius: 10, color: style.getPropertyValue('--c-graphite').trim() || '#16181B', weight: 2, fillColor: style.getPropertyValue('--c-clay').trim() || '#B5502C', fillOpacity: 0.9 }).addTo(map);
     })();
     return () => { cancelled = true; map?.remove(); };
-  }, [lat, lng]);
+  }, [lat, lng, visualReview]);
 
+  if (visualReview) return <section id="listing-location" className="location-note">
+    <small>Location guide</small>
+    <h3>{[l.microMarket, l.city].filter(Boolean).join(', ')}</h3>
+    <p>Sample location only. Confirm the approach road and entry gate before planning a visit.</p>
+    <Link href={'/search?filtered=1&city=' + encodeURIComponent(l.city)}>Browse more in {l.city}</Link>
+  </section>;
   if (lat == null || lng == null) return null;
   return (
     <section id="listing-location" className="rounded-md border border-line bg-white p-6 shadow-xs">

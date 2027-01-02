@@ -1,4 +1,6 @@
 'use client';
+import { useApp } from '../AppProvider';
+import { ArrowUpRight } from 'lucide-react';
 import React from 'react';
 import Link from 'next/link';
 import { T, useContent } from '../content';
@@ -58,6 +60,7 @@ export function AboutPage() {
 }
 
 export function ContactPage() {
+  const { visualReview } = useApp();
   const { texts } = useContent();
   const email = texts['contact.email']?.trim() ?? '';
   const phone = texts['contact.phone']?.replace(/[^+\d]/g, '') ?? '';
@@ -75,9 +78,19 @@ export function ContactPage() {
           <a href={channel.href} className="mt-2 block break-words font-semibold text-clay hover:underline">{channel.text}</a>
         </section>
       ))}</div>}
+      {visualReview ? <nav className="enquiry-desk" aria-label="Choose a topic">
+        {[
+          ['/search','Property enquiries','Find a listing and try the guided questions.'],
+          ['/review/owner','List a property','Explore the owner workspace and listing review process.'],
+          ['/review/studio','Plotss Studio','See how property films and project reviews work.'],
+          ['/review/admin','Listing concerns','Preview how the team reviews a reported issue.']
+        ].map(([url,name,description],i) => <Link key={url} href={url}>
+          <small>0{i+1}</small><span><strong>{name}</strong>{description}</span><ArrowUpRight aria-hidden />
+        </Link>)}
+      </nav> : <>
       <p className="mt-6 text-sm text-stone"><T k="contact.listing.note">For questions about a property, open its listing and send an enquiry to the listing contact.</T></p>
       <Link href="/report" className="market-link mt-4 inline-block"><T k="contact.report">Report a listing or raise a complaint</T></Link>
-      <CTA />
+      <CTA /></>}
     </Shell>
   );
 }
@@ -149,11 +162,15 @@ const LEGAL: Record<'terms' | 'privacy' | 'rera', { head: [string, string, strin
 
 export function LegalPage({ doc }: { doc: 'terms' | 'privacy' | 'rera' }) {
   const d = LEGAL[doc];
+  const { visualReview } = useApp();
   return (
     <Shell eyebrow={<T k={d.head[0]}>{d.head[1]}</T>} title={<T k={d.head[2]}>{d.head[3]}</T>} intro={<T k={d.head[4]}>{d.head[5]}</T>}>
+      {visualReview && <nav aria-label="On this page" className="reading-index"><strong>On this page</strong>
+        {d.sections.map(([hk,h]) => <a key={hk} href={`#${hk}`}><T k={hk}>{h}</T></a>)}
+      </nav>}
       <div className="max-w-3xl space-y-8">
         {d.sections.map(([hk, h, pk, p]) => (
-          <section key={hk}>
+          <section key={hk} id={hk}>
             <h2 className="font-serif-headline text-xl font-bold"><T k={hk}>{h}</T></h2>
             <p className="mt-2 text-graphite"><T k={pk}>{p}</T></p>
           </section>

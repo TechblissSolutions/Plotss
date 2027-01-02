@@ -1,3 +1,5 @@
+import { visualReviewOrigin } from "@/lib/visual-review";
+import { getCities } from "@/lib/db/cities";
 import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { matchingResults, matchingWorkspace } from "@/lib/db/matching";
@@ -43,6 +45,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
     </div>
     {workspace.enabled ? <MatchingWorkspace key={`${session?.id ?? "guest"}-${selected?.id ?? "new"}-${initialQuery?.group ?? "meets"}`} locations={workspace.locations} initialSaved={workspace.saved} legacy={legacy} canSave={canSave} assistance={workspaceEnabled()}
       initial={selected && initialQuery ? { selected, query: initialQuery, results: initialResults && "listings" in initialResults ? initialResults : undefined } : undefined} />
-      : <p role="status"><T k="match.unavailable">Property matching is available with a connected marketplace database.</T></p>}
+      : visualReviewOrigin() ? <div className="brief-preview">
+        <form action="/search">
+          <input type="hidden" name="filtered" value="1" />
+          <h2>Start with the essentials</h2>
+          <label>Property type<select name="category"><option value="">Any type</option><option value="Warehousing">Warehouse</option><option value="Industrial">Industrial land</option></select></label>
+          <label>Location<select name="city"><option value="">All cities</option>{(await getCities()).map(c => <option key={c.slug} value={c.name}>{c.name}</option>)}</select></label>
+          <label>Minimum advertised area<select name="minAcres"><option value="">Any size</option><option value="0.25">¼ acre</option><option value="0.5">½ acre</option><option value="1">1 acre</option><option value="2">2 acres</option></select></label>
+          <button className="market-primary">Explore sample listings</button>
+        </form>
+        <aside><small>Buyer guide</small><h2>Before you visit</h2>
+          <p>Check usable space against billed area, the narrowest approach and any recurring charges.</p>
+          <Link href="/review/buyer">Explore the buyer workspace</Link>
+        </aside>
+        <p>Preview uses catalogue filters. Saving requirements and live match scores are unavailable.</p>
+      </div> : <p role="status"><T k="match.unavailable">Property matching is available with a connected marketplace database.</T></p>}
   </main>;
 }

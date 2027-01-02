@@ -1,0 +1,166 @@
+/* V2 inner routes. The visual review shell owns this attribute. */
+#market-content[data-edition] {
+  --rule: 1px solid rgb(15 32 49 / 18%);
+  --art: url('/v2-editorial/insp-approach.jpg');
+  --t-font-heading: var(--bay-display);
+  --t-font-body: var(--bay-text);
+  font-family: var(--bay-text);
+  background: var(--bay-paper);
+  color: var(--bay-ink);
+}
+#market-content[data-edition] > p:first-child {
+  background: var(--bay-night);
+  color: #d5dfe4;
+  font: 400 .75rem/1.55 var(--bay-label);
+}
+#market-content[data-edition] > p:first-child a { color:var(--bay-peach); white-space:nowrap }
+#market-content[data-edition] h1 {
+  font: 350 clamp(2.6rem, 5vw, 5rem)/1.03 var(--bay-display);
+  letter-spacing:-.044em;
+  text-wrap:balance;
+}
+#market-content[data-edition] :is(.font-serif-headline,.market-heading,h3.font-display) {
+  font-family:var(--bay-display); font-weight:410; letter-spacing:-.024em; line-height:1.16;
+}
+#market-content[data-edition] :is(.market-primary,.paint-clay) {
+  color:var(--bay-night); background:var(--bay-action); border-color:transparent; border-radius:3px;
+  font-weight:700;
+}
+#market-content[data-edition] :is(.market-primary,.paint-clay):hover { background:var(--bay-peach) }
+#market-content[data-edition] :is(.market-field,.market-secondary) {border-radius:3px}
+[data-edition] :is(nav[aria-label=Breadcrumb],small,.reading-index strong) {
+  font:400 .72rem/1.6 var(--bay-label); text-transform:uppercase; letter-spacing:.07em;
+}
+[data-edition] nav[aria-label=Breadcrumb] a:hover {text-decoration:underline}
+[data-edition] :focus-visible {outline:3px solid #c95413; outline-offset:3px}
+#market-content[data-edition=contact] {--art:url('/v2-editorial/studio-commercial.jpg')}
+#market-content[data-edition=about] {--art:url('/v2-editorial/cta.jpg')}
+#market-content[data-edition=faq] {--art:url('/v2-editorial/insp-interior.jpg')}
+#market-content[data-edition=category] {--art:url('/v2-editorial/cat-land.jpg')}
+#market-content[data-edition=category]:has(.place-intro a[href*="warehousing"]) {--art:url('/v2-editorial/cat-warehouse.jpg')}
+
+:is([data-edition=contact],[data-edition=faq],[data-edition=about]) main > section:first-child {
+  color:var(--bay-cream); background:var(--bay-night); position:relative; isolation:isolate;
+}
+:is([data-edition=contact],[data-edition=faq],[data-edition=about]) main > section:first-child::before {
+  content:""; position:absolute; inset:0 0 0 42%; z-index:-1;
+  background:linear-gradient(90deg,var(--bay-night),transparent 70%),var(--art) center/cover;
+}
+:is([data-edition=contact],[data-edition=faq],[data-edition=about]) main > section:first-child > div {
+  padding-block:clamp(2.6rem,5vw,5rem);max-width:82rem;
+}
+:is([data-edition=contact],[data-edition=faq],[data-edition=about]) main > section:first-child :is(p,h1) {max-width:51%}
+:is([data-edition=contact],[data-edition=faq],[data-edition=about]) main > section:first-child p {color:#e0e7ed; text-wrap:pretty}
+:is([data-edition=contact],[data-edition=faq],[data-edition=about]) main > section:first-child :is(nav,nav span) {color:var(--bay-peach)}
+[data-edition=about] main > div:last-child,[data-edition=contact] main > div:last-child {max-width:82rem;padding-block:clamp(2rem,4vw,4rem)}
+[data-edition=about] main > div:last-child > div:first-child {max-width:none}
+[data-edition=about] main > div:last-child > div:first-child > div {display:grid;grid-template-columns:1fr 1.2fr;column-gap:3rem;font-size:1.13rem}
+[data-edition=about] main > div:last-child h2 {font-size:clamp(1.9rem,3vw,3.1rem)}
+[data-edition=about] main > div:last-child h2:first-child {grid-row:span 3}
+[data-edition=about] main .grid {counter-reset:value;gap:2rem}
+[data-edition=about] main .grid > div {border:0;border-top:var(--rule);border-radius:0;padding:1.5rem 0;background:none}
+[data-edition=about] main .grid > div::before {counter-increment:value;content:counter(value,decimal-leading-zero);font: .8rem var(--bay-label);color:#9b430d}
+[data-edition=about] main .grid h3 {font-size:1.55rem;margin-top:1rem}
+[data-edition=about] main .grid p {font-size:1rem}
+.enquiry-desk {display:grid;grid-template-columns:1fr 1fr;column-gap:5%}
+.enquiry-desk a {border-top:var(--rule);display:flex;align-items:baseline;gap:1.25rem;padding:1.75rem 0;color:#465665}
+.enquiry-desk small,[data-edition] .brief-preview small {color:#a64316}
+.enquiry-desk strong {display:block;font:400 clamp(1.55rem,2.2vw,2.1rem)/1.2 var(--bay-display);letter-spacing:-.03em;color:var(--bay-ink);margin-bottom:.4rem}
+.enquiry-desk svg {flex:none;margin-left:auto;transition:transform .2s}
+.enquiry-desk a:hover strong {color:#a64316}
+.enquiry-desk a:hover svg {transform:translate(3px,-3px)}
+[data-edition=faq] main > div > div {border:0;background:none}
+[data-edition=faq] main details {padding:0;border-bottom:var(--rule)}
+[data-edition=faq] main summary {font:400 clamp(1.24rem,2vw,1.65rem)/1.3 var(--bay-display);padding:1.25rem 0}
+[data-edition=faq] main summary span {font:300 1.8rem var(--bay-text)}
+[data-edition=faq] main details p {margin:0 0 1.5rem;font-size:1.06rem;max-width:68ch}
+[data-edition=faq] main details[open] summary {color:#973815}
+[data-edition] main:has(.reading-index) > div:last-child {display:grid;grid-template-columns:15rem 1fr;gap:3rem;padding-block:3rem}
+.reading-index {position:sticky;top:6rem;align-self:start;display:grid;gap:.8rem}
+.reading-index strong {color:#973815}
+.reading-index a:hover {text-decoration:underline}
+.reading-index + div section {scroll-margin-top:7rem;border-top:var(--rule);padding-top:1.5rem;line-height:1.75}
+.reading-index + div h2 {font-size:1.7rem}
+[data-edition] main:has(.reading-index) > section {background:#e9e9e4}
+
+[data-edition=city] main > div.grid a {border-radius:3px}
+[data-edition=city] main > div.grid a > div:first-child {background:var(--art) center/cover}
+[data-edition=city] main > div.grid a:nth-child(2) {--art:url('/v2-editorial/insp-top.jpg')}
+[data-edition=city] main > div.grid a:nth-child(3) {--art:url('/v2-editorial/insp-entrance.jpg')}
+[data-edition=city] main > div.grid a > div:nth-child(2) {background:linear-gradient(0deg,#081728 0%,transparent 74%)}
+[data-edition=city] main > div.grid a > div:last-child {padding:1.6rem}
+[data-edition=city] main h3 {font-size:clamp(1.55rem,2.6vw,2.5rem)}
+[data-edition=city] main > div.grid a::after {content:"";position:absolute;right:1rem;top:1rem;background:var(--bay-paper) center/20px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2309141e' stroke-width='1.6'%3E%3Cpath d='M4 16 16 4M5 4H16V15'/%3E%3C/svg%3E");width:42px;height:42px}
+.place-intro {position:relative;padding-right:47%;padding-block:.5rem 1rem}
+.place-intro::after {content:"";position:absolute;inset:0 0 0 58%;background:var(--art) center/cover;border-radius:3px}
+.place-intro > div:last-child {background:transparent;border:0;border-top:var(--rule);border-radius:0;padding:1.25rem 0 0}
+.place-intro > div:last-child .font-tabular {font:380 2rem var(--bay-display)}
+[data-edition] .place-intro ~ div [role=link],[data-edition] .corridor-card {border-radius:4px;box-shadow:0 7px 22px #10243908}
+[data-edition] [data-art] {background:center/cover url('/v2-editorial/insight-1.jpg')}
+[data-edition] [data-art=b-2] {background-image:url('/v2-editorial/insight-2.jpg')}
+[data-edition] [data-art=b-3] {background-image:url('/v2-editorial/insp-infra.jpg')}
+[data-edition=blog] main > section {background:var(--bay-paper)}
+[data-edition=blog] main .grid a.group {border-radius:3px}
+[data-edition=blog] main .grid a.group:first-child {background:var(--bay-night);color:var(--bay-cream)}
+[data-edition=blog] main .grid a.group:first-child :is(.text-stone,.text-clay) {color:var(--bay-subtle)}
+[data-edition=blog] main .grid a.group:first-child:hover h2 {color:var(--bay-peach)}
+[data-edition=story] .journal-art {height:clamp(12rem,29vw,27rem);max-width:72rem;margin:2rem auto}
+#market-content[data-edition=story] h1 {font-size:clamp(2.1rem,4vw,3.8rem)}
+[data-edition=story] article {font-size:1.15rem;line-height:1.78}
+
+#market-content[data-edition=search] .catalogue-heading {
+  background:linear-gradient(90deg,#eaece9 48%,transparent 82%),url('/v2-editorial/insp-top.jpg') right 49%/56% auto no-repeat,#eaece9;
+}
+[data-edition=search] .catalogue-heading > div {position:relative}
+[data-edition=search] .catalogue-heading a {background:var(--bay-paper);padding:.6rem .85rem;color:var(--bay-night);border-radius:2px;text-decoration:none}
+[data-edition=search] .catalogue-heading input {background:white}
+[data-edition=search] .catalogue-heading button[type=submit] {background:var(--bay-night);color:white}
+[data-edition=search] .corridor-card h3 {font-size:1.35rem}
+#market-content[data-edition=listing] h1 {font-size:clamp(2.1rem,3.65vw,3.8rem);max-width:29ch}
+#market-content[data-edition=listing] .property-visit-summary {background:#f0eae0;border:var(--rule);border-top:3px solid var(--bay-action);border-radius:3px}
+[data-edition=listing] section[aria-labelledby=review-questions] {padding-block:3rem;border-top:var(--rule)}
+[data-edition=listing] #review-questions {font-size:2.15rem}
+[data-edition=match] main {padding-block:3rem}
+[data-edition=match] main > div:first-child p {margin-top:1rem;font-size:1.05rem}
+.brief-preview {display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.brief-preview :is(form,aside) {padding:clamp(1.2rem,3.5vw,3.5rem)}
+.brief-preview form {display:grid;gap:1rem;background:#fff;border:var(--rule)}
+.brief-preview h2 {font:380 clamp(1.8rem,3vw,2.65rem)/1.08 var(--bay-display);letter-spacing:-.03em}
+.brief-preview label {display:grid;gap:.35rem;font-weight:600}
+.brief-preview select {min-height:46px;padding:.5rem;border:var(--rule);background:var(--bay-paper);font-weight:400}
+.brief-preview aside {background:linear-gradient(0deg,#071320ed,#07132070),url('/v2-editorial/insp-interior.jpg') center/cover;color:white;display:flex;flex-direction:column;justify-content:end;gap:1rem}
+.brief-preview aside :is(small,a) {color:var(--bay-peach)}
+.brief-preview aside a {text-decoration:underline}
+.brief-preview > p {font-size:.92rem;color:#465665}
+@media(max-width:767px) {
+  [data-edition] main:has(.reading-index) > div:last-child,.enquiry-desk,.brief-preview,[data-edition=about] main > div:last-child > div:first-child > div {grid-template-columns:1fr}
+  [data-edition=about] main > div:last-child h2:first-child {grid-row:auto}
+  .reading-index {position:static}
+  :is([data-edition=contact],[data-edition=faq],[data-edition=about]) main > section:first-child {padding-bottom:8.5rem}
+  :is([data-edition=contact],[data-edition=faq],[data-edition=about]) main > section:first-child::before {inset:auto 0 0;height:11rem;background:linear-gradient(var(--bay-night),transparent),var(--art) center/cover}
+  :is([data-edition=contact],[data-edition=faq],[data-edition=about]) main > section:first-child :is(h1,p) {max-width:none}
+  .place-intro {padding-right:0}
+  .place-intro::after {position:static;display:block;margin-top:1.3rem;aspect-ratio:2.4}
+  #market-content[data-edition=search] .catalogue-heading {background:#eaece9}
+  .brief-preview aside {min-height:19rem}
+  .enquiry-desk a {padding:1.2rem 0;gap:.8rem}
+  [data-edition=match] main {padding-block:1.5rem}
+}
+@media(prefers-reduced-motion:reduce) {
+  [data-edition] * {transition:none!important;animation:none!important}
+}
+[data-edition] .access-preview {display:grid;grid-template-columns:1fr 1fr;max-width:76rem;margin:clamp(1rem,5vw,5rem) auto;padding:0 1rem}
+[data-edition] .access-preview section,.location-note {display:flex;flex-direction:column;justify-content:end;gap:1rem;padding:clamp(1.5rem,4vw,4rem);background:linear-gradient(0deg,#071320fa,transparent 120%),url('/v2-editorial/insp-entrance.jpg') center/cover;color:white}
+[data-edition] .access-preview small,.location-note :is(small,a) {color:var(--bay-peach)}
+[data-edition] .access-preview nav {padding:clamp(1rem,3vw,3rem);background:white}
+[data-edition] .access-preview a {display:flex;align-items:center;gap:1rem;min-height:4.2rem;font:400 1.45rem var(--bay-display);border-bottom:var(--rule)}
+[data-edition] .access-preview nav small,[data-edition] .access-preview a:hover {color:#9b430d}
+[data-edition] .access-preview svg {margin-left:auto}
+.location-note {background:linear-gradient(90deg,#09141efa,#09141e85),url('/v2-editorial/insp-approach.jpg') center/cover}
+.location-note h3 {font:400 2rem var(--bay-display)}
+.location-note a {text-decoration:underline}
+@media(max-width:767px) {
+  [data-edition] .access-preview {grid-template-columns:1fr}
+  [data-edition] .access-preview a {min-height:3.5rem}
+  [data-edition] .access-preview section {padding-top:4rem}
+}

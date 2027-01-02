@@ -37,10 +37,10 @@ export default async function CityIndexPage() {
     <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="text-xs text-stone"><Link href="/" className="hover:text-clay">Home</Link> / <span className="text-graphite">Cities</span></nav>
       <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-sand px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-clay font-tabular">
-        {cityRows.length}+ cities covered
+        {cityRows.length} cities covered
       </div>
-      <h1 className="font-serif-headline mt-3 text-4xl font-bold">Explore All Cities</h1>
-      <p className="mt-2 max-w-2xl text-stone">Industrial, commercial and residential land — AI-matched across every city PLOTSS covers.</p>
+      <h1 className="font-serif-headline mt-3 text-4xl font-bold">Explore by city</h1>
+      <p className="mt-2 max-w-2xl text-stone">Browse by location, then compare access, area and asking terms.</p>
 
       <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
         {featured.map((c) => <CityCard key={c.slug} name={c.name} state={c.state} plotCount={c.plotCount} slug={c.slug} big />)}

@@ -89,6 +89,7 @@ export default async function BlogPost({ params }: Props) {
         )}
       </div>
 
+      {!p.cover && <div className="journal-art" data-art={p.slug} aria-hidden />}
       {p.cover && (
         <div className="mx-auto mt-8 max-w-4xl px-4 sm:px-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
