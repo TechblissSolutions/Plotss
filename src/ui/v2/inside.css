@@ -164,3 +164,4 @@
   [data-edition] .access-preview a {min-height:3.5rem}
   [data-edition] .access-preview section {padding-top:4rem}
 }
+[data-edition=story] main span.flex {flex-wrap:wrap}
